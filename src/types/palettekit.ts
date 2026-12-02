@@ -28,3 +28,10 @@ export interface ColorPalette {
   textPrimary: HexColor;
   textMuted: HexColor;
 }
+
+/** `wiki/` 폴더의 Markdown 문서 하나. 컨텍스트 조립용 메모리 객체이며 저장하지 않는다. */
+export interface WikiDoc {
+  /** `wiki/` 안의 파일명 (예: `01-color-rules.md`) */
+  fileName: string;
+  content: string;
+}
