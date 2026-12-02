@@ -1,0 +1,41 @@
+@use '../../styles/variables' as *;
+
+.splitter {
+  position: relative;
+  flex: none;
+  background: $color-black;
+  touch-action: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    background: $color-border;
+    transition: background 0.15s;
+  }
+
+  &:hover::after,
+  &:focus-visible::after,
+  &.dragging::after {
+    background: $color-action;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.vertical {
+  cursor: col-resize;
+
+  &::after {
+    inset: 0 2px;
+  }
+}
+
+.horizontal {
+  cursor: row-resize;
+
+  &::after {
+    inset: 2px 0;
+  }
+}

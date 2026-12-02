@@ -19,5 +19,13 @@ $color-focus: #8ab4ff;
 $space: 16px;
 $radius: 8px;
 
+// 작업 공간 배치 (hooks/useWorkspaceLayout.ts의 상수와 맞춘다)
+$rail-width: 56px;
+$gutter-width: 6px;
+$sidebar-default-width: 280px;
+$editors-min-width: 320px;
+$preview-min-width: 360px;
+$editor-min-height: 120px;
+
 // 화면 폭: 이 폭보다 좁으면 편집기와 프리뷰를 아래로 쌓는다 (docs/architecture/system.md "화면 배치")
 $breakpoint-stack: 1180px;

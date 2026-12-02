@@ -1,0 +1,102 @@
+// Studio 전역 상태 (.claude/rules/frontend.md 상태 관리).
+// 팔레트 색·코드 문자열 같은 파생 값은 저장하지 않고 기준색·규칙에서 계산한다 (hooks/usePalette).
+import { create } from 'zustand';
+
+import type {
+  DesignCategory,
+  HarmonyRule,
+  HexColor,
+  PreviewDevice,
+  StyleFormat,
+} from '../types/palettekit';
+
+export const DEFAULT_BASE_COLOR: HexColor = '#3B82F6';
+
+/** 위 편집기 탭: 현재 카테고리의 와이어프레임 HTML 하나뿐이다 (P0) */
+export type TopEditorTab = 'html';
+
+interface EditorPane<T extends string> {
+  tabs: T[];
+  active: T | null;
+}
+
+interface StudioState {
+  baseColor: HexColor;
+  harmonyRule: HarmonyRule;
+  category: DesignCategory;
+  /** 프리뷰 안의 카테고리 이동 기록 (뒤로·앞으로) */
+  history: DesignCategory[];
+  historyIndex: number;
+  device: PreviewDevice;
+  topPane: EditorPane<TopEditorTab>;
+  bottomPane: EditorPane<StyleFormat>;
+}
+
+interface StudioActions {
+  setBaseColor: (color: HexColor) => void;
+  setHarmonyRule: (rule: HarmonyRule) => void;
+  /** 카테고리 이동: 앞으로 기록을 버리고 새 기록을 쌓는다 */
+  navigate: (category: DesignCategory) => void;
+  goBack: () => void;
+  goForward: () => void;
+  setDevice: (device: PreviewDevice) => void;
+  openTopTab: (tab: TopEditorTab) => void;
+  closeTopTab: (tab: TopEditorTab) => void;
+  openStyleTab: (format: StyleFormat) => void;
+  closeStyleTab: (format: StyleFormat) => void;
+}
+
+export type StudioStore = StudioState & StudioActions;
+
+export const INITIAL_STUDIO_STATE: StudioState = {
+  baseColor: DEFAULT_BASE_COLOR,
+  harmonyRule: 'complementary',
+  category: 'landing',
+  history: ['landing'],
+  historyIndex: 0,
+  device: 'desktop',
+  topPane: { tabs: ['html'], active: 'html' },
+  bottomPane: { tabs: ['css', 'scss', 'tailwind'], active: 'css' },
+};
+
+function openTab<T extends string>(pane: EditorPane<T>, tab: T): EditorPane<T> {
+  return { tabs: pane.tabs.includes(tab) ? pane.tabs : [...pane.tabs, tab], active: tab };
+}
+
+/** 닫은 탭이 활성이면 오른쪽(없으면 왼쪽) 탭을 활성화한다 */
+function closeTab<T extends string>(pane: EditorPane<T>, tab: T): EditorPane<T> {
+  const index = pane.tabs.indexOf(tab);
+  if (index === -1) return pane;
+  const tabs = pane.tabs.filter((t) => t !== tab);
+  const active = pane.active === tab ? (tabs[index] ?? tabs[index - 1] ?? null) : pane.active;
+  return { tabs, active };
+}
+
+export const useStudioStore = create<StudioStore>()((set) => ({
+  ...INITIAL_STUDIO_STATE,
+  setBaseColor: (baseColor) => set({ baseColor }),
+  setHarmonyRule: (harmonyRule) => set({ harmonyRule }),
+  navigate: (category) =>
+    set((state) => {
+      if (category === state.category) return state;
+      const history = [...state.history.slice(0, state.historyIndex + 1), category];
+      return { category, history, historyIndex: history.length - 1 };
+    }),
+  goBack: () =>
+    set((state) => {
+      const historyIndex = state.historyIndex - 1;
+      const category = state.history[historyIndex];
+      return category ? { historyIndex, category } : state;
+    }),
+  goForward: () =>
+    set((state) => {
+      const historyIndex = state.historyIndex + 1;
+      const category = state.history[historyIndex];
+      return category ? { historyIndex, category } : state;
+    }),
+  setDevice: (device) => set({ device }),
+  openTopTab: (tab) => set((state) => ({ topPane: openTab(state.topPane, tab) })),
+  closeTopTab: (tab) => set((state) => ({ topPane: closeTab(state.topPane, tab) })),
+  openStyleTab: (format) => set((state) => ({ bottomPane: openTab(state.bottomPane, format) })),
+  closeStyleTab: (format) => set((state) => ({ bottomPane: closeTab(state.bottomPane, format) })),
+}));

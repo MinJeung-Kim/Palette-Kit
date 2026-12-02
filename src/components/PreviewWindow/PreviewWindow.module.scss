@@ -1,0 +1,44 @@
+@use '../../styles/variables' as *;
+
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #ececef;
+  color: #1d1d1f;
+
+  &:fullscreen {
+    width: 100vw;
+  }
+}
+
+.foot {
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid #e0e0e3;
+  background: #fff;
+  font-size: 12px;
+}
+
+.empty {
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  min-height: 100vh;
+  padding: $space;
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.status {
+  color: $color-muted;
+  font-size: 13px;
+}

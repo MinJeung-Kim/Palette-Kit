@@ -1,0 +1,48 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.field {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.label {
+  color: $color-muted;
+  font-size: 12px;
+}
+
+.chip {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  background: var(--swatch-color);
+  box-shadow: 0 0 0 1px $color-border;
+  cursor: pointer;
+  @include focus-ring;
+}
+
+.input {
+  width: 104px;
+  padding: 6px 8px;
+  border: 1px solid $color-border;
+  border-radius: 6px;
+  background: $color-bg;
+  color: $color-text;
+  font-family: $font-mono;
+  font-size: 13px;
+  cursor: pointer;
+  @include focus-ring;
+
+  &[aria-invalid='true'] {
+    border-color: #ff8a80;
+  }
+}
+
+.error {
+  color: #ff8a80;
+  font-size: 12px;
+}

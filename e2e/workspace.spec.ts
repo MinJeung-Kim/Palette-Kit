@@ -1,0 +1,140 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const KAKAOTALK_USER_AGENT =
+  'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36 KAKAOTALK 10.8.1';
+const MOBILE_FRAME_WIDTH = 375;
+
+function previewAddress(page: Page) {
+  return page.getByRole('status', { name: '프리뷰 주소' });
+}
+
+function previewCanvas(page: Page) {
+  return page.getByRole('region', { name: '프리뷰 화면' });
+}
+
+async function primaryVariable(page: Page) {
+  return previewCanvas(page).evaluate((el) => el.style.getPropertyValue('--pk-primary'));
+}
+
+test.describe('작업 공간', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+  });
+
+  test('카테고리를 바꾸고 뒤로·앞으로로 오간다', async ({ page }) => {
+    const categories = page.getByRole('group', { name: '디자인 카테고리' });
+
+    await categories.getByRole('button', { name: '대시보드' }).click();
+    await categories.getByRole('button', { name: '포스터' }).click();
+    await expect(previewAddress(page)).toHaveText('Preview: /poster');
+
+    await page.getByRole('button', { name: '뒤로' }).click();
+    await expect(previewAddress(page)).toHaveText('Preview: /dashboard');
+    await page.getByRole('button', { name: '앞으로' }).click();
+    await expect(previewAddress(page)).toHaveText('Preview: /poster');
+  });
+
+  test('기준색 팝업에서 컬러 키트 색을 고르면 프리뷰 색이 바뀌고, Esc로 닫힌다', async ({
+    page,
+  }) => {
+    await page.getByRole('textbox', { name: '기준색' }).click();
+    const popover = page.getByRole('dialog', { name: '기준색 선택' });
+    await expect(popover).toBeVisible();
+
+    await popover.getByRole('button', { name: 'Indigo #2D3A6F' }).click();
+    await expect.poll(() => primaryVariable(page)).toBe('#2D3A6F');
+
+    await page.keyboard.press('Escape');
+    await expect(popover).toBeHidden();
+  });
+
+  test('형식이 틀린 HEX를 입력하면 오류를 보이고 프리뷰는 그대로 둔다', async ({ page }) => {
+    const before = await primaryVariable(page);
+    const input = page.getByRole('textbox', { name: '기준색' });
+
+    await input.fill('blue');
+    await input.press('Enter');
+
+    await expect(page.getByRole('alert')).toHaveText(/#RRGGBB 형식으로 입력하세요/);
+    expect(await primaryVariable(page)).toBe(before);
+  });
+
+  test('탭을 닫고 파일 트리에서 다시 연다', async ({ page }) => {
+    await page.getByRole('button', { name: 'tokens.css 닫기' }).click();
+    await expect(page.getByRole('button', { name: 'tokens.css 닫기' })).toHaveCount(0);
+
+    await page
+      .getByRole('complementary', { name: '파일' })
+      .getByRole('button', { name: /tokens\.css/ })
+      .click();
+    await expect(page.getByRole('button', { name: 'tokens.css 닫기' })).toBeVisible();
+  });
+
+  test('코드 복사를 누르면 클립보드에 현재 코드가 들어간다', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+
+    await page.getByRole('button', { name: '📋 코드 복사' }).click();
+
+    await expect(page.getByText('복사했습니다')).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain('--pk-primary: #3B82F6;');
+  });
+
+  test('분할 바로 바꾼 크기는 새로고침 후에도 유지된다', async ({ page }) => {
+    const separator = page.getByRole('separator', { name: '사이드바 너비 조절' });
+    const sidebar = page.getByRole('complementary', { name: '파일' });
+    const before = await sidebar.boundingBox();
+
+    await separator.focus();
+    await page.keyboard.press('End');
+    await expect
+      .poll(async () => (await sidebar.boundingBox())?.width)
+      .toBeGreaterThan(before?.width ?? 0);
+    const resized = await sidebar.boundingBox();
+
+    await page.reload();
+    await expect.poll(async () => (await sidebar.boundingBox())?.width).toBe(resized?.width);
+  });
+
+  test('화면 폭을 모바일로 바꾸면 프리뷰가 375px 폭이 된다', async ({ page }) => {
+    await page
+      .getByRole('group', { name: '화면 폭' })
+      .getByRole('button', { name: '모바일' })
+      .click();
+
+    await expect
+      .poll(async () => (await previewCanvas(page).boundingBox())?.width)
+      .toBeLessThanOrEqual(MOBILE_FRAME_WIDTH);
+  });
+
+  test('새 탭 프리뷰는 작업 공간의 색 변경을 따라간다', async ({ page, context }) => {
+    const [popup] = await Promise.all([
+      context.waitForEvent('page'),
+      page.getByRole('button', { name: '새 탭으로 열기' }).click(),
+    ]);
+    await expect(previewAddress(popup)).toHaveText('Preview: /landing');
+    // 새 탭 주소에는 카테고리와 색 HEX만 들어간다
+    expect(new URL(popup.url()).searchParams.get('view')).toBe('preview');
+
+    const input = page.getByRole('textbox', { name: '기준색' });
+    await input.fill('#E77B2F');
+    await input.press('Enter');
+
+    await expect.poll(() => primaryVariable(popup)).toBe(await primaryVariable(page));
+    await page
+      .getByRole('group', { name: '디자인 카테고리' })
+      .getByRole('button', { name: '모바일 앱' })
+      .click();
+    await expect(previewAddress(popup)).toHaveText('Preview: /mobile');
+  });
+});
+
+test.describe('인앱 브라우저', () => {
+  test.use({ userAgent: KAKAOTALK_USER_AGENT });
+
+  test('카카오톡 인앱 브라우저로 열면 외부 브라우저 안내가 보인다', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.getByRole('status').filter({ hasText: '카카오톡' })).toBeVisible();
+  });
+});
