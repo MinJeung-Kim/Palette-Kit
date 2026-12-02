@@ -1,0 +1,33 @@
+.icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 2px;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.html {
+  background: #e44d26;
+}
+
+.css {
+  background: #2965f1;
+}
+
+.scss {
+  background: #c6538c;
+}
+
+.tailwind {
+  background: #0e7490;
+}
+
+.js {
+  background: #c9a900;
+  color: #111;
+}

@@ -1,10 +1,8 @@
-import styles from './App.module.scss';
+import { isPreviewView } from './core/previewState';
+import { PreviewWindow } from './components/PreviewWindow/PreviewWindow';
+import { Workspace } from './components/Workspace/Workspace';
 
+/** `?view=preview`로 열리면 프리뷰 새 탭 화면, 아니면 작업 공간을 보여 준다 */
 export function App() {
-  return (
-    <main className={styles.app}>
-      <h1 className={styles.title}>PaletteKit</h1>
-      <p className={styles.subtitle}>컬러 팔레트 스튜디오</p>
-    </main>
-  );
+  return isPreviewView(window.location.search) ? <PreviewWindow /> : <Workspace />;
 }

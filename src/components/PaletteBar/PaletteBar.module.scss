@@ -1,0 +1,31 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 10px 14px;
+  border-bottom: 1px solid $color-border;
+  background: $color-panel;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: $color-muted;
+  font-size: 12px;
+}
+
+.select {
+  padding: 6px 8px;
+  border: 1px solid $color-border;
+  border-radius: 6px;
+  background: $color-bg;
+  color: $color-text;
+  font: inherit;
+  font-size: 13px;
+  @include focus-ring;
+}

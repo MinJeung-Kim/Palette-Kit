@@ -1,0 +1,110 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: $color-code-bg;
+}
+
+.tabs {
+  display: flex;
+  align-items: stretch;
+  min-height: 38px;
+  overflow-x: auto;
+  background: $color-black;
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border-top: 2px solid transparent;
+  color: $color-muted;
+}
+
+.active {
+  border-top-color: $color-action;
+  background: $color-code-bg;
+  color: #fff;
+}
+
+.tabLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px 8px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  @include focus-ring;
+}
+
+.tabClose {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0 8px 0 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: $color-muted;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  @include focus-ring;
+
+  &:hover,
+  &:focus-visible {
+    background: $color-panel-2;
+    color: #fff;
+  }
+}
+
+.code {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  color: #d4d7dd;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre;
+  @include focus-ring;
+}
+
+.empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  margin: 0;
+  padding: $space;
+  color: $color-muted;
+  font-size: 13px;
+  text-align: center;
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  color: $color-muted;
+  font-size: 11px;
+}
+
+.readOnly {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: $color-panel-2;
+}

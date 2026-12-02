@@ -8,9 +8,13 @@ export interface TypedChannel<T> {
   close(): void;
 }
 
+export function isChannelSupported(): boolean {
+  return typeof BroadcastChannel === 'function';
+}
+
 /** BroadcastChannel을 지원하지 않는 브라우저면 null */
 export function openChannel<T>(name: string, schema: z.ZodType<T>): TypedChannel<T> | null {
-  if (typeof BroadcastChannel !== 'function') return null;
+  if (!isChannelSupported()) return null;
   const channel = new BroadcastChannel(name);
 
   return {

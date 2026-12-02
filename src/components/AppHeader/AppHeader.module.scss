@@ -1,0 +1,50 @@
+@use '../../styles/variables' as *;
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid $color-border;
+  background: $color-black;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: conic-gradient(#e77b2f, #f6d77a, #47cf73, #3b82f6, #8b5cf6, #e77b2f);
+  color: #000;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.title {
+  line-height: 1.2;
+
+  h1 {
+    margin: 0;
+    color: #fff;
+    font-size: 15px;
+  }
+
+  span {
+    color: $color-muted;
+    font-size: 12px;
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.status {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  color: $color-muted;
+  font-size: 12px;
+}
