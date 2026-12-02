@@ -26,6 +26,19 @@ kbd {
   font-family: $font-mono;
 }
 
+// 분할 바를 끄는 동안: 커서 고정, 텍스트 선택 방지 (Splitter가 body에 data-resizing을 붙인다)
+body[data-resizing] {
+  user-select: none;
+}
+
+body[data-resizing='x'] {
+  cursor: col-resize;
+}
+
+body[data-resizing='y'] {
+  cursor: row-resize;
+}
+
 // 움직임을 줄이도록 설정한 사용자에게는 애니메이션·전환을 끈다
 @media (prefers-reduced-motion: reduce) {
   *,
