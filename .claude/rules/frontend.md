@@ -4,24 +4,24 @@
 
 ## Tech Stack
 - 언어: TypeScript
-- 라이브러리: React (설계 기준 18 이상. 정확한 메이저 버전은 `미정`)
+- 라이브러리: React 19
 - 패키지 매니저: pnpm
 - 빌드 도구: Vite (Rolldown 기본 탑재)
-- 렌더링 최적화: React Compiler (`babel-plugin-react-compiler`). React 18에서 쓰려면 `react-compiler-runtime`과 `target` 설정이 추가로 필요하므로 React 버전 확정 시 함께 결정한다.
+- 렌더링 최적화: React Compiler (`babel-plugin-react-compiler`)
 - 전역 상태: Zustand (팔레트, 카테고리, 생성 모드, 폴더 연결 상태, 키 설정 여부)
 - props-drilling 방지: Context API
 - HTTP: 브라우저 `fetch` (SSE 스트리밍 수신). `src/lib/`의 래퍼로만 호출한다.
 - 스키마 검증: zod (AI 응답 JSON, 팔레트 값, 생성 파일 목록 런타임 검증)
 - 압축 다운로드: JSZip (File System Access API 미지원 브라우저 폴백)
-- 브라우저 API: File System Access API (`showDirectoryPicker`), Web Crypto API (AES-GCM)
+- 브라우저 API: File System Access API (`showDirectoryPicker`), Web Crypto API (AES-GCM), IndexedDB (추출 불가 암호화 키 보관에만), BroadcastChannel (프리뷰 새 탭 동기화), Fullscreen API
 - 스타일: CSS Module, SCSS
 - className 조합: clsx
-- 폰트: Noto Sans Korean, IBM Plex Mono
+- 폰트: Noto Sans Korean, IBM Plex Mono. 폰트 파일을 앱 번들에 넣어 같은 출처에서 제공한다. 외부 폰트 CDN(Google Fonts 등)을 쓰지 않는다.
 - 단위 테스트: Vitest
 - 컴포넌트·훅 테스트: React Testing Library
 - E2E·성능 테스트: Playwright
 - 컴포넌트 문서화: Storybook
-- Tailwind CSS는 앱 스타일링에 쓰지 않는다. Code Exporter가 내보내는 출력 포맷 중 하나일 뿐이다.
+- Tailwind CSS는 앱 스타일링에 쓰지 않는다. Code Exporter가 내보내는 출력 포맷 중 하나일 뿐이다. 출력은 Tailwind v4 방식(`@theme`의 `--color-brand-*`)이 기본이고, v3용 `tailwind.config.js`는 선택 출력이다.
 
 ## Commands
 - 개발 서버: `pnpm dev`
@@ -46,7 +46,7 @@
 - `src/core/` — UI와 무관한 순수 엔진. React를 import하지 않는다.
   - `colorEngine.ts` 색채학 조화 + WCAG 보정, `codeExporter.ts` CSS/SCSS/Tailwind 변환, `wikiRagEngine.ts` 로컬 `wiki/` 시딩·스캔·컨텍스트 조립, `fsWriter.ts` 파일 쓰기 + ZIP 폴백, `templates.ts` 정적 보일러플레이트, `apiKeyVault.ts` 키 저장소
 - `src/adapters/` — AI 공급사 어댑터. `aiAdapter.ts`(공통 인터페이스·안전 JSON 파서)와 공급사별 어댑터(`claudeAdapter.ts`, `openaiAdapter.ts`, `geminiAdapter.ts`)
-- `src/components/` — UI 컴포넌트 (`Header/`, `ControlPanel/`, `PreviewCanvas/`, `CodePanel/`, `ScaffoldModal/`)와 공용 UI
+- `src/components/` — UI 컴포넌트 (`AppHeader/`, `PaletteBar/`, `Sidebar/`, `CodeEditors/`, `PreviewCanvas/`, `ScaffoldModal/`)와 공용 UI. 화면 배치는 `docs/architecture/system.md`의 "화면 배치"를 따른다
 - `src/hooks/` — 컴포넌트에서 엔진·스토어·어댑터를 연결하는 훅
 - `src/lib/` — 외부 라이브러리·브라우저 API 래퍼 (fetch/SSE 클라이언트, JSZip, zod 스키마 헬퍼 등)
 - `src/styles/` — 전역 SCSS (`_variables.scss` Studio UI 토큰, `_mixins.scss`, `global.scss`)
@@ -76,6 +76,7 @@
 - API 키 원문은 Zustand에 넣지 않는다. `apiKeyVault`만 키를 보관하고, 스토어에는 "설정됨" 여부만 둔다.
 - `FileSystemDirectoryHandle`은 직렬화할 수 없으므로 Zustand `persist` 대상에서 제외한다.
 - 파생 가능한 값(예: WCAG 보정 텍스트색, 코드 출력 문자열)은 상태로 저장하지 않고 팔레트에서 계산한다.
+- 브라우저 저장소에는 화면 설정(패널 크기 등)만 저장할 수 있다. 개인정보·`wiki/` 본문·프롬프트는 저장하지 않는다. API 키는 `apiKeyVault`의 규칙만 따른다 (`security.md`).
 
 ## AI 호출·데이터
 - AI 호출은 `src/adapters/`의 공통 인터페이스로만 한다. 컴포넌트·훅에서 공급사 엔드포인트를 직접 `fetch`하지 않는다.
@@ -84,7 +85,16 @@
 - AI 응답은 스트리밍(SSE)으로 받고 진행 상태를 표시한다.
 - AI 응답은 안전 JSON 파서(첫 `{`부터 마지막 `}`까지 추출)를 거친 뒤 zod 스키마로 검증하고, 타입은 `z.infer`로 추출한다. 검증 실패를 사용자 안내로 처리한다.
 - 로딩·에러(401·429·네트워크·파싱 실패)·빈 상태(키 없음, 폴더 미연결, `wiki/` 없음)를 모두 처리한다. 키·폴더 없이도 색채학 모드는 동작해야 한다.
-- 설정 파일(`package.json`, `tsconfig.json`, `vite.config.ts` 등)은 `templates.ts`의 정적 템플릿으로 만들고, AI에는 핵심 UI·스타일 파일만 요청한다 (출력 잘림 방지).
+- 설정 파일(`package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`)은 `templates.ts`의 정적 템플릿으로 만들고, AI에는 App·`_theme.scss`·핵심 컴포넌트 2~3개만 요청한다 (출력 잘림 방지).
+- AI 추천은 API 키가 있어야 활성화한다. 프로젝트 생성은 키 없이도 할 수 있고, 이때는 AI를 호출하지 않고 정적 템플릿과 색 토큰 파일만 만든다.
+- 인앱 브라우저 감지는 안내 배너 표시에만 쓴다. 기능 지원 여부(File System Access API 등)는 User-Agent가 아니라 기능 감지로 판단한다.
+
+## 프리뷰
+- 프리뷰는 앱이 그리는 카테고리 와이어프레임만 보여 준다. AI가 생성한 코드는 프리뷰에서 실행·렌더링하지 않는다 (ADR 0006).
+- 브라우저형 기능: 주소 표시, 뒤로·앞으로(카테고리 이동 기록), 새로고침(다시 그리기), 화면 폭(모바일 375 / 태블릿 768 / 데스크톱), 새 탭, 전체 화면.
+- 좁은 폭 대응은 미디어 쿼리 대신 container query로 프리뷰 캔버스 폭에 맞춘다.
+- 새 탭 동기화는 `BroadcastChannel`로 한다. 받은 메시지와 새 탭 주소 해시는 신뢰하지 않는 입력이다. 카테고리 열거값·HEX 형식을 검증한 값만 쓴다 (`security.md`).
+- 편집기는 읽기 전용 코드 뷰어다. 코드 편집기 라이브러리를 추가하지 않는다.
 
 ## 로컬 파일 입출력
 - File System Access API 호출은 `core/fsWriter.ts`·`core/wikiRagEngine.ts`에서만 한다.
@@ -97,7 +107,7 @@
 - className 조합은 `clsx`를 사용한다. 문자열 템플릿으로 이어 붙이지 않는다.
 - Studio UI의 색상·간격·폰트는 `_variables.scss` 또는 CSS 변수로 관리하고 값을 하드코딩하지 않는다.
 - 프리뷰 캔버스의 배색은 `--pk-*` CSS Custom Properties로만 적용한다. Studio UI 토큰과 프리뷰 토큰(`--pk-*`)을 섞지 않는다.
-- 인라인 스타일, `!important`는 피한다. 예외: `PreviewCanvas` 루트에 `--pk-*` CSS 변수를 주입하는 인라인 `style`은 허용한다 (설계상 리렌더링 없는 실시간 반영 수단).
+- 인라인 스타일, `!important`는 피한다. 예외: `PreviewCanvas` 루트에 `--pk-*` CSS 변수를 주입하는 인라인 `style`은 허용한다 (설계상 리렌더링 없는 실시간 반영 수단). 이때 `as React.CSSProperties` 단언 대신 `--pk-*` 키를 허용하는 타입을 정의해 쓴다.
 - 반응형은 모바일 우선으로 작성한다. 포스터 프리뷰는 A4 비율(`aspect-ratio: 1 / 1.414`), 모바일 앱 프리뷰는 375×812 프레임을 유지한다.
 - 폰트: 본문은 Noto Sans Korean, 코드·수치(HEX, 대비율)는 IBM Plex Mono.
 

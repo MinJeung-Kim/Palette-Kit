@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>브라우저 안내 · PaletteKit 프로토타입</title>
+  <link rel="stylesheet" href="./prototype.css">
+  <script src="./prototype.js" defer></script>
+</head>
+<body>
+  <div class="banner">프로토타입입니다. 모든 데이터는 가짜이며 실제 동작하지 않습니다.</div>
+  <header class="site-header">
+    <a class="brand" href="./index.html">PaletteKit 프로토타입</a>
+    <nav aria-label="화면 이동">
+      <a href="./studio.html">1 스튜디오</a>
+      <a href="./folder.html">2 폴더 연결</a>
+      <a href="./apikey.html">3 API 키</a>
+      <a href="./ai.html">4 AI 추천</a>
+      <a href="./scaffold.html">5 프로젝트 생성</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="./empty.html">빈 상태</a>
+      <a href="./error.html">에러</a>
+      <a href="./browser.html">브라우저 안내</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="thumb browser vt-browser" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">browser</span></div>
+      <div class="text">
+        <a class="back" href="./index.html">← 화면 목록</a><br>
+        <h1 id="page-title" class="vtt-browser">브라우저 안내</h1> <span class="badge state">상태</span>
+        <p>인앱 브라우저 · File System Access API 미지원 브라우저.</p>
+      </div>
+    </section>
+
+    <p class="notice warn">카카오톡 앱 안에서 열었습니다. 모든 기능을 쓰려면 Chrome 또는 Edge로 열어 주세요. <button type="button" class="linklike" data-toast="실제 앱에서는 외부 브라우저 열기를 안내합니다">외부 브라우저로 열기</button></p>
+    <div class="card modal">
+      <h2>Safari · Firefox: ZIP으로 받기</h2>
+      <p class="small">이 브라우저는 로컬 폴더에 직접 쓸 수 없습니다. 프로젝트와 <code>wiki/</code>를 ZIP으로 내려받은 뒤 <code>setup.sh</code>(macOS) 또는 <code>setup.bat</code>(Windows)을 실행하세요.</p>
+      <button type="button" data-toast="palettekit-project.zip 다운로드 (프로토타입)">ZIP 다운로드</button>
+    </div>
+
+    <nav class="pager" aria-label="화면 이동">
+      <a href="./error.html">← 이전: 에러 상태</a>
+      <a href="./index.html">화면 목록으로 →</a>
+    </nav>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

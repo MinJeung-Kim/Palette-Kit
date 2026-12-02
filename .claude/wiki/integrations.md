@@ -31,6 +31,7 @@ API 키·토큰 값은 적지 않는다. PaletteKit은 서버가 없으므로 AI
 - 공식 문서: https://ai.google.dev/gemini-api/docs
 - 래퍼 위치: `src/adapters/geminiAdapter.ts`
 - 엔드포인트: `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` (스트리밍은 별도 메서드. 구현 시 확인)
+- 인증: `x-goog-api-key` 헤더로 보낸다. `?key=` 쿼리스트링을 쓰지 않는다 (URL은 기록·로그에 남는다)
 - 옵션: `responseMimeType: "application/json"`
 - 모델: 설계 예시 `gemini-2.5-pro`, `gemini-2.5-flash`. 구현 시 공식 문서로 확인한다.
 
@@ -42,14 +43,17 @@ API 키·토큰 값은 적지 않는다. PaletteKit은 서버가 없으므로 AI
 - 폴백: JSZip 다운로드 (`src/lib/`의 래퍼)
 
 ### Web Crypto API
-- 용도: "키 기억하기" 시 API 키 AES-GCM 암호화
+- 용도: "내 기기에 키 기억하기" 시 API 키 AES-GCM(256비트) 암호화
 - 래퍼 위치: `src/core/apiKeyVault.ts`
-- 제약: Secure Context 필요. 암호화 키 생성·보관 방식은 `미정` (설계에 없음. 구현 전 확인)
+- 방식: `crypto.subtle.generateKey`로 추출 불가(`extractable: false`) 키를 만들고 `CryptoKey`를 IndexedDB에 둔다. 암호화마다 `crypto.getRandomValues`로 12바이트 IV를 새로 만들어 IV와 암호문만 `localStorage`에 둔다 (`docs/architecture/data.md` "API 키 보관").
+- 제약: Secure Context 필요. 같은 출처 스크립트의 복호화 요청은 막지 못한다 (ADR 0002).
 
 ## AWS (배포)
 - 용도: 정적 번들 호스팅
 - 구성: Route 53 → CloudFront(ACM 인증서, OAC, CSP 응답 헤더, SPA용 403/404 → `/index.html` 200) → S3(Private)
 - 리전: `ap-northeast-2` (설계 기준)
 - 배포: GitHub Actions `.github/workflows/deploy.yml` (main 푸시 시 빌드 → `s3 sync --delete` → `/index.html` 무효화)
-- Secrets 이름: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME`, `CLOUDFRONT_DIST_ID`
+- 인증: GitHub OIDC (ADR 0004). 워크플로에 `permissions: id-token: write`, `aws-actions/configure-aws-credentials`에 `role-to-assume` 지정. 장기 액세스 키(`AWS_ACCESS_KEY_ID` 등)는 만들지 않는다.
+- IAM 역할: 신뢰 정책은 `token.actions.githubusercontent.com` + 이 저장소 `main` 브랜치(`sub` 조건)만 허용. 권한은 대상 버킷 객체 읽기·쓰기·삭제·목록과 대상 배포 무효화 생성만.
+- GitHub에 둘 값 이름: `AWS_DEPLOY_ROLE_ARN`, `S3_BUCKET_NAME`, `CLOUDFRONT_DIST_ID` (Variables 또는 Secrets)
 - 주의: 설계 예시 워크플로는 `npm ci`를 쓰지만 이 프로젝트는 pnpm을 쓴다. 구현 시 pnpm으로 작성한다.

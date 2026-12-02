@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4. AI 추천 결과 · PaletteKit 프로토타입</title>
+  <link rel="stylesheet" href="./prototype.css">
+  <script src="./prototype.js" defer></script>
+</head>
+<body class="ws-page" data-palette="ai">
+  <div class="banner">프로토타입입니다. 모든 데이터는 가짜이며 실제 동작하지 않습니다.</div>
+  <header class="site-header">
+    <a class="brand" href="./index.html">PaletteKit 프로토타입</a>
+    <nav aria-label="화면 이동">
+      <a href="./studio.html">1 스튜디오</a>
+      <a href="./folder.html">2 폴더 연결</a>
+      <a href="./apikey.html">3 API 키</a>
+      <a href="./ai.html">4 AI 추천</a>
+      <a href="./scaffold.html">5 프로젝트 생성</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="./empty.html">빈 상태</a>
+      <a href="./error.html">에러</a>
+      <a href="./browser.html">브라우저 안내</a>
+    </nav>
+  </header>
+
+  <div class="app-header">
+    <span class="logo" aria-hidden="true">PK</span>
+    <h1 class="title"><strong class="vtt-ai">빈티지 베이커리 카페</strong><span>4. AI + Wiki 추천 결과 (P1) · Claude</span></h1>
+    <div class="ws-seg" role="group" aria-label="디자인 카테고리">
+      <button type="button" data-category="landing" aria-pressed="true">랜딩페이지</button>
+      <button type="button" data-category="dashboard" aria-pressed="false">대시보드</button>
+      <button type="button" data-category="poster" aria-pressed="false">포스터</button>
+      <button type="button" data-category="mobile" aria-pressed="false">모바일 앱</button>
+    </div>
+    <span class="spacer"></span>
+    <a class="ws-btn" href="./apikey.html">🔑 sk-...0000</a>
+    <button type="button" class="ws-btn" data-toast="모든 저장 위치에서 키를 삭제했습니다 (프로토타입)">🗑 키 즉시 삭제</button>
+    <span class="ws-btn" aria-disabled="true">📂 연결됨</span>
+    <a class="ws-btn action" href="./scaffold.html">🚀 프로젝트 생성</a>
+  </div>
+
+  <div class="palette-bar">
+    <div class="ws-seg" role="group" aria-label="생성 모드">
+      <button type="button" aria-pressed="false">색채학 조화</button>
+      <button type="button" aria-pressed="true">AI + Wiki</button>
+    </div>
+    <label class="ctl">기준색 <input type="text" class="hex" value="#8B6B5A"></label>
+    <label class="ctl">키워드 <input type="text" class="keywords" value="카페, 빈티지"></label>
+    <button type="button" class="ws-btn action" data-toast="다시 추천을 요청합니다 (프로토타입)">✨ 다시 추천</button>
+    <span class="hint">WCAG 보정 통과</span>
+    <ul class="swatch-row" id="swatches" aria-label="추천 팔레트"></ul>
+  </div>
+
+  <div class="workspace">
+    <nav class="ws-rail" aria-label="사이드바 전환">
+      <button type="button" data-panel="panel-files" aria-pressed="false"><span class="ico" aria-hidden="true">🗂</span>Files</button>
+      <button type="button" data-panel="panel-ai" aria-pressed="true"><span class="ico" aria-hidden="true">✨</span>AI</button>
+      <a class="bottom" href="./index.html"><span class="ico" aria-hidden="true">☰</span>목록</a>
+    </nav>
+
+    <aside class="ws-sidebar" aria-label="사이드바">
+      <section class="side-panel" id="panel-files" aria-label="파일">
+        <p class="side-head">파일 <span class="tag">연결됨</span></p>
+        <ul class="tree">
+          <li class="dir">▾ wiki/</li>
+          <li><button type="button" data-open="wiki:01-color-rules.md"><span class="fi md">M</span>01-color-rules.md</button></li>
+          <li><button type="button" data-open="wiki:05-poster-palettes.md"><span class="fi md">M</span>05-poster-palettes.md</button></li>
+          <li><button type="button" data-open="wiki:06-industry-palettes.md"><span class="fi md">M</span>06-industry-palettes.md</button></li>
+          <li><button type="button" data-open="wiki:07-mood-two-tones.md"><span class="fi md">M</span>07-mood-two-tones.md</button></li>
+          <li><button type="button" data-open="wiki:08-design-references.md"><span class="fi md">M</span>08-design-references.md</button></li>
+          <li class="dir">출력 (가상 파일)</li>
+          <li><button type="button" data-open="html"><span class="fi html">H</span><span class="name">preview/landing.html</span></button></li>
+          <li><button type="button" data-open="css"><span class="fi css">C</span>tokens.css</button></li>
+          <li><button type="button" data-open="scss"><span class="fi scss">S</span>_palette.scss</button></li>
+          <li><button type="button" data-open="tailwind"><span class="fi css">TW</span>tailwind.css</button></li>
+        </ul>
+      </section>
+      <section class="side-panel insight active" id="panel-ai" aria-label="AI 추천">
+        <p class="side-head">AI 추천 <span class="tag">Claude</span></p>
+        <h3>추천 근거</h3>
+        <p>아침 손님이 많은 베이커리 카페의 따뜻한 인상을 위해 크림 바탕에 모카 브라운을 주조색으로 두고, 레트로 무드의 오렌지를 CTA 버튼에만 작게 써서 시선을 모았습니다. 베이스 2색 + 포인트 1색 원칙을 따랐습니다.</p>
+        <h3>참고한 배색 사례</h3>
+        <ul>
+          <li><button type="button" class="ws-link" data-open="wiki:06-industry-palettes.md">06-industry-palettes.md</button> · 03 베이커리·브런치</li>
+          <li><button type="button" class="ws-link" data-open="wiki:07-mood-two-tones.md">07-mood-two-tones.md</button> · 레트로 ① Cream + Orange</li>
+        </ul>
+        <h3>더 찾아볼 레퍼런스</h3>
+        <div class="ref">
+          <strong>Land-book</strong> · land-book.com<br>
+          카페·베이커리 랜딩페이지의 히어로 구성과 CTA 위치를 비교해 보세요.<br>
+          <span class="q">vintage bakery cafe landing page</span>
+          <div class="row"><button type="button" class="ws-link" data-toast="실제 앱에서는 새 탭으로 사이트를 엽니다">사이트 열기 ↗</button><button type="button" class="ws-link" data-toast="검색어를 복사했습니다 (프로토타입)">검색어 복사</button></div>
+        </div>
+        <div class="ref">
+          <strong>SAVEE</strong> · savee.com<br>
+          크림·브라운 톤의 카페 브랜딩 무드보드를 모아 분위기를 넓혀 보세요.<br>
+          <span class="q">cafe branding warm cream</span>
+          <div class="row"><button type="button" class="ws-link" data-toast="실제 앱에서는 새 탭으로 사이트를 엽니다">사이트 열기 ↗</button><button type="button" class="ws-link" data-toast="검색어를 복사했습니다 (프로토타입)">검색어 복사</button></div>
+        </div>
+      </section>
+    </aside>
+
+    <div class="ws-gutter vertical" data-resize="sidebar" role="separator" aria-orientation="vertical" aria-label="사이드바 너비 조절 (←/→, Home/End, 더블클릭으로 초기화)" tabindex="0"></div>
+
+    <section class="ws-editors" aria-label="코드 편집기">
+      <div class="editor editor-top">
+        <div class="editor-tabs" id="top-tabs" role="group" aria-label="위 편집기 열린 파일"></div>
+        <pre id="top-code" aria-label="HTML 코드 또는 열린 문서"></pre>
+        <p class="editor-empty" id="top-empty" hidden>열린 파일이 없습니다. 왼쪽 파일 트리에서 HTML이나 wiki 문서를 여세요.</p>
+        <div class="editor-foot"><span>참고한 배색 사례를 누르면 해당 wiki 문서가 열립니다</span><span class="ro">🔒 읽기 전용</span></div>
+      </div>
+      <div class="ws-gutter horizontal" data-resize="topEditor" role="separator" aria-orientation="horizontal" aria-label="위 편집기 높이 조절 (↑/↓, Home/End, 더블클릭으로 초기화)" tabindex="0"></div>
+      <div class="editor editor-bottom">
+        <div class="editor-tabs" id="bottom-tabs" role="group" aria-label="아래 편집기 열린 파일"></div>
+        <pre id="bottom-code" aria-label="스타일 코드"></pre>
+        <p class="editor-empty" id="bottom-empty" hidden>열린 스타일 파일이 없습니다. 파일 트리에서 tokens.css 등을 여세요.</p>
+        <div class="editor-foot"><button type="button" class="ws-btn" id="copy-btn">📋 코드 복사</button><span class="ro">🔒 읽기 전용</span></div>
+      </div>
+    </section>
+
+    <div class="ws-gutter vertical" data-resize="editors" role="separator" aria-orientation="vertical" aria-label="편집기 너비 조절 (←/→, Home/End, 더블클릭으로 초기화)" tabindex="0"></div>
+
+    <section class="ws-preview vt-ai" aria-label="프리뷰">
+      <div class="preview-bar">
+        <button type="button" class="pv-btn" id="pv-back" aria-label="뒤로" title="뒤로" disabled>‹</button>
+        <button type="button" class="pv-btn" id="pv-forward" aria-label="앞으로" title="앞으로" disabled>›</button>
+        <button type="button" class="pv-btn" id="pv-reload" aria-label="새로고침" title="새로고침">↻</button>
+        <span class="url" id="preview-url">Preview: /landing</span>
+        <div class="pv-devices" role="group" aria-label="화면 폭">
+          <button type="button" data-device="mobile" aria-pressed="false" title="모바일 375px">모바일</button>
+          <button type="button" data-device="tablet" aria-pressed="false" title="태블릿 768px">태블릿</button>
+          <button type="button" data-device="desktop" aria-pressed="true" title="데스크톱 (전체 폭)">데스크톱</button>
+        </div>
+        <button type="button" class="pv-btn" id="pv-open" aria-label="새 탭으로 열기" title="새 탭으로 열기 (실시간 연동)">↗</button>
+        <button type="button" class="pv-btn" id="pv-full" aria-label="전체 화면" title="전체 화면">⛶</button>
+      </div>
+      <div class="preview-stage" data-device="desktop">
+        <div class="preview" id="preview">
+          <div class="wf" data-wf="landing">
+            <div class="bar"><span class="logo-s"></span><span class="cta">주문하기</span></div>
+            <div class="hero-s">
+              <div><p class="title">갓 구운 아침</p><p class="sub">매일 아침 7시, 버터 향 가득한 빈티지 베이커리</p><span class="btn">메뉴 보기</span></div>
+              <div class="art"></div>
+            </div>
+            <div class="cards"><div class="card-s">크루아상</div><div class="card-s">브런치 세트</div><div class="card-s">핸드드립</div></div>
+          </div>
+          <div class="wf" data-wf="dashboard">
+            <div class="dash">
+              <div class="side"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+              <div>
+                <div class="kpis"><div class="kpi">주문<b>312</b></div><div class="kpi">방문<b>1,020</b></div><div class="kpi">재방문<b>38%</b></div><div class="kpi">리뷰<b>4.8</b></div></div>
+                <div class="chart"><span class="h40"></span><span class="h65"></span><span class="h50"></span><span class="hi h90"></span><span class="h60"></span><span class="h75"></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="wf" data-wf="poster">
+            <div class="poster"><div class="big">BAKE<br>SALE<br>2026</div><div class="shape"></div><div class="meta">12.20 SAT · 성수 베이커리 · A4 1:1.414</div></div>
+          </div>
+          <div class="wf" data-wf="mobile">
+            <div class="phone"><div class="status-s"></div><div class="app"></div><div class="stories"><span></span><span></span><span></span><span></span></div><div class="item"></div><div class="item"></div><div class="item"></div><div class="tabbar"></div><div class="fab"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="preview-foot"><span id="contrast-msg" aria-live="polite"></span><a href="./scaffold.html">다음: 프로젝트 생성 →</a></div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

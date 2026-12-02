@@ -12,3 +12,7 @@
 | 0001 | [Zero-Backend + BYOK 구조](0001-zero-backend-byok.md) | 채택 |
 | 0002 | [BYOK API 키의 브라우저 저장 예외](0002-api-key-browser-storage.md) | 채택 |
 | 0003 | [프론트엔드 디렉토리 구조와 스택 조정](0003-frontend-structure-and-stack.md) | 채택 |
+| 0004 | [GitHub OIDC로 AWS 배포 인증](0004-github-oidc-deploy.md) | 채택 |
+| 0005 | [디자인 레퍼런스·컬러 키트를 wiki 지식으로 제공](0005-design-references-as-wiki.md) | 채택 |
+| 0006 | [편집기형 작업 공간과 앱 소유 프리뷰](0006-editor-workspace-and-preview.md) | 채택 |
+| 0007 | [API 키 보관 전용 출처 분리 (추후 강화안)](0007-key-vault-origin-isolation.md) | 제안 |

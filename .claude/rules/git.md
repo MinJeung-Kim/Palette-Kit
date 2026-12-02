@@ -54,7 +54,7 @@
 ### 시크릿·인증 정보
 - 환경 변수 파일: `.env`, `.env.*` (`.env.example`만 예외, 키 이름만 적는다)
 - API 키(AI 공급사 키 포함), 토큰, 비밀번호. 코드, 설정 파일, 주석, 테스트 코드, Storybook 스토리 어디에도 넣지 않는다.
-- AWS 자격 증명, CloudFront 배포 ID·S3 버킷명 같은 배포 값은 GitHub Actions Secrets에만 둔다.
+- 장기 AWS 액세스 키는 만들지 않는다 (GitHub OIDC). 배포 역할 ARN·S3 버킷명·CloudFront 배포 ID는 GitHub Actions Variables/Secrets에만 두고 저장소 파일에 쓰지 않는다.
 - 인증서·개인 키: `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `id_rsa*`, `id_ed25519*`
 - 클라우드 자격 증명: `credentials.json`, 서비스 계정 키 JSON, `.aws/`, `kubeconfig`
 - 인증 토큰이 들어간 `.npmrc`, `.pypirc`

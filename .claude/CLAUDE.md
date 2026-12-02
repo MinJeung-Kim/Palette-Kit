@@ -17,7 +17,7 @@
 
 - 설계(요구사항, 시스템·인프라·기술 스택·데이터·API 아키텍처)는 프로젝트 루트 `docs/`에 있다.
 - 구현은 `docs/README.md`에서 `승인` 상태인 문서를 기준으로 한다. 설계의 기준은 Markdown 문서다.
-- `docs/architecture_design.html`, `docs/prototype_design.html`은 Markdown으로 옮기기 전의 원본 설계 자료다. Markdown과 다르면 Markdown이 기준이다.
+- `docs/architecture_design.md`, `docs/prototype_design.md`, `docs/references/color-kit.md`는 원본 설계 자료다. 같은 이름의 `.html`은 그 이전 판이다. 우선순위: `docs/README.md` 목록의 문서 → 원본 `.md` → `.html`.
 - 원본 설계 자료의 코드 샘플은 의도를 보여주는 예시다. 그대로 복사하지 않고 `rules/`에 맞춰 구현한다 (알려진 문제는 `wiki/pitfalls.md`).
 - 각 문서의 "미정·확인 필요" 항목에 걸린 코드는 구현 전에 사용자에게 확정을 요청한다.
 
@@ -30,15 +30,15 @@
 
 ## Project Overview
 
-- PaletteKit: 디자이너·개발자가 컬러 팔레트를 조합하면 4종 카테고리(랜딩페이지·대시보드·포스터·모바일 앱) 와이어프레임 프리뷰와 CSS·SCSS·Tailwind 코드를 즉시 보여주고, 사용자 로컬 `wiki/` 디자인 규칙과 AI를 결합해 프로토타입 스타터 킷을 로컬 폴더에 생성해 주는 웹 앱.
+- PaletteKit: UI/UX 디자이너·프론트엔드 개발자용 사내·팀 웹 도구(수십 명). 컬러 팔레트를 조합하면 4종 카테고리(`landing`·`dashboard`·`poster`·`mobile`) 와이어프레임 프리뷰와 CSS·SCSS·Tailwind 코드를 즉시 보여주고, 사용자 로컬 `wiki/`(디자인 규칙·컬러 키트·레퍼런스 사이트)와 AI를 결합해 근거·레퍼런스가 붙은 팔레트 추천과 프로토타입 스타터 킷 생성을 한다.
 - 백엔드 서버·DB가 없는 Zero-Backend 구조다. 브라우저가 연산, 로컬 파일 입출력(File System Access API), AI 호출(BYOK: 사용자 키로 Claude·OpenAI·Gemini 직접 호출)을 모두 담당하고, AWS는 정적 번들 배포만 한다.
 
 ## Tech Stack
 
-- 프론트엔드: React, TypeScript, Vite, SCSS(CSS Module), Zustand, zod, JSZip — 상세는 `rules/frontend.md`
+- 프론트엔드: React 19, TypeScript, Vite, SCSS(CSS Module), Zustand, zod, JSZip — 상세는 `rules/frontend.md`
 - 브라우저 API: File System Access API, Web Crypto API (AES-GCM)
 - AI: Anthropic Claude, OpenAI, Google Gemini (BYOK, 브라우저 직접 호출) — `wiki/integrations.md`
-- 배포: AWS S3(Private, OAC) + CloudFront(HTTPS, ACM, CSP) + Route 53, GitHub Actions
+- 배포: AWS S3(Private, OAC) + CloudFront(HTTPS, ACM, CSP) + Route 53, GitHub Actions(AWS OIDC)
 - 백엔드: 없음 — `wiki/decisions/0001-zero-backend-byok.md`
 
 ## Common Commands

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3. API 키 설정 · PaletteKit 프로토타입</title>
+  <link rel="stylesheet" href="./prototype.css">
+  <script src="./prototype.js" defer></script>
+</head>
+<body>
+  <div class="banner">프로토타입입니다. 모든 데이터는 가짜이며 실제 동작하지 않습니다.</div>
+  <header class="site-header">
+    <a class="brand" href="./index.html">PaletteKit 프로토타입</a>
+    <nav aria-label="화면 이동">
+      <a href="./studio.html">1 스튜디오</a>
+      <a href="./folder.html">2 폴더 연결</a>
+      <a href="./apikey.html">3 API 키</a>
+      <a href="./ai.html">4 AI 추천</a>
+      <a href="./scaffold.html">5 프로젝트 생성</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="./empty.html">빈 상태</a>
+      <a href="./error.html">에러</a>
+      <a href="./browser.html">브라우저 안내</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="thumb apikey vt-apikey" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">BYOK</span></div>
+      <div class="text">
+        <a class="back" href="./index.html">← 화면 목록</a><br>
+        <h1 id="page-title" class="vtt-apikey">3. API 키 설정</h1> <span class="badge p1">P1</span>
+        <p>키는 이 브라우저에만 저장되고 선택한 AI 공급사로만 전송됩니다.</p>
+      </div>
+    </section>
+
+    <div class="card modal">
+      <h2>API 키 설정</h2>
+      <label class="field">AI 공급사
+        <select><option>Anthropic Claude</option><option>OpenAI</option><option>Google Gemini</option></select>
+      </label>
+      <label class="field">API 키
+        <input type="password" value="sk-test-0000000000000000" autocomplete="off">
+      </label>
+      <label class="small"><input type="checkbox"> 내 기기에 키 기억하기 (Web Crypto로 암호화해 저장, 탭을 닫아도 유지)</label>
+      <p class="notice warn small">이 앱 전용 키를 새로 만들고, 공급사 콘솔에서 사용 한도를 걸어 두세요. 키가 유출돼도 피해를 줄일 수 있습니다.</p>
+      <p class="small muted">기본 모드(권장)는 새로고침해도 남고 탭을 닫으면 삭제됩니다. 저장된 키: <span class="mono">sk-...0000</span></p>
+      <div class="row"><a class="button" href="./ai.html">저장하고 AI 추천 사용</a><button type="button" class="secondary" data-toast="모든 저장 위치에서 키를 삭제했습니다 (프로토타입)">키 즉시 삭제</button></div>
+    </div>
+
+    <nav class="pager" aria-label="흐름 이동">
+      <a href="./folder.html">← 이전: 로컬 폴더 연결</a>
+      <a href="./ai.html">다음: AI 추천 결과 →</a>
+    </nav>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
