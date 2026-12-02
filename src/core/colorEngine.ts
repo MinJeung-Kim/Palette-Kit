@@ -1,5 +1,6 @@
 // 색채학 조화 팔레트와 WCAG 2.1 텍스트 대비 보정 (docs/architecture/data.md).
 // UI와 무관한 순수 함수만 둔다.
+import { isHexColor } from '../lib/hex';
 import type { ColorPalette, HarmonyRule, HexColor } from '../types/palettekit';
 
 /** WCAG 2.1 AA 본문 텍스트 최소 대비 */
@@ -10,7 +11,6 @@ export const LIGHT_TEXT: HexColor = '#FFFFFF';
 export const DARK_TEXT: HexColor = '#0F172A';
 export const PURE_BLACK: HexColor = '#000000';
 
-const HEX_PATTERN = /^#[0-9A-F]{6}$/;
 const CHANNEL_MAX = 255;
 const HUE_TURN = 360;
 const HUE_SECTOR = 60;
@@ -57,10 +57,6 @@ export interface Hsl {
   h: number;
   s: number;
   l: number;
-}
-
-function isHexColor(value: string): value is HexColor {
-  return HEX_PATTERN.test(value);
 }
 
 /** 사용자 입력을 `#RRGGBB` 대문자로 정규화한다. 형식이 맞지 않으면 null. */

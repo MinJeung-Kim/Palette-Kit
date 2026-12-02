@@ -9,6 +9,9 @@ export type DesignCategory = 'landing' | 'dashboard' | 'poster' | 'mobile';
 /** 기준색 HSL의 색상(H)을 회전해 팔레트를 만드는 조화 규칙 */
 export type HarmonyRule = 'complementary' | 'analogous' | 'triadic';
 
+/** 프리뷰 화면 폭: 모바일 375px / 태블릿 768px / 데스크톱 전체 폭 */
+export type PreviewDevice = 'mobile' | 'tablet' | 'desktop';
+
 /** Code Exporter 출력 형식. Tailwind는 v4(`@theme`)가 기본이고 v3 config는 선택이다. */
 export type StyleFormat = 'css' | 'scss' | 'tailwind' | 'tailwind-v3';
 
