@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaletteKit — 시스템 아키텍처 및 상세 기술 설계 문서</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-sub: #f1f5f9;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --primary: #4f46e5;
+    --primary-light: #eef2ff;
+    --primary-border: #c7d2fe;
+    --accent: #0ea5e9;
+    --success: #059669;
+    --success-bg: #ecfdf5;
+    --warning: #d97706;
+    --warning-bg: #fffbeb;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --border: #e2e8f0;
+    --code-bg: #1e293b;
+    --code-text: #f8fafc;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    font-size: 15px;
+    padding: 40px 20px;
+  }
+
+  .container {
+    max-width: 1080px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px 56px;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04);
+  }
+
+  /* Header */
+  header.doc-header {
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 32px;
+    margin-bottom: 36px;
+  }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .badge-primary { background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary-border); }
+  .badge-success { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+  .badge-neutral { background: var(--surface-sub); color: var(--text-muted); border: 1px solid var(--border); }
+
+  h1 {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+  }
+
+  .subtitle {
+    font-size: 16px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+
+  .brand-box {
+    background: linear-gradient(135deg, #eef2ff 0%, #f0f9ff 100%);
+    border: 1px solid var(--primary-border);
+    border-radius: 12px;
+    padding: 18px 22px;
+  }
+
+  .brand-box strong {
+    color: var(--primary);
+    font-size: 15px;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .brand-box p {
+    font-size: 14px;
+    color: #334155;
+  }
+
+  /* Navigation TOC */
+  nav.toc {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 40px;
+  }
+
+  nav.toc h2 {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    border: none;
+    padding: 0;
+  }
+
+  nav.toc ul {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 8px 24px;
+  }
+
+  nav.toc a {
+    color: var(--text);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  nav.toc a:hover {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+
+  /* Headings */
+  section {
+    margin-bottom: 52px;
+  }
+
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    border-bottom: 2px solid var(--primary-light);
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+  }
+
+  h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-top: 24px;
+    margin-bottom: 10px;
+  }
+
+  p {
+    margin-bottom: 14px;
+    color: #334155;
+  }
+
+  ul, ol {
+    margin-left: 20px;
+    margin-bottom: 16px;
+    color: #334155;
+  }
+
+  li {
+    margin-bottom: 6px;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0 24px;
+    font-size: 14px;
+  }
+
+  th, td {
+    border: 1px solid var(--border);
+    padding: 12px 14px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--surface-sub);
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  tr:nth-child(even) td {
+    background: #fcfcfd;
+  }
+
+  /* Code blocks */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 18px 20px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-family: "JetBrains Mono", "Fira Code", Consolas, Monaco, monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    margin: 14px 0 22px;
+  }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas, Monaco, monospace;
+    background: var(--surface-sub);
+    color: #be185d;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+
+  pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+  }
+
+  /* Callout boxes */
+  .callout {
+    border-left: 4px solid var(--primary);
+    background: var(--primary-light);
+    padding: 16px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 18px 0;
+    font-size: 14px;
+  }
+
+  .callout.success { border-left-color: var(--success); background: var(--success-bg); }
+  .callout.warning { border-left-color: var(--warning); background: var(--warning-bg); }
+  .callout.danger { border-left-color: var(--danger); background: var(--danger-bg); }
+
+  /* Architecture Diagram (Clean SVG Wrapper) */
+  .diagram-wrapper {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin: 20px 0 28px;
+    overflow-x: auto;
+  }
+
+  .diagram-wrapper svg {
+    display: block;
+    width: 100%;
+    min-width: 820px;
+    height: auto;
+  }
+
+  /* Grid Cards */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+    margin: 18px 0;
+  }
+
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    background: var(--surface);
+  }
+
+  .card h4 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+    margin-top: 48px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 768px) {
+    .container {
+      padding: 28px 20px;
+    }
+    h1 {
+      font-size: 24px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="doc-header">
+    <div class="badge-row">
+      <span class="badge badge-primary">System Architecture (Verified)</span>
+      <span class="badge badge-success">Zero-Backend / Cost $0</span>
+      <span class="badge badge-neutral">BYOK Multi-AI + Local Wiki RAG</span>
+      <span class="badge badge-neutral">React + TypeScript + SCSS + AWS</span>
+    </div>
+    <h1>PaletteKit — 시스템 아키텍처 및 상세 기술 설계 문서</h1>
+    <p class="subtitle">모델 중립적(Claude / OpenAI / Gemini 공용) 로컬 Wiki RAG 기반 컬러 추천 및 프로토타입 자동 생성 웹 애플리케이션</p>
+    <div class="brand-box">
+      <strong>🎨 프로젝트명 의미: PaletteKit (팔레트킷)</strong>
+      <p>디자이너와 개발자가 <b>컬러 팔레트(Palette)</b>를 조합하는 즉시, 로컬 PC에 저장된 디자인 규칙(<code>wiki/</code>)과 AI를 결합하여 바로 실행 가능한 프로젝트 <b>스타터 킷(Starter Kit)</b>까지 원클릭으로 조립해 주는 경량 올인원 도구를 의미합니다.</p>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <h2>목차 (Table of Contents)</h2>
+    <ul>
+      <li><a href="#sec1">1. 전체 시스템 아키텍처 (Zero-Backend & Local RAG)</a></li>
+      <li><a href="#sec2">2. 모델 중립적 로컬 wiki/ 디렉토리 RAG 엔진</a></li>
+      <li><a href="#sec3">3. 하이브리드 컬러 추천 & WCAG 2.1 자동 보정</a></li>
+      <li><a href="#sec4">4. 디자인 카테고리별 와이어프레임 프리뷰 & 코드 변환기</a></li>
+      <li><a href="#sec5">5. BYOK 멀티 AI 어댑터 & 하이브리드 키 보안 저장소</a></li>
+      <li><a href="#sec6">6. 서버 없는 로컬 프로젝트 생성 엔진 (File System API)</a></li>
+      <li><a href="#sec7">7. AI 코드 생성 마스터 프롬프트 & 실전 예외 방어</a></li>
+      <li><a href="#sec8">8. AWS 최적 배포 아키텍처 & CI/CD 파이프라인</a></li>
+    </ul>
+  </nav>
+
+  <!-- SECTION 1 -->
+  <section id="sec1">
+    <h2>1. 전체 시스템 아키텍처 (Zero-Backend &amp; Local RAG)</h2>
+    <p>
+      <b>PaletteKit</b>은 백엔드 컴퓨팅 서버(Lambda/EC2)나 외부 벡터 DB 없이 <b>사용자의 브라우저가 모든 연산과 로컬 파일 I/O의 주체</b>가 되는 완전 무상태(Stateless) 클라이언트 중심 아키텍처입니다. AWS는 정적 웹 애플리케이션 번들을 HTTPS 보안 환경으로 배포하는 역할만 수행합니다.
+    </p>
+
+    <div class="diagram-wrapper">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, 'Pretendard', 'Segoe UI', sans-serif">
+        <defs>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
+          </marker>
+          <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+          <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Layer 1: AWS Cloud -->
+        <rect x="20" y="16" width="920" height="96" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="40" y="42" font-size="13" font-weight="700" fill="#334155">☁️ AWS Cloud (Static Hosting Only — 월 운영비 $0 수렴)</text>
+
+        <rect x="44" y="56" width="160" height="40" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="124" y="81" font-size="13" font-weight="600" fill="#1e293b" text-anchor="middle">Route 53 (DNS)</text>
+
+        <line x1="204" y1="76" x2="262" y2="76" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+
+        <rect x="268" y="56" width="320" height="40" rx="8" fill="#eef2ff" stroke="#818cf8" stroke-width="1.5"/>
+        <text x="428" y="81" font-size="13" font-weight="700" fill="#3730a3" text-anchor="middle">Amazon CloudFront (HTTPS / ACM / CSP)</text>
+
+        <line x1="588" y1="76" x2="646" y2="76" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+
+        <rect x="652" y="56" width="264" height="40" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="784" y="81" font-size="13" font-weight="600" fill="#1e293b" text-anchor="middle">Amazon S3 (Private OAC Bucket)</text>
+
+        <!-- Arrow 1: AWS -> Browser -->
+        <line x1="428" y1="112" x2="428" y2="154" stroke="#4f46e5" stroke-width="2" marker-end="url(#arrow-blue)"/>
+        <rect x="440" y="121" width="265" height="22" rx="4" fill="#eef2ff"/>
+        <text x="572" y="136" font-size="12" font-weight="600" fill="#4f46e5" text-anchor="middle">1. 초기 정적 번들 로드 (HTTPS Secure Context)</text>
+
+        <!-- Layer 2: User Browser -->
+        <rect x="20" y="160" width="920" height="216" rx="12" fill="#f5f3ff" stroke="#a5b4fc" stroke-width="1.8"/>
+        <text x="40" y="188" font-size="14" font-weight="800" fill="#312e81">🖥️ User Browser (React 18 + TypeScript + SCSS — Stateless Client App)</text>
+
+        <!-- Top Row inside Browser -->
+        <rect x="44" y="206" width="260" height="64" rx="8" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5"/>
+        <text x="174" y="233" font-size="13" font-weight="700" fill="#1e293b" text-anchor="middle">Color &amp; WCAG Engine</text>
+        <text x="174" y="253" font-size="11.5" fill="#64748b" text-anchor="middle">HSL 색채학 조화 + 4.5:1 명도 대비 보정</text>
+
+        <line x1="304" y1="238" x2="344" y2="238" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+
+        <rect x="350" y="206" width="260" height="64" rx="8" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5"/>
+        <text x="480" y="233" font-size="13" font-weight="700" fill="#1e293b" text-anchor="middle">Live Layout Preview</text>
+        <text x="480" y="253" font-size="11.5" fill="#64748b" text-anchor="middle">4종 카테고리 실시간 와이어프레임 캔버스</text>
+
+        <line x1="610" y1="238" x2="650" y2="238" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+
+        <rect x="656" y="206" width="260" height="64" rx="8" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5"/>
+        <text x="786" y="233" font-size="13" font-weight="700" fill="#1e293b" text-anchor="middle">Code Exporter</text>
+        <text x="786" y="253" font-size="11.5" fill="#64748b" text-anchor="middle">CSS Variables / SCSS / Tailwind 실시간 추출</text>
+
+        <!-- Bottom Row inside Browser -->
+        <rect x="44" y="292" width="260" height="64" rx="8" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+        <text x="174" y="319" font-size="13" font-weight="700" fill="#065f46" text-anchor="middle">Local Wiki RAG Engine</text>
+        <text x="174" y="339" font-size="11.5" fill="#047857" text-anchor="middle">wiki/*.md 읽기 &amp; 토큰 예산 컨텍스트 조립</text>
+
+        <line x1="304" y1="324" x2="344" y2="324" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+
+        <rect x="350" y="292" width="260" height="64" rx="8" fill="#ffffff" stroke="#818cf8" stroke-width="1.5"/>
+        <text x="480" y="319" font-size="13" font-weight="700" fill="#3730a3" text-anchor="middle">BYOK Multi-AI Adapter</text>
+        <text x="480" y="339" font-size="11.5" fill="#4f46e5" text-anchor="middle">Claude / OpenAI / Gemini 표준화 인터페이스</text>
+
+        <line x1="650" y1="324" x2="616" y2="324" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+
+        <rect x="656" y="292" width="260" height="64" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+        <text x="786" y="319" font-size="13" font-weight="700" fill="#92400e" text-anchor="middle">ApiKeyVault (Key Storage)</text>
+        <text x="786" y="339" font-size="11.5" fill="#b45309" text-anchor="middle">sessionStorage 기본 + 선택적 AES-GCM 암호화</text>
+
+        <!-- Layer 3 Left: User Local PC -->
+        <rect x="20" y="446" width="445" height="136" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+        <text x="40" y="474" font-size="13.5" font-weight="800" fill="#065f46">📂 User Local PC (File System Access API)</text>
+
+        <rect x="40" y="490" width="195" height="72" rx="8" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.2"/>
+        <text x="137" y="518" font-size="13" font-weight="700" fill="#065f46" text-anchor="middle">📁 wiki/ (지식베이스)</text>
+        <text x="137" y="538" font-size="11.5" fill="#047857" text-anchor="middle">디자인 가이드 &amp; 배색 규칙 (.md)</text>
+
+        <rect x="250" y="490" width="195" height="72" rx="8" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.2"/>
+        <text x="347" y="518" font-size="13" font-weight="700" fill="#065f46" text-anchor="middle">📁 src/ (생성 프로토타입)</text>
+        <text x="347" y="538" font-size="11.5" fill="#047857" text-anchor="middle">React / Vue / Vanilla 코드 파일</text>
+
+        <!-- Arrows between Browser and Local PC -->
+        <line x1="137" y1="446" x2="137" y2="362" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+        <rect x="28" y="392" width="175" height="22" rx="4" fill="#ecfdf5"/>
+        <text x="115" y="407" font-size="11" font-weight="700" fill="#065f46" text-anchor="middle">2. wiki/*.md 읽기 &amp; 초기 시딩</text>
+
+        <line x1="347" y1="362" x2="347" y2="440" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+        <rect x="242" y="392" width="196" height="22" rx="4" fill="#ecfdf5"/>
+        <text x="340" y="407" font-size="11" font-weight="700" fill="#065f46" text-anchor="middle">5. 생성된 프로토타입 파일 쓰기</text>
+
+        <!-- Layer 3 Right: External LLM Providers -->
+        <rect x="495" y="446" width="445" height="136" rx="12" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.5"/>
+        <text x="515" y="474" font-size="13.5" font-weight="800" fill="#312e81">🤖 User-Selected LLM Provider (Direct CORS Call)</text>
+
+        <rect x="515" y="490" width="130" height="72" rx="8" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.2"/>
+        <text x="580" y="518" font-size="12.5" font-weight="700" fill="#1e293b" text-anchor="middle">Anthropic</text>
+        <text x="580" y="538" font-size="11" fill="#4f46e5" text-anchor="middle">Claude Sonnet / Haiku</text>
+
+        <rect x="655" y="490" width="130" height="72" rx="8" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.2"/>
+        <text x="720" y="518" font-size="12.5" font-weight="700" fill="#1e293b" text-anchor="middle">OpenAI</text>
+        <text x="720" y="538" font-size="11" fill="#4f46e5" text-anchor="middle">GPT-4o / o3-mini</text>
+
+        <rect x="795" y="490" width="125" height="72" rx="8" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.2"/>
+        <text x="857" y="518" font-size="12.5" font-weight="700" fill="#1e293b" text-anchor="middle">Google</text>
+        <text x="857" y="538" font-size="11" fill="#4f46e5" text-anchor="middle">Gemini 2.5 Pro / Flash</text>
+
+        <!-- Arrows between Browser and LLM -->
+        <line x1="560" y1="362" x2="560" y2="440" stroke="#4f46e5" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+        <rect x="466" y="392" width="196" height="22" rx="4" fill="#eef2ff"/>
+        <text x="564" y="407" font-size="11" font-weight="700" fill="#3730a3" text-anchor="middle">3. Wiki 컨텍스트 + 프롬프트 전송</text>
+
+        <line x1="780" y1="446" x2="780" y2="362" stroke="#4f46e5" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+        <rect x="688" y="392" width="194" height="22" rx="4" fill="#eef2ff"/>
+        <text x="785" y="407" font-size="11" font-weight="700" fill="#3730a3" text-anchor="middle">4. JSON 팔레트 &amp; 소스 코드 응답</text>
+      </svg>
+    </div>
+
+    <div class="callout success">
+      <strong>핵심 아키텍처 이점:</strong> 백엔드 서버와 벡터 DB가 없으므로 서버 장애, DB 유지보수, API 트래픽 과금 걱정이 전혀 없습니다. 사용자의 API 키와 로컬 <code>wiki/</code> 문서는 외부 서버를 거치지 않고 브라우저에서 사용자가 선택한 AI 공급사로만 직접 통신합니다.
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section id="sec2">
+    <h2>2. 모델 중립적 로컬 <code>wiki/</code> 디렉토리 RAG 엔진</h2>
+    <p>
+      별도의 무거운 RAG 서버나 임베딩 DB 없이도, 사용자의 로컬 작업 폴더 내 <code>wiki/</code> 디렉토리에 저장된 마크다운(<code>.md</code>) 디자인 가이드를 브라우저가 직접 읽어 <b>어떤 AI 모델(Claude, OpenAI, Gemini)을 선택하든 동일한 규격의 컨텍스트로 주입</b>하는 Zero-Server RAG 아키텍처입니다.
+    </p>
+
+    <h3>2.1 <code>wiki/</code> 디렉토리 자동 시딩 (Seeding) 구조</h3>
+    <p>사용자가 처음 로컬 작업 폴더를 연결했을 때 <code>wiki/</code> 디렉토리가 존재하지 않으면, PaletteKit이 현업 UI/UX 표준을 담은 4개의 기본 지식 문서를 자동 생성합니다. 사용자는 이후 VS Code나 메모장으로 자유롭게 문서를 수정하거나 추가할 수 있습니다.</p>
+
+    <pre><code>my-palettekit-workspace/
+├── wiki/                                 # 로컬 디자인 지식베이스 (사용자 편집 가능)
+│   ├── 01-color-harmony-rules.md         # 60-30-10 배색 법칙 및 명도 대비(WCAG) 기본 원칙
+│   ├── 02-saas-dashboard-colors.md       # 대시보드/데이터 시각화용 시맨틱 컬러 가이드
+│   ├── 03-landing-cta-conversion.md      # 랜딩페이지 전환율을 높이는 액센트 컬러 규칙
+│   └── 04-poster-editorial-trends.md     # 인쇄물/포스터용 고대비·타이포그래피 배색 레퍼런스
+└── src/                                  # AI가 생성할 프로토타입 코드 출력 경로</code></pre>
+
+    <h3>2.2 모델 중립적 컨텍스트 조립기 (<code>buildWikiContext</code>)</h3>
+    <p>문서 개수가 많아져도 토큰 한도를 초과하지 않도록, 현재 선택된 디자인 카테고리(예: <code>poster</code>)와 연관도가 높은 문서를 우선 정렬하고 안전 문자 수(예: 24,000자) 내에서 슬라이싱하여 표준 <code>&lt;design_wiki&gt;</code> 블록을 생성합니다.</p>
+
+    <pre><code>export interface WikiDoc {
+  filename: string;
+  content: string;
+  relevanceScore: number;
+}
+
+export async function buildWikiContext(
+  rootHandle: FileSystemDirectoryHandle,
+  category: string,
+  maxChars = 24000
+): Promise&lt;string&gt; {
+  let wikiDir: FileSystemDirectoryHandle;
+  try {
+    wikiDir = await rootHandle.getDirectoryHandle('wiki', { create: false });
+  } catch {
+    return ''; // wiki 폴더가 없으면 기본 색채학 모드로 동작
+  }
+
+  const docs: WikiDoc[] = [];
+  for await (const [name, handle] of wikiDir.entries()) {
+    if (handle.kind === 'file' && name.endsWith('.md')) {
+      const file = await (handle as FileSystemFileHandle).getFile();
+      const text = await file.text();
+      // 현재 선택된 카테고리와 파일명/본문 키워드 연관도 점수 산출
+      const score =
+        (name.toLowerCase().includes(category) ? 10 : 0) +
+        (text.toLowerCase().includes(category) ? 5 : 0);
+      docs.push({ filename: name, content: text, relevanceScore: score });
+    }
+  }
+
+  // 연관도 높은 문서 우선 정렬 후 토큰 예산(maxChars) 내에서 결합
+  docs.sort((a, b) => b.relevanceScore - a.relevanceScore);
+
+  let usedChars = 0;
+  const blocks: string[] = [];
+  for (const doc of docs) {
+    const chunk = `### [Reference: wiki/${doc.filename}]
+${doc.content.trim()}
+`;
+    if (usedChars + chunk.length > maxChars) break;
+    blocks.push(chunk);
+    usedChars += chunk.length;
+  }
+
+  return blocks.length > 0
+    ? `&lt;design_wiki&gt;
+${blocks.join('
+---
+')}
+&lt;/design_wiki&gt;`
+    : '';
+}</code></pre>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section id="sec3">
+    <h2>3. 하이브리드 컬러 추천 &amp; WCAG 2.1 자동 보정 엔진</h2>
+    <p>
+      사용자가 API 키 없이 빠르게 배색을 탐색할 때와 AI + 로컬 Wiki 기반으로 정교한 추천을 받을 때 모두 일관된 품질을 보장하기 위해 <b>2가지 생성 모드 + 1가지 필수 접근성 가드레일</b>로 설계합니다.
+    </p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h4>모드 A: 오프라인 색채학 수학 엔진 (0ms 즉시 생성)</h4>
+        <p>기준 색상(Base HEX)을 HSL 색공간으로 변환한 뒤, 선택한 조화 알고리즘과 <b>60-30-10 배색 비율</b>에 따라 즉시 팔레트를 산출합니다.</p>
+        <ul>
+          <li><b>보색 (Complementary):</b> <code>(H + 180) % 360</code> — 강렬한 CTA 강조</li>
+          <li><b>유사색 (Analogous):</b> <code>(H ± 30) % 360</code> — 안정적이고 세련된 톤온톤</li>
+          <li><b>3원색 (Triadic):</b> <code>(H + 120), (H + 240)</code> — 생동감 있는 그래픽/포스터</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>모드 B: AI + 로컬 Wiki 맞춤형 추천 (BYOK 연동)</h4>
+        <p>사용자가 선택한 AI(Claude / OpenAI / Gemini)에 <code>&lt;design_wiki&gt;</code> 컨텍스트와 분위기 키워드를 전달하여 현업 수준의 팔레트와 추천 사유(<code>rationale</code>)를 JSON으로 수신합니다.</p>
+        <ul>
+          <li>브랜드 가이드라인(금지 색상, 필수 메인 컬러) 자동 준수</li>
+          <li>카테고리별 시맨틱 컬러(Surface, Border, Accent) 동시 도출</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>3.1 WCAG 2.1 명도 대비 자동 글자색 보정 로직</h3>
+    <p>수학 엔진이 생성했든 AI가 추천했든, 배경색(<code>Background</code>, <code>Primary</code>) 위에 올라가는 글자색이 흐릿해지는 문제를 원천 차단하기 위해 상대 휘도(Relative Luminance)를 계산하여 <b>명도 대비 4.5:1 이상</b>을 보장하는 흰색 또는 다크 슬레이트 색상을 자동 할당합니다.</p>
+
+    <pre><code>export function getRelativeLuminance(hex: string): number {
+  const clean = hex.replace('#', '');
+  const rgb = [0, 2, 4].map((offset) => {
+    const channel = parseInt(clean.substring(offset, offset + 2), 16) / 255;
+    return channel <= 0.03928
+      ? channel / 12.92
+      : Math.pow((channel + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+export function getAccessibleTextColor(bgHex: string): '#FFFFFF' | '#0F172A' {
+  const bgLum = getRelativeLuminance(bgHex);
+  const whiteContrast = (1.0 + 0.05) / (bgLum + 0.05);
+  const darkContrast = (bgLum + 0.05) / (0.01 + 0.05); // #0F172A 휘도 약 0.01
+  return whiteContrast >= darkContrast ? '#FFFFFF' : '#0F172A';
+}</code></pre>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section id="sec4">
+    <h2>4. 디자인 카테고리별 와이어프레임 프리뷰 &amp; 실시간 코드 변환기</h2>
+
+    <h3>4.1 4대 디자인 카테고리별 레이아웃 프리뷰 명세</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 18%;">카테고리</th>
+          <th style="width: 34%;">핵심 UI 와이어프레임 구성</th>
+          <th style="width: 24%;">60-30-10 배색 매핑</th>
+          <th style="width: 24%;">특수 렌더링 규칙</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>웹사이트 랜딩페이지</b><br><code>landing-page</code></td>
+          <td>상단 GNB, 2단 히어로 섹션(헤드라인 + CTA 버튼), 3열 피처 카드 그리드, 하단 배너</td>
+          <td>60% 라이트/다크 배경<br>30% 카드 서피스<br>10% 히어로 CTA 강조</td>
+          <td>버튼 호버 및 배지 영역에 Primary/Accent 대비 집중 테스트</td>
+        </tr>
+        <tr>
+          <td><b>SaaS 대시보드</b><br><code>dashboard</code></td>
+          <td>좌측 사이드바, 상단 KPI 요약 카드 4종, 바/라인 차트 영역, 상태 배지 데이터 테이블</td>
+          <td>60% 캔버스 배경<br>30% 사이드바·위젯 패널<br>10% 활성 탭·차트 포인트</td>
+          <td>가독성 최우선, 과도한 원색 배경 억제 및 보더 명도 구분</td>
+        </tr>
+        <tr>
+          <td><b>그래픽 포스터</b><br><code>poster</code></td>
+          <td>대형 디스플레이 타이포그래피, 기하학 도형/그리드 프레임, 하단 전시·행사 메타 정보</td>
+          <td>60% 과감한 베이스 컬러<br>30% 보색/대비 그래픽 블록<br>10% 핵심 타이틀 강조</td>
+          <td><code>aspect-ratio: 1 / 1.414</code> (A4 비율) 고정 및 <code>@media print</code> 대응</td>
+        </tr>
+        <tr>
+          <td><b>모바일 앱 UI</b><br><code>mobile-app</code></td>
+          <td>상단 앱바, 가로 스크롤 스토리/배너 카드, 리스트 피드, 하단 4탭 내비게이션 바</td>
+          <td>60% 스크린 배경<br>30% 카드·바텀 탭바<br>10% 플로팅 액션 버튼(FAB)</td>
+          <td><code>375px × 812px</code> 디바이스 프레임 목업 내부 렌더링</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>4.2 실시간 코드 변환기 (Code Exporter) 출력 스펙</h3>
+    <p>프리뷰 캔버스의 최상위 래퍼에 CSS Custom Properties를 인라인 바인딩하여 60fps로 즉시 색상을 반영하며, 우측 코드 뷰어에서는 아래 3가지 포맷 중 사용자가 선택한 형태로 즉시 복사할 수 있게 변환합니다.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 20%;">출력 포맷</th>
+          <th style="width: 80%;">생성 코드 템플릿 구조</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>CSS Variables</b><br><code>variables.css</code></td>
+          <td><code>:root { --pk-bg: #f8fafc; --pk-surface: #ffffff; --pk-primary: #4f46e5; --pk-on-primary: #ffffff; --pk-accent: #0ea5e9; --pk-text: #0f172a; }</code></td>
+        </tr>
+        <tr>
+          <td><b>SCSS Tokens</b><br><code>_palette.scss</code></td>
+          <td><code>$pk-primary: #4f46e5; $pk-accent: #0ea5e9; @mixin pk-button-primary { background: $pk-primary; color: #ffffff; }</code></td>
+        </tr>
+        <tr>
+          <td><b>Tailwind CSS</b><br><code>tailwind.config.js</code></td>
+          <td><code>theme: { extend: { colors: { brand: { bg: '#f8fafc', surface: '#ffffff', primary: '#4f46e5', accent: '#0ea5e9' } } } }</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECTION 5 -->
+  <section id="sec5">
+    <h2>5. BYOK 멀티 AI 어댑터 &amp; 하이브리드 키 보안 저장소</h2>
+
+    <h3>5.1 모델 중립적 멀티 AI 어댑터 인터페이스</h3>
+    <p>사용자가 선택한 AI 공급사에 관계없이 동일한 <code>AIAdapter</code> 인터페이스를 통해 스트리밍(SSE) 방식으로 JSON 응답을 수신합니다. Anthropic 호출 시에는 브라우저 직접 호출 허용 헤더를 자동 주입합니다.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>공급사 (Provider)</th>
+          <th>지원 모델 예시</th>
+          <th>브라우저 직접 호출(CORS) 엔드포인트 및 특수 헤더</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Anthropic Claude</b></td>
+          <td><code>claude-sonnet-4-20250514</code><br><code>claude-3-7-sonnet-latest</code></td>
+          <td><code>https://api.anthropic.com/v1/messages</code><br>필수 헤더: <code>"anthropic-dangerous-direct-browser-access": "true"</code></td>
+        </tr>
+        <tr>
+          <td><b>OpenAI</b></td>
+          <td><code>gpt-4o</code>, <code>gpt-4.1</code>, <code>o3-mini</code></td>
+          <td><code>https://api.openai.com/v1/chat/completions</code><br>옵션: <code>response_format: { type: "json_object" }</code></td>
+        </tr>
+        <tr>
+          <td><b>Google Gemini</b></td>
+          <td><code>gemini-2.5-pro</code>, <code>gemini-2.5-flash</code></td>
+          <td><code>https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent</code><br>옵션: <code>responseMimeType: "application/json"</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>5.2 새로고침(F5) 방어형 하이브리드 API Key 저장소 (<code>ApiKeyVault</code>)</h3>
+    <ul>
+      <li><b>기본 모드 (<code>sessionStorage</code>):</b> 작업 중 실수로 새로고침(<code>F5</code>)을 해도 API 키가 유지되며, 브라우저 탭이나 창을 닫으면 즉시 자동 삭제됩니다.</li>
+      <li><b>선택적 기기 기억 모드 (Web Crypto API <code>AES-GCM</code>):</b> 개인 PC 사용자가 "이 브라우저에 키 기억하기"를 체크한 경우에만 브라우저 내장 암호화 모듈로 암호화하여 <code>localStorage</code>에 보관하며, 상단 헤더의 <b>[키 즉시 삭제]</b> 버튼으로 언제든 완전 파기할 수 있습니다.</li>
+    </ul>
+  </section>
+
+  <!-- SECTION 6 -->
+  <section id="sec6">
+    <h2>6. 서버 없는 로컬 프로젝트 생성 엔진 (File System Access API)</h2>
+    <p>백엔드 서버 없이 브라우저에서 직접 사용자의 로컬 폴더에 프로토타입 프로젝트 파일들을 생성하기 위해 <b>이중(Hybrid) 파일 출력 파이프라인</b>을 적용합니다.</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h4>1순위: Web File System Access API</h4>
+        <p>Chrome, Edge, Arc, Brave 등 Chromium 브라우저에서 <code>window.showDirectoryPicker({ mode: 'readwrite' })</code>를 호출해 사용자가 지정한 로컬 디렉토리 핸들을 획득합니다.</p>
+        <ul>
+          <li><code>wiki/</code> 폴더 읽기 및 초기 문서 시딩</li>
+          <li><code>src/</code> 하위 디렉토리 재귀 생성 및 파일 스트림 쓰기</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>2순위 폴백: JSZip + 원클릭 스캐폴딩 스크립트</h4>
+        <p>Safari, Firefox 등 <code>showDirectoryPicker</code> 미지원 브라우저에서는 <code>JSZip</code>으로 프로젝트 전체와 <code>wiki/</code> 폴더를 메모리에서 압축해 즉시 다운로드합니다.</p>
+        <ul>
+          <li><code>setup.sh</code> / <code>setup.bat</code> 자동 포함으로 압축 해제 후 즉시 실행 지원</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 7 -->
+  <section id="sec7">
+    <h2>7. AI 코드 생성 마스터 프롬프트 &amp; 실전 예외 방어</h2>
+
+    <h3>7.1 토큰 절약형 마스터 시스템 프롬프트</h3>
+    <p>AI가 <code>package.json</code>이나 <code>vite.config.ts</code> 같은 고정 설정 파일까지 생성하다가 최대 출력 토큰 한도에 걸려 JSON이 잘리는 현상을 막기 위해, <b>고정 보일러플레이트는 앱 내장 정적 템플릿으로 처리하고 AI는 핵심 UI 컴포넌트(3~5개)만 생성</b>하도록 역할을 분리합니다.</p>
+
+    <pre><code>You are an expert UI Engineer and Color Architect for PaletteKit.
+Follow these strict rules:
+1. PRIORITY: If a &lt;design_wiki&gt; block is provided, strictly obey all color rules, brand guidelines, and typography constraints defined inside it.
+2. OUTPUT FORMAT: Return ONLY a valid raw JSON object matching the exact schema below. Do NOT wrap in markdown code fences (no ```json) and do NOT include conversational text.
+3. ZERO EXTERNAL UI LIBS: Do NOT import third-party icon or UI libraries (e.g., no lucide-react, no MUI). Use clean semantic HTML and inline &lt;svg&gt; elements only.
+4. CATEGORY FIT:
+   - If category is "poster", create a single print-ready A4 aspect-ratio (1 / 1.414) graphic poster layout with @media print styles instead of a website navbar/footer.
+   - If category is "landing-page", "dashboard", or "mobile-app", create a responsive, interactive UI prototype applying the exact 60-30-10 color palette.
+
+Required JSON Schema:
+{
+  "projectName": "string",
+  "rationale": "string (brief explanation in Korean of how colors &amp; wiki rules were applied)",
+  "files": [
+    { "path": "src/styles/_tokens.scss", "content": "string" },
+    { "path": "src/App.tsx", "content": "string" }
+  ]
+}</code></pre>
+
+    <h3>7.2 실전 개발·운영 5대 예외 방어 매트릭스</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">발생 가능 이슈</th>
+          <th style="width: 26%;">원인</th>
+          <th style="width: 50%;">PaletteKit 방어 설계</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>JSON 출력 잘림</b></td>
+          <td>프로젝트 전체 파일 생성 시 Max Output Tokens 초과</td>
+          <td>설정 파일은 내장 정적 템플릿으로 분리하고, AI는 핵심 UI/스타일 3~5개 파일만 생성</td>
+        </tr>
+        <tr>
+          <td><b>백그라운드 탭 중단</b></td>
+          <td>15~40초 대기 중 타 탭 이동 시 브라우저 스로틀링</td>
+          <td>SSE 스트리밍(<code>stream: true</code>) 호출로 연결 유지 및 실시간 파일 생성 진행률 표시</td>
+        </tr>
+        <tr>
+          <td><b>시스템 루트 폴더 차단</b></td>
+          <td><code>C:\</code>, 바탕화면 루트 선택 시 <code>SecurityError</code> 발생</td>
+          <td>"새 하위 폴더를 만들어 선택해 주세요" 가이드 노출 및 비어있지 않은 폴더 덮어쓰기 경고 모달</td>
+        </tr>
+        <tr>
+          <td><b>API 키 / 한도 에러</b></td>
+          <td>잘못된 키(<code>401</code>) 또는 크레딧 소진(<code>429</code>)</td>
+          <td>HTTP 상태 코드별 명확한 한글 안내 토스트 및 <code>ApiKeyVault</code> 즉시 재입력 모달 연결</td>
+        </tr>
+        <tr>
+          <td><b>JSON 파싱 오류</b></td>
+          <td>일부 모델이 응답 앞뒤에 마크다운 백틱(<code>```</code>) 첨부</td>
+          <td>첫 <code>{</code>부터 마지막 <code>}</code>까지 추출하는 정규식 Sanitizer 전처리 후 <code>JSON.parse</code> 수행</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECTION 8 -->
+  <section id="sec8">
+    <h2>8. AWS 최적 배포 아키텍처 &amp; CI/CD 파이프라인</h2>
+    <p>
+      Web File System Access API와 Web Crypto API는 브라우저 보안 정책상 <b>HTTPS(Secure Context)</b> 환경에서만 작동합니다. 따라서 <b>Amazon S3(Private Bucket) + CloudFront(OAC + ACM 무료 SSL)</b> 조합이 보안, 전역 속도, 비용(월 $0~1 미만) 모든 면에서 최적의 아키텍처입니다.
+    </p>
+
+    <h3>8.1 핵심 보안 및 SPA 라우팅 설정</h3>
+    <ul>
+      <li><b>S3 OAC (Origin Access Control):</b> S3 버킷의 퍼블릭 액세스를 전면 차단하고 오직 CloudFront 배포 ID만 접근하도록 제한합니다.</li>
+      <li><b>SPA 커스텀 에러 응답:</b> CloudFront에서 <code>403</code> / <code>404</code> 응답 발생 시 <code>/index.html</code>을 <code>200 OK</code>로 반환하도록 설정합니다.</li>
+      <li><b>CSP (Content Security Policy) 응답 헤더:</b> <code>connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com;</code> 정책을 적용해 XSS를 통한 외부 서버 키 유출을 원천 봉쇄합니다.</li>
+    </ul>
+
+    <h3>8.2 GitHub Actions 자동 배포 파이프라인 (<code>.github/workflows/deploy.yml</code>)</h3>
+    <pre><code>name: Deploy PaletteKit to AWS S3 &amp; CloudFront
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-northeast-2
+
+      - name: Sync static assets to S3
+        run: aws s3 sync dist/ s3://${{ secrets.S3_BUCKET_NAME }} --delete
+
+      - name: Invalidate CloudFront Cache
+        run: |
+          aws cloudfront create-invalidation             --distribution-id ${{ secrets.CLOUDFRONT_DIST_ID }}             --paths "/index.html"</code></pre>
+  </section>
+
+  <footer>
+    PaletteKit System Architecture &amp; Design Document —Zero-Backend Stateless BYOK + Local Wiki RAG Architecture
+  </footer>
+</div>
+
+</body>
+</html>

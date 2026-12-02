@@ -1,0 +1,122 @@
+# 프론트엔드 규칙
+
+적용 대상: 저장소 전체 (PaletteKit은 백엔드 없는 프론트엔드 단일 앱이다). 아래 스택에 없는 라이브러리는 확인 없이 추가하지 않는다.
+
+## Tech Stack
+- 언어: TypeScript
+- 라이브러리: React (설계 기준 18 이상. 정확한 메이저 버전은 `미정`)
+- 패키지 매니저: pnpm
+- 빌드 도구: Vite (Rolldown 기본 탑재)
+- 렌더링 최적화: React Compiler (`babel-plugin-react-compiler`). React 18에서 쓰려면 `react-compiler-runtime`과 `target` 설정이 추가로 필요하므로 React 버전 확정 시 함께 결정한다.
+- 전역 상태: Zustand (팔레트, 카테고리, 생성 모드, 폴더 연결 상태, 키 설정 여부)
+- props-drilling 방지: Context API
+- HTTP: 브라우저 `fetch` (SSE 스트리밍 수신). `src/lib/`의 래퍼로만 호출한다.
+- 스키마 검증: zod (AI 응답 JSON, 팔레트 값, 생성 파일 목록 런타임 검증)
+- 압축 다운로드: JSZip (File System Access API 미지원 브라우저 폴백)
+- 브라우저 API: File System Access API (`showDirectoryPicker`), Web Crypto API (AES-GCM)
+- 스타일: CSS Module, SCSS
+- className 조합: clsx
+- 폰트: Noto Sans Korean, IBM Plex Mono
+- 단위 테스트: Vitest
+- 컴포넌트·훅 테스트: React Testing Library
+- E2E·성능 테스트: Playwright
+- 컴포넌트 문서화: Storybook
+- Tailwind CSS는 앱 스타일링에 쓰지 않는다. Code Exporter가 내보내는 출력 포맷 중 하나일 뿐이다.
+
+## Commands
+- 개발 서버: `pnpm dev`
+- 빌드: `pnpm build`
+- 단위·컴포넌트 테스트: `pnpm test`
+- E2E 테스트: `pnpm test:e2e`
+- 린트: `pnpm lint`
+- 타입 검사: `pnpm typecheck`
+- Storybook: `pnpm storybook`
+
+## 네이밍
+- 컴포넌트·타입: `PascalCase` (예: `PreviewCanvas.tsx`, `ColorPalette`)
+- 변수·함수·훅: `camelCase` (예: `useStudioStore`, `buildWikiContext`)
+- 엔진·어댑터 모듈 파일: `camelCase.ts` (설계 문서 기준. 예: `colorEngine.ts`, `claudeAdapter.ts`)
+- 상수: `UPPER_SNAKE_CASE` (예: `WIKI_CONTEXT_MAX_CHARS`, `WCAG_MIN_CONTRAST`)
+- 폴더: 컴포넌트 폴더는 `PascalCase`(예: `components/PreviewCanvas/`), 그 외 폴더는 `kebab-case`
+- 스타일 파일: `Component.module.scss`, 전역 partial은 `_name.scss`
+
+## 디렉토리 (설계 문서의 계층 구조)
+- `src/types/` — 전역 도메인 타입 (`palettekit.ts`: `ColorPalette`, `DesignCategory`, `AIProvider` 등)
+- `src/store/` — Zustand 스토어 (`useStudioStore.ts`)
+- `src/core/` — UI와 무관한 순수 엔진. React를 import하지 않는다.
+  - `colorEngine.ts` 색채학 조화 + WCAG 보정, `codeExporter.ts` CSS/SCSS/Tailwind 변환, `wikiRagEngine.ts` 로컬 `wiki/` 시딩·스캔·컨텍스트 조립, `fsWriter.ts` 파일 쓰기 + ZIP 폴백, `templates.ts` 정적 보일러플레이트, `apiKeyVault.ts` 키 저장소
+- `src/adapters/` — AI 공급사 어댑터. `aiAdapter.ts`(공통 인터페이스·안전 JSON 파서)와 공급사별 어댑터(`claudeAdapter.ts`, `openaiAdapter.ts`, `geminiAdapter.ts`)
+- `src/components/` — UI 컴포넌트 (`Header/`, `ControlPanel/`, `PreviewCanvas/`, `CodePanel/`, `ScaffoldModal/`)와 공용 UI
+- `src/hooks/` — 컴포넌트에서 엔진·스토어·어댑터를 연결하는 훅
+- `src/lib/` — 외부 라이브러리·브라우저 API 래퍼 (fetch/SSE 클라이언트, JSZip, zod 스키마 헬퍼 등)
+- `src/styles/` — 전역 SCSS (`_variables.scss` Studio UI 토큰, `_mixins.scss`, `global.scss`)
+- `e2e/` — Playwright 테스트
+- 의존 방향: `components` → `hooks` → `store`·`core`·`adapters` → `lib`·`types`. 역방향 import를 하지 않는다.
+- `core`와 `adapters`는 서로 직접 의존하지 않는다. 둘을 엮는 흐름(예: Wiki 컨텍스트 조립 → AI 호출 → 파일 쓰기)은 훅에서 조합한다.
+- 디렉토리를 새로 만들거나 이 구조와 다르게 두어야 하면 먼저 확인을 요청한다.
+
+## 컴포넌트
+- 함수형 컴포넌트만 사용한다.
+- 한 파일에 컴포넌트 하나를 원칙으로 한다.
+- props 타입은 명시적으로 정의한다 (`interface XxxProps`).
+- 컴포넌트가 200줄을 넘으면 분리를 검토한다.
+- 비즈니스 로직(색 계산, 코드 변환, 파일 입출력, AI 호출)은 `core`·`adapters`·훅으로 분리하고 컴포넌트는 렌더링에 집중한다.
+- 공용 컴포넌트에는 Storybook 스토리(`*.stories.tsx`)를 함께 작성한다.
+
+## 렌더링 최적화 (React Compiler)
+- React Compiler가 메모이제이션을 처리하므로 `useMemo`, `useCallback`, `React.memo`를 기본적으로 쓰지 않는다.
+- 측정으로 필요성이 확인된 경우에만 사용하고 사유를 주석으로 남긴다.
+- Rules of React를 지킨다: 렌더 중 부수효과 금지, props·state 직접 변경 금지, 훅은 최상위에서만 호출.
+- 프리뷰 색상 변경은 `PreviewCanvas` 루트의 CSS Custom Properties(`--pk-*`)만 갱신해 하위 트리를 리렌더링하지 않는다. 하위 와이어프레임 컴포넌트에 팔레트를 props로 내려보내지 않는다.
+
+## 상태 관리
+- 지역 상태(`useState`)를 우선한다.
+- props-drilling이 3단계 이상이면 Context API를 사용한다.
+- Zustand는 Studio 전역 상태(팔레트, 카테고리, 생성 모드, 폴더 연결 여부, 키 설정 여부, AI 생성 진행 상태)에 사용한다.
+- API 키 원문은 Zustand에 넣지 않는다. `apiKeyVault`만 키를 보관하고, 스토어에는 "설정됨" 여부만 둔다.
+- `FileSystemDirectoryHandle`은 직렬화할 수 없으므로 Zustand `persist` 대상에서 제외한다.
+- 파생 가능한 값(예: WCAG 보정 텍스트색, 코드 출력 문자열)은 상태로 저장하지 않고 팔레트에서 계산한다.
+
+## AI 호출·데이터
+- AI 호출은 `src/adapters/`의 공통 인터페이스로만 한다. 컴포넌트·훅에서 공급사 엔드포인트를 직접 `fetch`하지 않는다.
+- 공급사별 차이(엔드포인트, 헤더, JSON 모드 옵션, 스트리밍 형식)는 각 어댑터 안에서만 다룬다. 공급사 정보는 `wiki/integrations.md`.
+- 모델 ID·엔드포인트·최대 문자 수 같은 값은 상수로 분리한다. 모델 ID를 추측해 쓰지 않고 공식 문서로 확인한다.
+- AI 응답은 스트리밍(SSE)으로 받고 진행 상태를 표시한다.
+- AI 응답은 안전 JSON 파서(첫 `{`부터 마지막 `}`까지 추출)를 거친 뒤 zod 스키마로 검증하고, 타입은 `z.infer`로 추출한다. 검증 실패를 사용자 안내로 처리한다.
+- 로딩·에러(401·429·네트워크·파싱 실패)·빈 상태(키 없음, 폴더 미연결, `wiki/` 없음)를 모두 처리한다. 키·폴더 없이도 색채학 모드는 동작해야 한다.
+- 설정 파일(`package.json`, `tsconfig.json`, `vite.config.ts` 등)은 `templates.ts`의 정적 템플릿으로 만들고, AI에는 핵심 UI·스타일 파일만 요청한다 (출력 잘림 방지).
+
+## 로컬 파일 입출력
+- File System Access API 호출은 `core/fsWriter.ts`·`core/wikiRagEngine.ts`에서만 한다.
+- `showDirectoryPicker` 지원 여부를 기능 감지로 확인하고, 미지원 브라우저는 JSZip 다운로드로 폴백한다. User-Agent로 판별하지 않는다.
+- 비어 있지 않은 폴더에 쓰기 전에 덮어쓰기 확인을 받는다. 시스템 루트 선택 시 `SecurityError`를 잡아 하위 폴더 선택을 안내한다.
+- 생성 파일 경로 검증 규칙은 `security.md`를 따른다.
+
+## 스타일
+- CSS Module + SCSS를 사용한다. 전역 스타일은 `src/styles/`에만 둔다.
+- className 조합은 `clsx`를 사용한다. 문자열 템플릿으로 이어 붙이지 않는다.
+- Studio UI의 색상·간격·폰트는 `_variables.scss` 또는 CSS 변수로 관리하고 값을 하드코딩하지 않는다.
+- 프리뷰 캔버스의 배색은 `--pk-*` CSS Custom Properties로만 적용한다. Studio UI 토큰과 프리뷰 토큰(`--pk-*`)을 섞지 않는다.
+- 인라인 스타일, `!important`는 피한다. 예외: `PreviewCanvas` 루트에 `--pk-*` CSS 변수를 주입하는 인라인 `style`은 허용한다 (설계상 리렌더링 없는 실시간 반영 수단).
+- 반응형은 모바일 우선으로 작성한다. 포스터 프리뷰는 A4 비율(`aspect-ratio: 1 / 1.414`), 모바일 앱 프리뷰는 375×812 프레임을 유지한다.
+- 폰트: 본문은 Noto Sans Korean, 코드·수치(HEX, 대비율)는 IBM Plex Mono.
+
+## 접근성
+- 시맨틱 태그를 사용하고, 이미지에는 `alt`를 작성한다.
+- 클릭 가능한 요소는 `button`/`a`를 사용하고 키보드 접근을 보장한다.
+- 리스트 렌더링 시 안정적인 `key`를 사용한다 (index 금지).
+- 색상 스와치는 색만으로 정보를 전달하지 않는다. HEX 값·역할 이름을 텍스트로 함께 표시한다.
+- Studio UI 자체도 WCAG 2.1 AA(본문 4.5:1) 대비를 지킨다.
+
+## Testing
+- 단위 테스트는 Vitest, 컴포넌트·훅은 React Testing Library, E2E·성능은 Playwright를 사용한다.
+- 테스트 파일은 대상 옆에 `*.test.ts(x)`로 두고, E2E는 `e2e/`에 둔다.
+- RTL은 `getByRole`, `getByLabelText` 등 접근성 기반 쿼리를 우선하고 `data-testid`는 최후 수단으로 쓴다.
+- `core/` 엔진(색 조화, 휘도·대비 계산, 코드 변환, 컨텍스트 조립, JSON 추출)은 순수 함수 단위 테스트로 검증한다.
+- AI 공급사 호출은 `fetch`를 모킹하고, 모킹 응답도 zod 스키마를 통과하도록 작성한다. 비정상 응답(코드 펜스 포함, 잘린 JSON, 401·429)도 테스트한다.
+- File System Access API는 모킹한다. E2E에서 실제 폴더 쓰기는 Chromium 프로젝트에서만 검증하고, Firefox·WebKit은 ZIP 폴백 경로를 검증한다.
+- UI 변경은 가능하면 브라우저에서 직접 확인하고, 확인하지 못했다면 보고에 명시한다.
+
+## 포맷
+- 들여쓰기 공백 2칸, 세미콜론 사용, 작은따옴표.
+- 포맷은 Prettier·ESLint 설정을 따른다.
