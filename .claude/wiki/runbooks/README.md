@@ -6,4 +6,4 @@
 - [_template.md](_template.md)를 복사해 `kebab-case.md`로 만든다. 예: `local-setup.md`, `deploy.md`, `db-migration.md`
 
 ## 목록
-<!-- - [로컬 개발 환경 셋업](local-setup.md) -->
+- [로컬 개발 환경 셋업](local-setup.md)

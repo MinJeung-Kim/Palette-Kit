@@ -48,3 +48,21 @@
 - 원인: 브라우저가 민감한 폴더 접근을 막는다.
 - 올바른 방법: 에러를 잡아 "새 하위 폴더를 만들어 선택해 주세요"를 안내한다. 비어 있지 않은 폴더는 덮어쓰기 경고를 띄운다.
 - 관련 위치: `src/core/fsWriter.ts`
+
+## Vite 공식 템플릿 기본값이 하네스 규칙과 다르다
+- 증상: `pnpm create vite`의 react-ts 템플릿은 TypeScript 7과 oxlint를 쓴다. 그대로 ESLint를 붙이면 typescript-eslint가 TS 7을 지원하지 않아 동작하지 않는다.
+- 원인: typescript-eslint는 TypeScript 6.1 미만만 지원한다. 또 `eslint-plugin-react`는 ESLint 9.7까지만 지원하는데 ESLint 9는 지원 종료(deprecated) 상태다.
+- 올바른 방법: TypeScript는 6.0.x, ESLint는 10.x를 쓴다. `eslint-plugin-react` 대신 기본 규칙 `no-restricted-syntax`로 `dangerouslySetInnerHTML`·`innerHTML` 대입을 막는다. 버전을 올릴 때는 `npm view <패키지> peerDependencies`로 호환 범위를 먼저 확인한다.
+- 관련 위치: `package.json`, `eslint.config.js`
+
+## plugin-react 6에서는 React Compiler를 Babel 옵션으로 켤 수 없다
+- 증상: `react({ babel: { plugins: ['babel-plugin-react-compiler'] } })`가 동작하지 않는다.
+- 원인: `@vitejs/plugin-react` 6.0부터 내장 Babel 옵션이 없어졌다 (Oxc 기반).
+- 올바른 방법: `@rolldown/plugin-babel`의 `babel({ presets: [reactCompilerPreset()] })`를 플러그인에 추가한다. `@babel/core`는 7.x로 고정한다 (컴파일러가 Babel 7 타입을 요구). 적용 여부는 빌드 결과에 `react.memo_cache_sentinel`이 있는지로 확인한다.
+- 관련 위치: `vite.config.ts`
+
+## Storybook 11은 설정·스토리 형식이 바뀌었고 기본으로 사용 통계를 보낸다
+- 증상: 예전 `StorybookConfig` 객체·`Meta`/`StoryObj` 예시가 맞지 않는다. 빌드 로그에 텔레메트리 안내가 나온다.
+- 원인: Storybook 11은 `defineMain`(`@storybook/react-vite/node`), `definePreview`, `preview.meta(...)` 형식(CSF Next)을 쓰고, 익명 사용 통계를 기본으로 보낸다.
+- 올바른 방법: `.storybook/main.ts`·`preview.ts`의 현재 형식을 따르고, `core.disableTelemetry: true`를 유지한다 (개인정보 규칙의 외부 전송).
+- 관련 위치: `.storybook/`
