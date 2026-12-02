@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>프리뷰 · PaletteKit 프로토타입</title>
+  <link rel="stylesheet" href="./prototype.css">
+  <script src="./prototype.js" defer></script>
+</head>
+<body class="pv-page" data-page="preview">
+  <div class="banner">프로토타입입니다. 모든 데이터는 가짜이며 실제 동작하지 않습니다.</div>
+  <main class="pv-page-main">
+    <div class="preview-bar">
+      <span class="url" id="preview-url">Preview: /landing</span>
+      <div class="pv-devices" role="group" aria-label="화면 폭">
+        <button type="button" data-device="mobile" aria-pressed="false" title="모바일 375px">모바일</button>
+        <button type="button" data-device="tablet" aria-pressed="false" title="태블릿 768px">태블릿</button>
+        <button type="button" data-device="desktop" aria-pressed="true" title="데스크톱 (전체 폭)">데스크톱</button>
+      </div>
+      <button type="button" class="pv-btn" id="pv-full" aria-label="전체 화면" title="전체 화면">⛶</button>
+    </div>
+    <div class="preview-stage" data-device="desktop">
+        <div class="preview" id="preview">
+          <div class="wf" data-wf="landing">
+            <div class="bar"><span class="logo-s"></span><span class="cta">시작하기</span></div>
+            <div class="hero-s">
+              <div><p class="title">팀의 색을 한 번에</p><p class="sub">60-30-10 배색으로 만든 히어로 섹션 예시</p><span class="btn">무료로 시작</span></div>
+              <div class="art"></div>
+            </div>
+            <div class="cards"><div class="card-s">피처 카드 1</div><div class="card-s">피처 카드 2</div><div class="card-s">피처 카드 3</div></div>
+          </div>
+          <div class="wf" data-wf="dashboard">
+            <div class="dash">
+              <div class="side"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+              <div>
+                <div class="kpis"><div class="kpi">매출<b>1,240</b></div><div class="kpi">방문<b>8,310</b></div><div class="kpi">전환<b>3.2%</b></div><div class="kpi">이탈<b>41%</b></div></div>
+                <div class="chart"><span class="h40"></span><span class="h65"></span><span class="h50"></span><span class="hi h90"></span><span class="h60"></span><span class="h75"></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="wf" data-wf="poster">
+            <div class="poster"><div class="big">COLOR<br>WEEK<br>2026</div><div class="shape"></div><div class="meta">12.20 SAT · 성수 갤러리 · A4 1:1.414</div></div>
+          </div>
+          <div class="wf" data-wf="mobile">
+            <div class="phone"><div class="status-s"></div><div class="app"></div><div class="stories"><span></span><span></span><span></span><span></span></div><div class="item"></div><div class="item"></div><div class="item"></div><div class="tabbar"></div><div class="fab"></div></div>
+          </div>
+        </div>
+    </div>
+    <div class="preview-foot"><span id="contrast-msg" aria-live="polite"></span><span id="pv-sync" aria-live="polite">연동 확인 중</span></div>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

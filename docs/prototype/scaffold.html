@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5. 프로젝트 생성 · PaletteKit 프로토타입</title>
+  <link rel="stylesheet" href="./prototype.css">
+  <script src="./prototype.js" defer></script>
+</head>
+<body>
+  <div class="banner">프로토타입입니다. 모든 데이터는 가짜이며 실제 동작하지 않습니다.</div>
+  <header class="site-header">
+    <a class="brand" href="./index.html">PaletteKit 프로토타입</a>
+    <nav aria-label="화면 이동">
+      <a href="./studio.html">1 스튜디오</a>
+      <a href="./folder.html">2 폴더 연결</a>
+      <a href="./apikey.html">3 API 키</a>
+      <a href="./ai.html">4 AI 추천</a>
+      <a href="./scaffold.html">5 프로젝트 생성</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="./empty.html">빈 상태</a>
+      <a href="./error.html">에러</a>
+      <a href="./browser.html">브라우저 안내</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="thumb scaffold vt-scaffold" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">src/</span></div>
+      <div class="text">
+        <a class="back" href="./index.html">← 화면 목록</a><br>
+        <h1 id="page-title" class="vtt-scaffold">5. 프로젝트 생성</h1> <span class="badge p1">P1</span>
+        <p>설정 파일은 내장 템플릿으로, 핵심 파일은 AI가 만듭니다. [생성 시작]을 눌러 보세요.</p>
+      </div>
+    </section>
+
+    <div class="card modal">
+      <h2>로컬 폴더에 생성</h2>
+      <label class="field">프레임워크
+        <select><option>React</option><option>Vue</option><option>Vanilla</option></select>
+      </label>
+      <label class="field">스타일링
+        <select><option>SCSS</option><option>Tailwind</option><option>CSS</option></select>
+      </label>
+      <p class="notice warn small">API 키가 없으면 AI 파일 없이 정적 템플릿과 색 토큰 파일(기본 App 화면 포함)만 만듭니다. 아래 예시는 키가 있는 경우입니다.</p>
+      <button type="button" id="scaffold-start">생성 시작</button>
+      <div id="scaffold-progress" hidden>
+        <p class="small" id="scaffold-step" aria-live="polite">준비 중</p>
+        <div class="progress" role="progressbar" aria-label="생성 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="scaffold-bar"><span></span></div>
+        <ul class="filelist">
+          <li>package.json · 템플릿</li>
+          <li>tsconfig.json · 템플릿</li>
+          <li>vite.config.ts · 템플릿</li>
+          <li>index.html · 템플릿</li>
+          <li>src/App.tsx · AI</li>
+          <li>src/styles/_theme.scss · AI</li>
+          <li>src/components/HeroSection.tsx · AI</li>
+          <li>src/components/FeatureGrid.tsx · AI</li>
+        </ul>
+      </div>
+      <p class="notice ok" id="scaffold-done" hidden>완료: my-palettekit-workspace에 8개 파일을 만들었습니다. <code>pnpm install</code> 후 실행하세요.</p>
+    </div>
+
+    <nav class="pager" aria-label="흐름 이동">
+      <a href="./ai.html">← 이전: AI 추천 결과</a>
+      <a href="./index.html">화면 목록으로 →</a>
+    </nav>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

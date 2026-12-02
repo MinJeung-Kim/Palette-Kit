@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1. 스튜디오 · PaletteKit 프로토타입</title>
+  <link rel="stylesheet" href="./prototype.css">
+  <script src="./prototype.js" defer></script>
+</head>
+<body class="ws-page" data-palette="complementary">
+  <div class="banner">프로토타입입니다. 모든 데이터는 가짜이며 실제 동작하지 않습니다.</div>
+  <header class="site-header">
+    <a class="brand" href="./index.html">PaletteKit 프로토타입</a>
+    <nav aria-label="화면 이동">
+      <a href="./studio.html">1 스튜디오</a>
+      <a href="./folder.html">2 폴더 연결</a>
+      <a href="./apikey.html">3 API 키</a>
+      <a href="./ai.html">4 AI 추천</a>
+      <a href="./scaffold.html">5 프로젝트 생성</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="./empty.html">빈 상태</a>
+      <a href="./error.html">에러</a>
+      <a href="./browser.html">브라우저 안내</a>
+    </nav>
+  </header>
+
+  <!-- 앱 헤더 -->
+  <div class="app-header">
+    <span class="logo" aria-hidden="true">PK</span>
+    <h1 class="title"><strong class="vtt-studio">무제 팔레트</strong><span>1. 스튜디오 · 오프라인 (P0)</span></h1>
+    <div class="ws-seg" role="group" aria-label="디자인 카테고리">
+      <button type="button" data-category="landing" aria-pressed="true">랜딩페이지</button>
+      <button type="button" data-category="dashboard" aria-pressed="false">대시보드</button>
+      <button type="button" data-category="poster" aria-pressed="false">포스터</button>
+      <button type="button" data-category="mobile" aria-pressed="false">모바일 앱</button>
+    </div>
+    <span class="spacer"></span>
+    <a class="ws-btn" href="./apikey.html">🔑 API 키</a>
+    <a class="ws-btn" href="./folder.html">📂 폴더 연결</a>
+    <a class="ws-btn action" href="./scaffold.html" title="키가 없으면 정적 템플릿과 색 토큰만 만듭니다">🚀 프로젝트 생성</a>
+  </div>
+
+  <!-- 팔레트 바: 제어 항목을 가로로 펼친다 -->
+  <div class="palette-bar">
+    <div class="ws-seg" role="group" aria-label="생성 모드">
+      <button type="button" aria-pressed="true">색채학 조화</button>
+      <button type="button" aria-pressed="false" disabled title="API 키 필요">AI + Wiki</button>
+    </div>
+    <span class="ctl">기준색
+      <span class="base-field">
+        <button type="button" class="base-chip" id="base-chip" aria-label="색상 선택 팝업 열기" aria-haspopup="dialog" aria-expanded="false" aria-controls="color-popover"></button>
+        <input type="text" class="hex" id="base-hex" value="#3B82F6" aria-label="기준색 HEX (누르면 색상 팝업, Alt+↓)" aria-describedby="hex-msg" aria-haspopup="dialog" aria-expanded="false" aria-controls="color-popover">
+      </span>
+    </span>
+    <label class="ctl">조화 규칙
+      <select id="harmony">
+        <option value="complementary">보색 (H+180°)</option>
+        <option value="analogous">유사색 (H±30°)</option>
+        <option value="triadic">3원색 (H+120°, H+240°)</option>
+      </select>
+    </label>
+    <button type="button" class="ws-btn action" id="gen-btn">팔레트 생성</button>
+    <span class="hint" id="hex-msg" aria-live="polite">#RRGGBB 형식</span>
+    <ul class="swatch-row" id="swatches" aria-label="현재 팔레트"></ul>
+  </div>
+
+  <div class="workspace">
+    <!-- 아이콘 레일 -->
+    <nav class="ws-rail" aria-label="사이드바 전환">
+      <button type="button" data-panel="panel-files" aria-pressed="true"><span class="ico" aria-hidden="true">🗂</span>Files</button>
+      <button type="button" data-panel="panel-ai" aria-pressed="false"><span class="ico" aria-hidden="true">✨</span>AI</button>
+      <a class="bottom" href="./index.html"><span class="ico" aria-hidden="true">☰</span>목록</a>
+    </nav>
+
+    <!-- 사이드바 -->
+    <aside class="ws-sidebar" aria-label="사이드바">
+      <section class="side-panel active" id="panel-files" aria-label="파일">
+        <p class="side-head">파일 <span class="tag">폴더 미연결</span></p>
+        <ul class="tree">
+          <li class="dir">출력 (가상 파일)</li>
+          <li><button type="button" data-open="html"><span class="fi html">H</span><span class="name">preview/landing.html</span></button></li>
+          <li><button type="button" data-open="css"><span class="fi css">C</span>tokens.css</button></li>
+          <li><button type="button" data-open="scss"><span class="fi scss">S</span>_palette.scss</button></li>
+          <li><button type="button" data-open="tailwind"><span class="fi css">TW</span>tailwind.css</button></li>
+        </ul>
+        <p class="side-note">로컬 폴더를 연결하면 <code>wiki/</code> 기본 문서 8종과 생성한 <code>src/</code> 파일이 여기에 표시됩니다.</p>
+        <a class="ws-btn" href="./folder.html">📂 로컬 폴더 연결</a>
+      </section>
+      <section class="side-panel insight" id="panel-ai" aria-label="AI 추천">
+        <p class="side-head">AI 추천 <span class="tag">키 필요</span></p>
+        <p class="side-note">API 키를 설정하면 로컬 wiki의 배색 사례·레퍼런스 사이트를 근거로 팔레트를 추천합니다.</p>
+        <a class="ws-btn" href="./apikey.html">🔑 API 키 설정</a>
+      </section>
+    </aside>
+
+    <div class="ws-gutter vertical" data-resize="sidebar" role="separator" aria-orientation="vertical" aria-label="사이드바 너비 조절 (←/→, Home/End, 더블클릭으로 초기화)" tabindex="0"></div>
+
+    <section class="ws-editors" aria-label="코드 편집기">
+      <div class="editor editor-top">
+        <div class="editor-tabs" id="top-tabs" role="group" aria-label="위 편집기 열린 파일"></div>
+        <pre id="top-code" aria-label="HTML 코드 또는 열린 문서"></pre>
+        <p class="editor-empty" id="top-empty" hidden>열린 파일이 없습니다. 왼쪽 파일 트리에서 HTML이나 wiki 문서를 여세요.</p>
+        <div class="editor-foot"><span>카테고리 와이어프레임 구조</span><span class="ro">🔒 읽기 전용</span></div>
+      </div>
+      <div class="ws-gutter horizontal" data-resize="topEditor" role="separator" aria-orientation="horizontal" aria-label="위 편집기 높이 조절 (↑/↓, Home/End, 더블클릭으로 초기화)" tabindex="0"></div>
+      <div class="editor editor-bottom">
+        <div class="editor-tabs" id="bottom-tabs" role="group" aria-label="아래 편집기 열린 파일"></div>
+        <pre id="bottom-code" aria-label="스타일 코드"></pre>
+        <p class="editor-empty" id="bottom-empty" hidden>열린 스타일 파일이 없습니다. 파일 트리에서 tokens.css 등을 여세요.</p>
+        <div class="editor-foot"><button type="button" class="ws-btn" id="copy-btn">📋 코드 복사</button><span class="ro">🔒 읽기 전용</span></div>
+      </div>
+    </section>
+
+    <div class="ws-gutter vertical" data-resize="editors" role="separator" aria-orientation="vertical" aria-label="편집기 너비 조절 (←/→, Home/End, 더블클릭으로 초기화)" tabindex="0"></div>
+
+    <section class="ws-preview vt-studio" aria-label="프리뷰">
+      <div class="preview-bar">
+        <button type="button" class="pv-btn" id="pv-back" aria-label="뒤로" title="뒤로" disabled>‹</button>
+        <button type="button" class="pv-btn" id="pv-forward" aria-label="앞으로" title="앞으로" disabled>›</button>
+        <button type="button" class="pv-btn" id="pv-reload" aria-label="새로고침" title="새로고침">↻</button>
+        <span class="url" id="preview-url">Preview: /landing</span>
+        <div class="pv-devices" role="group" aria-label="화면 폭">
+          <button type="button" data-device="mobile" aria-pressed="false" title="모바일 375px">모바일</button>
+          <button type="button" data-device="tablet" aria-pressed="false" title="태블릿 768px">태블릿</button>
+          <button type="button" data-device="desktop" aria-pressed="true" title="데스크톱 (전체 폭)">데스크톱</button>
+        </div>
+        <button type="button" class="pv-btn" id="pv-open" aria-label="새 탭으로 열기" title="새 탭으로 열기 (실시간 연동)">↗</button>
+        <button type="button" class="pv-btn" id="pv-full" aria-label="전체 화면" title="전체 화면">⛶</button>
+      </div>
+      <div class="preview-stage" data-device="desktop">
+        <div class="preview" id="preview">
+          <div class="wf" data-wf="landing">
+            <div class="bar"><span class="logo-s"></span><span class="cta">시작하기</span></div>
+            <div class="hero-s">
+              <div><p class="title">팀의 색을 한 번에</p><p class="sub">60-30-10 배색으로 만든 히어로 섹션 예시</p><span class="btn">무료로 시작</span></div>
+              <div class="art"></div>
+            </div>
+            <div class="cards"><div class="card-s">피처 카드 1</div><div class="card-s">피처 카드 2</div><div class="card-s">피처 카드 3</div></div>
+          </div>
+          <div class="wf" data-wf="dashboard">
+            <div class="dash">
+              <div class="side"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+              <div>
+                <div class="kpis"><div class="kpi">매출<b>1,240</b></div><div class="kpi">방문<b>8,310</b></div><div class="kpi">전환<b>3.2%</b></div><div class="kpi">이탈<b>41%</b></div></div>
+                <div class="chart"><span class="h40"></span><span class="h65"></span><span class="h50"></span><span class="hi h90"></span><span class="h60"></span><span class="h75"></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="wf" data-wf="poster">
+            <div class="poster"><div class="big">COLOR<br>WEEK<br>2026</div><div class="shape"></div><div class="meta">12.20 SAT · 성수 갤러리 · A4 1:1.414</div></div>
+          </div>
+          <div class="wf" data-wf="mobile">
+            <div class="phone"><div class="status-s"></div><div class="app"></div><div class="stories"><span></span><span></span><span></span><span></span></div><div class="item"></div><div class="item"></div><div class="item"></div><div class="tabbar"></div><div class="fab"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="preview-foot"><span id="contrast-msg" aria-live="polite"></span><a href="./folder.html">다음: 로컬 폴더 연결 →</a></div>
+    </section>
+  </div>
+
+  <div class="color-popover" id="color-popover" popover role="dialog" aria-label="기준색 선택">
+    <div class="cp-head"><span class="cp-preview" id="cp-preview"></span><div><strong id="cp-hex">#3B82F6</strong><span class="cp-sub" id="cp-name">직접 입력한 색</span></div></div>
+    <label class="cp-native">시스템 색 선택기로 직접 고르기 <input type="color" id="cp-native" value="#3b82f6"></label>
+    <p class="cp-title">컬러 키트 기본 색 42</p>
+    <div class="cp-grid" id="cp-grid"></div>
+    <div class="cp-foot"><span class="cp-sub">고르면 바로 팔레트에 반영됩니다</span><button type="button" class="ws-btn" id="cp-close">닫기</button></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

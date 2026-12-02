@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PaletteKit 프로토타입</title>
+  <link rel="stylesheet" href="./prototype.css">
+  <script src="./prototype.js" defer></script>
+</head>
+<body>
+  <div class="banner">프로토타입입니다. 모든 데이터는 가짜이며 실제 동작하지 않습니다.</div>
+  <header class="site-header">
+    <a class="brand" href="./index.html">PaletteKit 프로토타입</a>
+    <nav aria-label="화면 이동">
+      <a href="./studio.html">1 스튜디오</a>
+      <a href="./folder.html">2 폴더 연결</a>
+      <a href="./apikey.html">3 API 키</a>
+      <a href="./ai.html">4 AI 추천</a>
+      <a href="./scaffold.html">5 프로젝트 생성</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="./empty.html">빈 상태</a>
+      <a href="./error.html">에러</a>
+      <a href="./browser.html">브라우저 안내</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="intro">
+      <h1>화면 목록</h1>
+      <p class="muted small">카드를 누르면 해당 화면으로 이동합니다. 화면 사이를 이동할 때 카드가 화면 상단으로 이어지는 전환 효과가 보입니다. 지원 브라우저(Chrome·Edge 126 이상 등)에서 로컬 서버로 열어야 보이고, 파일로 직접 열면 효과 없이 이동만 됩니다.</p>
+    </div>
+
+    <h2 class="group-title">기본 흐름</h2>
+    <div class="screen-grid">
+      <a class="screen-card" href="./studio.html">
+        <div class="thumb studio vt-studio" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">studio</span></div>
+        <div class="body">
+          <h2 class="vtt-studio">1. 스튜디오</h2>
+          <p>CodePen형 작업 공간. 팔레트 바, 파일 트리, HTML·CSS 편집기, 넓은 프리뷰. 키·폴더 없이 동작.</p>
+          <span class="meta"><span class="badge p0">P0</span> · 첫 진입 화면</span>
+        </div>
+      </a>
+      <a class="screen-card" href="./folder.html">
+        <div class="thumb folder vt-folder" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">wiki/</span></div>
+        <div class="body">
+          <h2 class="vtt-folder">2. 로컬 폴더 연결</h2>
+          <p>폴더를 고르면 디자인 규칙·컬러 키트·레퍼런스 사이트 기본 문서 8종을 만듭니다.</p>
+          <span class="meta"><span class="badge p1">P1</span> · Wiki 시딩</span>
+        </div>
+      </a>
+      <a class="screen-card" href="./apikey.html">
+        <div class="thumb apikey vt-apikey" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">BYOK</span></div>
+        <div class="body">
+          <h2 class="vtt-apikey">3. API 키 설정</h2>
+          <p>Claude·OpenAI·Gemini 중 고르고 내 키를 입력합니다. 기본은 탭을 닫으면 삭제.</p>
+          <span class="meta"><span class="badge p1">P1</span> · 키 보관함</span>
+        </div>
+      </a>
+      <a class="screen-card" href="./ai.html">
+        <div class="thumb ai vt-ai" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">AI + Wiki</span></div>
+        <div class="body">
+          <h2 class="vtt-ai">4. AI 추천 결과</h2>
+          <p>팔레트와 추천 근거, 참고한 배색 사례, 더 찾아볼 레퍼런스 사이트·검색어.</p>
+          <span class="meta"><span class="badge p1">P1</span> · 컬러 키트 · 레퍼런스</span>
+        </div>
+      </a>
+      <a class="screen-card" href="./scaffold.html">
+        <div class="thumb scaffold vt-scaffold" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">src/</span></div>
+        <div class="body">
+          <h2 class="vtt-scaffold">5. 프로젝트 생성</h2>
+          <p>정적 템플릿 + AI 생성 파일을 로컬 폴더에 씁니다. 진행률을 보여줍니다.</p>
+          <span class="meta"><span class="badge p1">P1</span> · 스캐폴딩</span>
+        </div>
+      </a>
+    </div>
+
+    <h2 class="group-title">상태</h2>
+    <div class="screen-grid">
+      <a class="screen-card" href="./empty.html">
+        <div class="thumb empty vt-empty" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">empty</span></div>
+        <div class="body">
+          <h2 class="vtt-empty">빈 상태</h2>
+          <p>키 없음, 폴더 미연결, 참고 자료 없음일 때의 안내.</p>
+          <span class="meta"><span class="badge state">상태</span></span>
+        </div>
+      </a>
+      <a class="screen-card" href="./error.html">
+        <div class="thumb error vt-error" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">error</span></div>
+        <div class="body">
+          <h2 class="vtt-error">에러 상태</h2>
+          <p>401·429, 응답 파싱 실패, 폴더 권한, 덮어쓰기 확인, 대비 미달, 경로 차단.</p>
+          <span class="meta"><span class="badge state">상태</span></span>
+        </div>
+      </a>
+      <a class="screen-card" href="./browser.html">
+        <div class="thumb browser vt-browser" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">browser</span></div>
+        <div class="body">
+          <h2 class="vtt-browser">브라우저 안내</h2>
+          <p>인앱 브라우저 안내 배너, Safari·Firefox의 ZIP 다운로드 폴백.</p>
+          <span class="meta"><span class="badge state">상태</span></span>
+        </div>
+      </a>
+    </div>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
