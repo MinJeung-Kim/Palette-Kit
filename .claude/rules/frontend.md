@@ -107,7 +107,7 @@
 - className 조합은 `clsx`를 사용한다. 문자열 템플릿으로 이어 붙이지 않는다.
 - Studio UI의 색상·간격·폰트는 `_variables.scss` 또는 CSS 변수로 관리하고 값을 하드코딩하지 않는다.
 - 프리뷰 캔버스의 배색은 `--pk-*` CSS Custom Properties로만 적용한다. Studio UI 토큰과 프리뷰 토큰(`--pk-*`)을 섞지 않는다.
-- 인라인 스타일, `!important`는 피한다. 예외: `PreviewCanvas` 루트에 `--pk-*` CSS 변수를 주입하는 인라인 `style`은 허용한다 (설계상 리렌더링 없는 실시간 반영 수단). 이때 `as React.CSSProperties` 단언 대신 `--pk-*` 키를 허용하는 타입을 정의해 쓴다.
+- 인라인 스타일, `!important`는 피한다. 예외: 실행 중에 데이터로 정해지는 값(프리뷰 루트의 `--pk-*` 배색, 스와치 색, 분할 바로 바꾼 패널 크기, 팝업 위치)은 인라인 `style`로 CSS 변수만 넣을 수 있다. 속성 값은 SCSS에서 그 변수를 읽어 적용한다. 이때 `as React.CSSProperties` 단언 대신 `--*` 키를 허용하는 타입(`CssVariableStyle`)을 쓴다.
 - 반응형은 모바일 우선으로 작성한다. 포스터 프리뷰는 A4 비율(`aspect-ratio: 1 / 1.414`), 모바일 앱 프리뷰는 375×812 프레임을 유지한다.
 - 폰트: 본문은 Noto Sans Korean, 코드·수치(HEX, 대비율)는 IBM Plex Mono.
 
