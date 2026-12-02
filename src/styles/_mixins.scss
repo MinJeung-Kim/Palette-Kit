@@ -1,0 +1,16 @@
+@use 'variables' as *;
+
+// 키보드 포커스를 눈에 띄게 표시한다 (접근성)
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid $color-focus;
+    outline-offset: 2px;
+  }
+}
+
+// 모바일 우선: 넓은 화면에서만 적용할 스타일
+@mixin wide {
+  @media (min-width: $breakpoint-stack) {
+    @content;
+  }
+}

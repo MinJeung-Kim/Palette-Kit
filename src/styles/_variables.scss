@@ -1,0 +1,23 @@
+// Studio UI 디자인 토큰. 프리뷰 팔레트 토큰(--pk-*)과 섞지 않는다 (.claude/rules/frontend.md).
+
+$font-sans: 'Noto Sans KR', system-ui, sans-serif;
+$font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+
+// 작업 공간(어두운 편집기형 UI) 색
+$color-black: #050505;
+$color-bg: #131417;
+$color-panel: #1e1f26;
+$color-panel-2: #252830;
+$color-border: #2c303a;
+$color-text: #e5e7eb;
+$color-muted: #9aa0ab;
+$color-action: #47cf73;
+$color-action-text: #05230f;
+$color-code-bg: #1b1c22;
+$color-focus: #8ab4ff;
+
+$space: 16px;
+$radius: 8px;
+
+// 화면 폭: 이 폭보다 좁으면 편집기와 프리뷰를 아래로 쌓는다 (docs/architecture/system.md "화면 배치")
+$breakpoint-stack: 1180px;
