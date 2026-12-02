@@ -40,7 +40,7 @@ export function ColorPopover({ id, value, anchorRef, onPick, onClose }: ColorPop
       popover.style.setProperty('--popover-top', `${rect.bottom + POPOVER_GAP}px`);
       popover.style.setProperty('--popover-left', `${Math.max(POPOVER_GAP, rect.left)}px`);
     }
-    // popover를 지원하지 않는 환경(jsdom 등)에서는 일반 요소로 보인다
+    // Popover API가 없는 환경에서는 열기를 건너뛴다
     if (typeof popover.showPopover === 'function' && !popover.matches(':popover-open')) {
       popover.showPopover();
     }
