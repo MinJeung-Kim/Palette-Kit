@@ -11,14 +11,19 @@ PaletteKit은 서버가 없으므로 모든 방어는 브라우저 코드와 배
 - 사용자 입력(기준 HEX, 키워드, 커스텀 프롬프트)은 사용 전에 검증한다.
 - 외부 링크에는 `rel="noopener noreferrer"`를 붙인다.
 - 의존성 추가 시 유지보수 상태와 취약점을 확인한다. 번들에 포함되는 모든 의존성은 사용자 API 키에 접근할 수 있다는 점을 고려한다.
+- 공급망 관리: 의존성을 최소로 유지하고, `pnpm-lock.yaml`을 커밋하고, `pnpm audit`을 정기적으로 실행하며, 버전 업데이트는 변경 내용을 확인한 뒤 반영한다. 외부 CDN 스크립트를 쓰지 않는다. GitHub Actions는 커밋 해시로 고정한다.
+- Trusted Types를 강제하므로 DOM에 문자열 HTML을 넣는 코드·라이브러리를 쓰지 않는다. ESLint로 `react/no-danger`, `no-eval`, `no-implied-eval`, `no-new-func`를 켠다.
 
 ## BYOK API 키 (`ApiKeyVault`)
 - 사용자 AI API 키는 `src/core/apiKeyVault.ts`만 읽고 쓴다. 다른 모듈은 Vault를 통해 키를 받는다.
 - 기본 저장소는 `sessionStorage`다 (새로고침 유지, 탭 종료 시 삭제).
-- 사용자가 "이 브라우저에 키 기억하기"를 명시적으로 선택한 경우에만 Web Crypto API AES-GCM으로 암호화해 `localStorage`에 저장한다. 평문 키를 `localStorage`, IndexedDB, 쿠키에 저장하지 않는다.
-- 위 두 경우가 브라우저 저장소 금지 원칙의 유일한 예외다 (`wiki/decisions/0002-api-key-browser-storage.md`). 다른 값에 이 예외를 넓히지 않는다.
-- 키 즉시 삭제 기능은 모든 저장 위치(`sessionStorage`, `localStorage`, 암호화 키, 메모리)를 함께 지운다.
-- 키를 `console`, 에러 메시지, 토스트, URL, Zustand 스토어, Storybook·테스트 픽스처에 넣지 않는다. 화면에는 마스킹해 표시한다 (예: `sk-...abcd`).
+- 사용자가 "내 기기에 키 기억하기"를 명시적으로 선택한 경우에만 Web Crypto API AES-GCM(256비트)으로 암호화해 `localStorage`에 저장한다. 암호화마다 새 12바이트 난수 IV를 쓰고, IV와 암호문만 저장한다.
+- 암호화 키는 추출 불가(`extractable: false`)로 만들고 `CryptoKey` 객체를 IndexedDB에만 둔다. 암호화 키를 내보내거나(`exportKey`) `localStorage`·코드·로그에 두지 않는다. 평문 API 키를 `localStorage`, IndexedDB, 쿠키에 저장하지 않는다.
+- 위 키 저장 방식은 API 키에만 적용하는 예외다 (`wiki/decisions/0002-api-key-browser-storage.md`). 다른 값에 넓히지 않는다. 그 밖의 브라우저 저장 예외(화면 설정)는 `privacy.md`를 따른다.
+- [키 즉시 삭제]는 키가 저장돼 있는 동안 상단 바에 늘 보인다. 누르면 모든 저장 위치(`sessionStorage`, `localStorage` 암호문, IndexedDB 암호화 키, 메모리)를 함께 지운다.
+- 암호화는 디스크·백업에 평문 키가 남는 것을 막을 뿐, 같은 출처 스크립트(XSS)의 복호화 요청은 막지 못한다. 그래서 아래 CSP·`innerHTML` 금지·AI 코드 미실행 규칙이 함께 필요하다.
+- 키를 `console`, 에러 메시지, 토스트, URL, Zustand 스토어, Storybook·테스트 픽스처에 넣지 않는다. 화면에는 마스킹해 표시한다 (예: `sk-...abcd`). 저장 후 키 입력란은 비운다.
+- 키 설정 화면에서 "이 앱 전용 키를 만들고 공급사 콘솔에서 사용 한도를 걸어 두라"고 안내한다. 유출 시 피해를 줄이기 위해서다.
 - 키는 사용자가 선택한 공급사의 공식 엔드포인트로만 전송한다. 다른 도메인으로 보내는 코드를 만들지 않는다.
 - Anthropic의 `anthropic-dangerous-direct-browser-access` 헤더는 `claudeAdapter.ts`에서만 붙인다.
 
@@ -27,6 +32,12 @@ PaletteKit은 서버가 없으므로 모든 방어는 브라우저 코드와 배
 - AI가 준 색상 값은 HEX 형식(예: `^#[0-9a-fA-F]{6}$`)으로 검증한 뒤에만 CSS 변수에 주입한다 (CSS 주입 방지).
 - AI가 생성한 코드는 Studio 안에서 실행·렌더링하지 않는다 (`iframe srcdoc`, `eval`, 동적 `import` 금지). 파일로 쓰거나 코드 뷰어에 텍스트로만 표시한다.
 - `rationale` 등 AI 텍스트는 React 텍스트 노드로만 렌더링한다.
+- AI가 준 레퍼런스 링크(`references[].url`)는 `https`이고 호스트가 이번 요청의 `<design_wiki>`에 등장한 URL의 호스트일 때만 표시한다. 링크는 `target="_blank" rel="noopener noreferrer"`로만 연다.
+- AI가 준 참고 배색(`sources[].file`)은 이번 요청의 `<design_wiki>`에 들어간 파일명일 때만 표시한다.
+
+## 프리뷰 새 탭
+- 프리뷰 새 탭의 주소 해시와 `BroadcastChannel` 메시지는 신뢰하지 않는 입력이다. 카테고리 열거값과 HEX 형식을 검증한 값만 쓰고, 그 밖의 필드는 무시한다.
+- 새 탭으로 넘기는 값은 카테고리와 색 HEX뿐이다. 키·키워드·프롬프트·`wiki/` 본문을 넘기지 않는다.
 
 ## 로컬 파일 쓰기
 - AI가 준 `files[].path`는 쓰기 전에 검증한다: 상대 경로만 허용, `..`·절대 경로·드라이브 문자·빈 세그먼트 거부, 허용된 출력 루트(`src/` 등) 밖 경로 거부.
@@ -36,6 +47,9 @@ PaletteKit은 서버가 없으므로 모든 방어는 브라우저 코드와 배
 
 ## 배포 (AWS)
 - S3 버킷은 퍼블릭 액세스를 차단하고 CloudFront OAC로만 접근하게 한다.
-- CloudFront 응답 헤더에 CSP를 적용한다. `connect-src`는 `'self'`와 AI 공급사 엔드포인트(`https://api.anthropic.com`, `https://api.openai.com`, `https://generativelanguage.googleapis.com`)만 허용한다. 새 외부 도메인을 추가하려면 확인을 요청한다.
+- CloudFront 응답 헤더에 `docs/architecture/infrastructure.md`의 CSP를 그대로 적용한다. 핵심: `script-src 'self'`(인라인·`eval`·외부 스크립트 금지), `connect-src`는 `'self'`와 AI 공급사 엔드포인트(`https://api.anthropic.com`, `https://api.openai.com`, `https://generativelanguage.googleapis.com`)만, `require-trusted-types-for 'script'`. 새 외부 도메인이나 `'unsafe-inline'`·`'unsafe-eval'`을 추가하려면 확인을 요청한다.
+- 보안 응답 헤더(`Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, `Permissions-Policy`)를 함께 적용한다.
 - File System Access API와 Web Crypto API는 Secure Context(HTTPS)에서만 동작하므로 HTTP 배포를 만들지 않는다.
-- AWS 자격 증명은 GitHub Actions Secrets로만 주입한다. 워크플로 파일·로그에 값을 출력하지 않는다.
+- 배포는 GitHub OIDC로 배포 전용 IAM 역할을 위임받아 한다. 장기 AWS 액세스 키를 만들지 않는다. 역할 신뢰 조건은 이 저장소의 `main` 브랜치로 제한하고, 권한은 대상 버킷과 CloudFront 무효화로 최소화한다 (ADR 0004).
+- 워크플로 파일·로그에 배포 설정 값을 출력하지 않는다.
+- 웹 폰트는 앱 번들에 넣어 같은 출처에서 제공한다. 외부 폰트 CDN을 쓰지 않으므로 CSP에 폰트 도메인을 추가하지 않는다.
