@@ -66,3 +66,9 @@
 - 원인: Storybook 11은 `defineMain`(`@storybook/react-vite/node`), `definePreview`, `preview.meta(...)` 형식(CSF Next)을 쓰고, 익명 사용 통계를 기본으로 보낸다.
 - 올바른 방법: `.storybook/main.ts`·`preview.ts`의 현재 형식을 따르고, `core.disableTelemetry: true`를 유지한다 (개인정보 규칙의 외부 전송).
 - 관련 위치: `.storybook/`
+
+## Windows에서 Prettier 검사가 거의 모든 파일에서 실패한다
+- 증상: `prettier --check`가 수정하지 않은 파일까지 "Code style issues"로 표시한다.
+- 원인: `core.autocrlf=true`인 Windows Git이 체크아웃할 때 LF를 CRLF로 바꾸는데, Prettier는 기본으로 LF만 허용한다.
+- 올바른 방법: 저장소의 `.gitattributes`(`* text=auto eol=lf`)가 작업 폴더도 LF로 고정한다. 이미 CRLF로 받은 파일은 `prettier --write`로 맞춘다. 저장소에는 LF로 들어 있으므로 내용 변경으로 잡히지 않는다.
+- 관련 위치: `.gitattributes`, `.prettierrc.json`

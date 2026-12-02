@@ -1,0 +1,27 @@
+// PaletteKit 도메인 타입 (docs/architecture/data.md)
+
+/** `#RRGGBB` 형식 색. 대문자로 정규화해 쓴다. 만들 때는 `toHexColor`로 검증한다. */
+export type HexColor = `#${string}`;
+
+/** 프리뷰·생성 대상 디자인 카테고리 */
+export type DesignCategory = 'landing' | 'dashboard' | 'poster' | 'mobile';
+
+/** 기준색 HSL의 색상(H)을 회전해 팔레트를 만드는 조화 규칙 */
+export type HarmonyRule = 'complementary' | 'analogous' | 'triadic';
+
+/** Code Exporter 출력 형식. Tailwind는 v4(`@theme`)가 기본이고 v3 config는 선택이다. */
+export type StyleFormat = 'css' | 'scss' | 'tailwind' | 'tailwind-v3';
+
+/**
+ * 팔레트 색 7개. 60-30-10 매핑: background(+surface) 60 / primary 30 / accent 10,
+ * secondary는 비율 밖 보조 톤, 텍스트 색은 배경 대비 4.5:1 이상으로 보정한 값이다.
+ */
+export interface ColorPalette {
+  background: HexColor;
+  surface: HexColor;
+  primary: HexColor;
+  secondary: HexColor;
+  accent: HexColor;
+  textPrimary: HexColor;
+  textMuted: HexColor;
+}
