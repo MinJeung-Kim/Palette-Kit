@@ -5,11 +5,11 @@
 | 영역 | 기술 | 선택 이유 | 검토한 대안 |
 | --- | --- | --- | --- |
 | 아키텍처 | Zero-Backend (브라우저 단독) | 운영비 0, 서버 장애·DB 관리 없음, 사용자 키·문서가 제3 서버를 거치지 않음 | API 프록시 서버 (키 은닉 가능하나 비용·장애 지점·데이터 경유) |
-| 언어 | TypeScript | 도메인 타입(팔레트, 생성 스펙)과 AI 응답 검증을 타입으로 표현 | JavaScript |
+| 언어 | TypeScript 6.0 | 도메인 타입(팔레트, 생성 스펙)과 AI 응답 검증을 타입으로 표현. 7.0이 아닌 6.0을 쓰는 이유는 typescript-eslint가 6.1 미만만 지원하기 때문이다 | JavaScript, TypeScript 7.0 (ESLint 비호환) |
 | UI | React 19 | 편집기형 작업 공간 UI. React Compiler를 추가 런타임 없이 쓸 수 있다 | React 18 (Compiler에 `react-compiler-runtime`·`target` 설정 필요), Vue, Svelte |
 | 빌드 | Vite | 빠른 개발 서버, 정적 번들 산출(S3 배포에 적합) | — |
 | 패키지 매니저 | pnpm | 하네스 기본값 유지 | npm (설계 CI 예시) |
-| 렌더링 최적화 | React Compiler | 하네스 기본값. 수동 메모이제이션 제거 | 수동 `useMemo`/`memo` |
+| 렌더링 최적화 | React Compiler | 하네스 기본값. 수동 메모이제이션 제거. `@vitejs/plugin-react` 6에는 Babel 옵션이 없어 `@rolldown/plugin-babel` + `reactCompilerPreset`으로 켠다 (React 공식 설치 문서) | 수동 `useMemo`/`memo` |
 | 전역 상태 | Zustand | 팔레트·카테고리·연결 상태 등 Studio 전역 상태를 가볍게 관리 | Context만 사용 (변경 빈도가 높아 리렌더 범위가 넓어짐) |
 | 런타임 검증 | zod | AI 응답 JSON·색상 값·생성 파일 목록 검증 | 수동 타입 가드 |
 | HTTP | `fetch` (SSE 스트리밍) | AI 응답 스트리밍 수신, 백그라운드 탭 스로틀링 대응 | axios (브라우저 스트리밍 지원이 약함) |

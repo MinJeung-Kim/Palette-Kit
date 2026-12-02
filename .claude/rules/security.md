@@ -12,7 +12,7 @@ PaletteKit은 서버가 없으므로 모든 방어는 브라우저 코드와 배
 - 외부 링크에는 `rel="noopener noreferrer"`를 붙인다.
 - 의존성 추가 시 유지보수 상태와 취약점을 확인한다. 번들에 포함되는 모든 의존성은 사용자 API 키에 접근할 수 있다는 점을 고려한다.
 - 공급망 관리: 의존성을 최소로 유지하고, `pnpm-lock.yaml`을 커밋하고, `pnpm audit`을 정기적으로 실행하며, 버전 업데이트는 변경 내용을 확인한 뒤 반영한다. 외부 CDN 스크립트를 쓰지 않는다. GitHub Actions는 커밋 해시로 고정한다.
-- Trusted Types를 강제하므로 DOM에 문자열 HTML을 넣는 코드·라이브러리를 쓰지 않는다. ESLint로 `react/no-danger`, `no-eval`, `no-implied-eval`, `no-new-func`를 켠다.
+- Trusted Types를 강제하므로 DOM에 문자열 HTML을 넣는 코드·라이브러리를 쓰지 않는다. ESLint로 `no-eval`, `no-implied-eval`, `no-new-func`를 켜고, `dangerouslySetInnerHTML`·`innerHTML` 대입은 `no-restricted-syntax`로 막는다 (`eslint.config.js`).
 
 ## BYOK API 키 (`ApiKeyVault`)
 - 사용자 AI API 키는 `src/core/apiKeyVault.ts`만 읽고 쓴다. 다른 모듈은 Vault를 통해 키를 받는다.
