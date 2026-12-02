@@ -8,7 +8,15 @@ import tseslint from 'typescript-eslint';
 export default defineConfig(
   {
     // docs/prototype은 빌드 없이 여는 시연용 정적 파일이라 앱 린트 대상에서 뺀다.
-    ignores: ['dist', 'build', 'coverage', 'storybook-static', 'playwright-report', 'test-results', 'docs'],
+    ignores: [
+      'dist',
+      'build',
+      'coverage',
+      'storybook-static',
+      'playwright-report',
+      'test-results',
+      'docs',
+    ],
   },
   js.configs.recommended,
   tseslint.configs.recommended,
@@ -29,8 +37,9 @@ export default defineConfig(
           message: 'dangerouslySetInnerHTML은 쓰지 않는다 (Trusted Types·XSS 방어, security.md).',
         },
         {
-          selector: "AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]",
-          message: 'innerHTML·outerHTML에 문자열을 넣지 않는다 (Trusted Types·XSS 방어, security.md).',
+          selector: 'AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]',
+          message:
+            'innerHTML·outerHTML에 문자열을 넣지 않는다 (Trusted Types·XSS 방어, security.md).',
         },
       ],
       // 타입 규칙 (.claude/rules/common.md): any·ts-ignore로 문제를 덮지 않는다
