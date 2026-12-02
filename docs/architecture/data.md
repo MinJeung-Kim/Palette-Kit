@@ -6,9 +6,26 @@ DB가 없다. 이 문서는 **도메인 타입**, **데이터가 머무는 위�
 설계 문서의 TypeScript 타입 간 관계다. 테이블이 아니라 메모리상 객체다.
 ```mermaid
 erDiagram
+  PALETTE_RECOMMENDATION ||--|| COLOR_PALETTE : contains
+  PALETTE_RECOMMENDATION ||--o{ PALETTE_SOURCE : cites
+  PALETTE_RECOMMENDATION ||--o{ REFERENCE_LINK : suggests
+  WIKI_DOC ||--o{ PALETTE_SOURCE : "referenced by"
   PROJECT_SCAFFOLD_SPEC ||--|| COLOR_PALETTE : uses
   PROJECT_SCAFFOLD_SPEC ||--o{ GENERATED_FILE : produces
   WIKI_DOC }o--|| PROJECT_SCAFFOLD_SPEC : "context for"
+  PALETTE_RECOMMENDATION {
+    string rationale "한국어 추천 근거"
+  }
+  PALETTE_SOURCE {
+    string file "wiki 파일명"
+    string label "예: 빈티지 ④ Butter + Red"
+  }
+  REFERENCE_LINK {
+    string name "사이트 이름"
+    string url "https, wiki에 있는 사이트만"
+    string query "검색 키워드"
+    string reason "왜 이 사이트인지"
+  }
   COLOR_PALETTE {
     string primary
     string secondary
@@ -38,7 +55,7 @@ erDiagram
 
 열거형:
 ```ts
-type DesignCategory = 'landing' | 'dashboard' | 'poster' | 'mobile'; // 코드값 미정 (아래 참고)
+type DesignCategory = 'landing' | 'dashboard' | 'poster' | 'mobile';
 type TargetFramework = 'react' | 'vue' | 'vanilla';
 type TargetStyling = 'scss' | 'tailwind' | 'css';
 type AIProvider = 'anthropic' | 'openai' | 'gemini';
@@ -48,33 +65,99 @@ type HarmonyRule = 'complementary' | 'analogous' | 'triadic';
 ## 엔티티 설명
 | 엔티티 | 설명 | 주요 제약 |
 | --- | --- | --- |
-| `ColorPalette` | 한 번의 추천 결과. 프리뷰·코드 변환·스캐폴딩의 입력 | 모든 색은 `#RRGGBB` HEX로 검증. `textPrimary`는 배경 대비 4.5:1 이상. AI가 준 값은 zod 검증 후 사용 |
+| `ColorPalette` | 팔레트 색 7개. 프리뷰·코드 변환·스캐폴딩의 입력 | 모든 색은 `#RRGGBB` HEX로 검증. `textPrimary`·`textMuted`는 배경 대비 4.5:1 이상 (아래 "텍스트 대비 보정"). AI가 준 값은 zod 검증 후 사용 |
+| `PaletteRecommendation` | AI 추천 결과 한 건: 팔레트 + 근거 + 참고 배색 + 레퍼런스 | 응답 스키마는 `api.md`. 메모리에만 둔다 |
+| `PaletteSource` | AI가 근거로 삼은 wiki 배색 사례 (파일명 + 사례 이름) | `file`은 이번 요청의 `<design_wiki>`에 들어간 파일명이어야 한다. 아니면 표시하지 않는다 |
+| `ReferenceLink` | 더 찾아볼 디자인 레퍼런스 사이트와 검색 키워드 | `url`은 `https`이고, 호스트가 이번 요청의 `<design_wiki>`에 등장한 URL의 호스트 중 하나여야 한다. 최대 3개 |
 | `ProjectScaffoldSpec` | 프로젝트 생성 요청 스펙 | `category`·`framework`·`styling`은 열거형 값만 허용 |
 | `GeneratedFile` | 생성할 파일 하나 (정적 템플릿 또는 AI) | `path`는 상대 경로만, `..`·절대 경로 거부, 허용 출력 루트 밖 거부 |
 | `WikiDoc` | 스캔한 `wiki/*.md` 문서와 연관도 점수 | 컨텍스트 조립용 메모리 객체. 저장하지 않음 |
 | 조화 규칙 | 기준색 HSL의 H 회전 | 보색 H+180, 유사색 H±30, 3원색 H+120·H+240 |
 
-### 프리뷰·코드 토큰 매핑
-| 팔레트 필드 | CSS 변수 | SCSS 변수 | Tailwind `colors.brand` |
-| --- | --- | --- | --- |
-| background | `--pk-bg` | `$pk-bg` | `bg` |
-| surface | `--pk-surface` | `$pk-surface` | `surface` |
-| primary | `--pk-primary` | `$pk-primary` | `primary` |
-| (primary 위 글자색) | `--pk-on-primary` | — | — |
-| accent | `--pk-accent` | `$pk-accent` | `accent` |
-| textPrimary | `--pk-text` | — | — |
+### 60-30-10 배색 매핑
+컬러 키트의 "베이스 2색 + 포인트 1색" 원칙과 맞춘다.
 
-설계 예시에 없는 칸(`—`)과 secondary·textMuted의 변수 이름은 `미정`이다.
+| 비율 | 필드 | 역할 |
+| --- | --- | --- |
+| 60% | `background` (+ `surface`) | 화면 바탕. `surface`는 바탕에서 파생한 카드·패널 면으로, 비율 계산에서는 바탕에 포함한다 |
+| 30% | `primary` | 브랜드 주조색. 헤더·사이드바·큰 면·주요 버튼 |
+| 10% | `accent` | CTA·핵심 강조. 작은 면적에만 |
+| 비율 밖 | `secondary` | `primary`의 보조 톤. 호버·차트 보조 계열·배지 |
+| 비율 밖 | `textPrimary`, `textMuted` | 계산값 (아래 "텍스트 대비 보정") |
+
+### 3색 배색 → 7색 팔레트 확장 규칙
+컬러 키트 배색(대부분 3색, 일부 투톤)을 팔레트로 바꿀 때 고정 규칙을 쓴다. AI 프롬프트에도 이 규칙을 명시하고, 결과는 `colorEngine`이 다시 검증·보정한다.
+
+| 팔레트 필드 | 가져오는 곳 |
+| --- | --- |
+| `background` | 베이스 2색 중 밝은 색 |
+| `primary` | 베이스 2색 중 다른 색 |
+| `accent` | 포인트 색 (투톤이면 `primary`의 보색 계열로 계산) |
+| `secondary` | `primary`의 명도를 바꾼 톤 |
+| `surface` | `background`에서 명도를 조금 올린 색 (흰색 가까이) |
+| `textPrimary`, `textMuted` | 대비 계산 |
+
+### 텍스트 대비 보정 (`enforceContrast`)
+- `textPrimary`: 흰색 `#FFFFFF`과 `#0F172A` 중 배경 대비가 큰 쪽을 쓴다. 그래도 4.5:1 미만이면 `#000000`을 쓴다. 흰색과 순수 검정 중 하나는 어떤 배경에서도 최소 4.58:1이 나오므로 항상 기준을 만족한다.
+- `textMuted`: 4.5:1을 적용한다. 모자라면 같은 색상(H)에서 명도(L)만 조정해 기준을 맞춘다.
+- 배경색은 바꾸지 않는다.
+
+### 프리뷰·코드 토큰 매핑
+이름 규칙: CSS `--pk-<이름>` → SCSS `$pk-<이름>` → Tailwind `--color-brand-<이름>` (v3 config는 `colors.brand.<이름>`).
+
+| 팔레트 필드 | CSS 변수 (프리뷰·CSS 출력) | SCSS 변수 | Tailwind v4 `@theme` |
+| --- | --- | --- | --- |
+| background | `--pk-bg` | `$pk-bg` | `--color-brand-bg` |
+| surface | `--pk-surface` | `$pk-surface` | `--color-brand-surface` |
+| primary | `--pk-primary` | `$pk-primary` | `--color-brand-primary` |
+| secondary | `--pk-secondary` | `$pk-secondary` | `--color-brand-secondary` |
+| accent | `--pk-accent` | `$pk-accent` | `--color-brand-accent` |
+| textPrimary | `--pk-text` | `$pk-text` | `--color-brand-text` |
+| textMuted | `--pk-text-muted` | `$pk-text-muted` | `--color-brand-text-muted` |
+| primary 위 글자색 | `--pk-on-primary` | `$pk-on-primary` | `--color-brand-on-primary` |
+| accent 위 글자색 | `--pk-on-accent` | `$pk-on-accent` | `--color-brand-on-accent` |
+
+- SCSS 출력에는 변수와 함께 `@mixin apply-palette`(바탕·글자색 적용)를 넣는다.
+- Tailwind 출력은 v4 방식(`tailwind.css`의 `@theme`)이 기본이고, v3용 `tailwind.config.js`(`theme.extend.colors.brand`)는 선택해서 받을 수 있다. Tailwind v4부터 CSS 안에서 테마를 정의하는 방식이 기본이기 때문이다.
 
 ### 시딩 기본 Wiki 문서
-| 파일 | 내용 | 연관 카테고리 |
-| --- | --- | --- |
-| `01-…md` | 60-30-10 배색 비율, 고채도 남용 방지, 명도 대비(WCAG) 원칙, 다크/라이트 명도 계층 | 공통 |
-| `02-…md` | SaaS 대시보드·데이터 시각화 팔레트, 시맨틱 상태 색(성공·경고·오류) | 대시보드 |
-| `03-…md` | 랜딩페이지 히어로 대비, CTA 시인성을 높이는 보색 배치 | 랜딩페이지 |
-| `04-…md` | 포스터·인쇄물 고대비 배색과 타이포그래피 | 포스터 |
+| 파일 | 내용 | 연관 카테고리 | 원본 |
+| --- | --- | --- | --- |
+| `wiki/01-color-rules.md` | 60-30-10 배색 비율, "베이스 2색 + 포인트 1색" 원칙, 채도 제어, 다크/라이트 명도 계층 | 공통 | 설계 + 컬러 키트 공통 원칙 |
+| `wiki/02-ui-dashboard.md` | SaaS 대시보드 다크/라이트 모드, 데이터 시각화 팔레트, 시맨틱 상태 색(성공·경고·오류) | `dashboard` | 설계 |
+| `wiki/03-landing-conversion.md` | 랜딩페이지 히어로 대비, CTA 시인성(전환율)을 높이는 명도 대비·보색 배치 | `landing` | 설계 |
+| `wiki/04-poster-typography.md` | 포스터·인쇄물 고대비 배색, 대형 타이포그래피 계층과 여백 균형 | `poster` | 설계 |
+| `wiki/05-poster-palettes.md` | 포스터 3색 배색 25가지: 색·HEX·역할, 비율, 핵심 팁, 추천 활용 | `poster` | 컬러 키트 §1·§2 |
+| `wiki/06-industry-palettes.md` | 업종별 3색 조합 30가지 (카페·뷰티·패션·플라워·다이닝·주얼리·스테이 등): 색 이름·HEX·어울리는 매장 | 공통 (브랜드·`landing`) | 컬러 키트 §3 |
+| `wiki/07-mood-two-tones.md` | 기본 색 42개 HEX + 무드 20개 × 투톤 5개 (스트릿·시크·클래식·캐주얼·감성) | 공통 | 컬러 키트 §4 |
+| `wiki/08-design-references.md` | 디자인 레퍼런스 사이트 15곳: 언제 쓰나, 사용법, 검색어 예시, 카테고리별 추천, 검색어 구체화 방법 | 공통 (카테고리별 구분) | 컬러 키트 §5 + 요청 사이트 9곳 |
+| `wiki/09-mobile-ui.md` (추가 예정) | 모바일 앱 UI 배색 규칙 | `mobile` | 원본 자료 대기 — 받은 뒤 작성한다 |
 
-파일명은 설계 문서끼리 달라 `미정`이다 (아래 참고).
+- 시딩 원본은 앱 저장소의 정적 템플릿(`src/core/` 안)으로 들어간다. 원본 자료는 `../references/color-kit.md`다.
+- 컨텍스트 예산을 아끼기 위해 시딩 문서는 표 정렬 공백을 없애고, 웹 화면에 쓰지 않는 팬톤 유사색 열은 넣지 않는다. 기본 문서 합계 목표는 예산의 80% 이하다. 예산은 모든 공급사·모델 공통 24,000자다.
+- `08-design-references.md`는 본문을 `landing`·`dashboard`·`poster`·`mobile` 소제목으로 나눠 어느 카테고리에서든 연관도 점수를 받게 한다. `mobile` 전용 규칙 문서(`09-mobile-ui.md`)는 원본 자료를 받은 뒤 추가한다. 그 전까지는 이 문서의 `mobile` 절(Mobbin, Refero)과 공통 문서를 참조한다.
+
+#### 레퍼런스 사이트 카테고리 배치 (`08-design-references.md`)
+| 카테고리 | 사이트 |
+| --- | --- |
+| `landing` | Land-book, Godly, Refero |
+| `dashboard` | Refero, Mobbin(웹) |
+| `poster` | SAVEE, Cosmos, Designspiration, It's Nice That |
+| `mobile` | Mobbin(iOS), Refero |
+| 브랜딩·패키지 (공통) | The Brand Identity, BP&O, The Dieline, Behance, Inspiration Grid, Pentagram, Designboom |
+
+### Wiki 컨텍스트 연관도 점수
+설계의 카테고리 점수에 **사용자 키워드 점수**를 더한다. 업종·무드 문서(06·07)는 파일명에 카테고리가 없어서, 키워드 없이는 항상 뒤로 밀리기 때문이다.
+
+| 조건 | 점수 |
+| --- | --- |
+| 파일명에 카테고리 코드 포함 | +10 (설계) |
+| 본문에 카테고리 코드 포함 | +5 (설계) |
+| 본문에 사용자 키워드 포함 (키워드마다) | +3 |
+
+- 점수 값은 실제 wiki로 써 보면서 조정한다.
+- 점수가 같으면 파일명 순서를 따른다. 예산을 넘으면 점수가 낮은 문서부터 뺀다.
+- 키워드는 [팔레트 추천 실행] 때 입력한 분위기·업종 키워드다 (예: "카페", "빈티지"). 점수 계산에만 쓰고 저장하지 않는다.
 
 ## 데이터 흐름
 ```mermaid
@@ -86,7 +169,8 @@ flowchart LR
   WikiFS[(로컬 wiki/*.md)] -- 읽기 --> Mem
   Mem -- "프롬프트 + design_wiki" --> LLM[선택한 AI 공급사]
   Vault -- 인증 헤더 --> LLM
-  LLM -- "팔레트 · files[]" --> Mem
+  LLM -- "팔레트 · 근거 · 레퍼런스 · files[]" --> Mem
+  Mem -- "레퍼런스 링크 (새 탭)" --> Ref[레퍼런스 사이트]
   Mem -- 경로 검증 후 쓰기 --> OutFS[(로컬 생성 폴더)]
   Mem -. 미지원 브라우저 .-> Zip[ZIP 다운로드]
   Mem -- 복사 --> Clip[클립보드]
@@ -100,13 +184,28 @@ flowchart LR
 | 커스텀 프롬프트·키워드 | 사용자 입력 | 메모리 | 선택한 공급사에만 |
 | 폴더 핸들·경로 | 폴더 선택 | 메모리 | 보내지 않음 |
 | AI 응답·생성 코드 | AI 공급사 | 메모리 → 로컬 폴더 또는 ZIP | 보내지 않음 |
+| 레퍼런스 검색 키워드 | AI 응답 | 메모리 | 앱은 보내지 않음. 사용자가 링크를 열고 직접 검색한다 |
+
+## API 키 보관 (`ApiKeyVault`)
+사용자가 고르는 두 가지 보관 모드다.
+
+| 보관 모드 | 저장 위치 | 새로고침 | 탭 종료 | 동작 |
+| --- | --- | --- | --- | --- |
+| 기본 모드 (권장) | `sessionStorage` | 유지 | 자동 삭제 | 작업 중 실수로 새로고침해도 키가 남고, 탭을 닫으면 지워진다 |
+| 내 기기 기억 (선택) | `localStorage` (AES-GCM 암호문) | 유지 | 유지 | "내 기기에 키 기억하기"를 체크했을 때만. Web Crypto API로 암호화해 보관한다 |
+
+암호화 방식 (내 기기 기억):
+- 처음 기억할 때 Web Crypto로 AES-GCM 256비트 키를 **추출 불가(non-extractable)** 로 만들고, 이 `CryptoKey` 객체를 같은 출처의 IndexedDB에 둔다. 스크립트로도 키 원문을 꺼낼 수 없다.
+- API 키는 매번 새 12바이트 난수 IV로 암호화하고, IV와 암호문만 `localStorage`에 둔다. IndexedDB에는 암호화 키만 있고 API 키는 없다.
+- [키 즉시 삭제]: 상단 바에 늘 보인다. 누르면 `sessionStorage`·`localStorage`의 키, IndexedDB의 암호화 키, 메모리의 키를 모두 지운다.
+- 한계: 디스크·백업·동기화된 `localStorage`에 평문 키가 남는 것은 막지만, 같은 출처에서 실행되는 스크립트(XSS)가 복호화를 요청하는 것은 막지 못한다. 그래서 CSP·`innerHTML` 금지·AI 코드 미실행이 함께 필요하다 (ADR 0002).
 
 ## 개인정보 항목
 앱은 개인정보를 수집하지 않는다. 아래는 개인정보가 섞일 수 있는 사용자 데이터다 (`../../.claude/rules/privacy.md`).
 
 | 항목 | 저장 위치 | 암호화 | 화면 마스킹 |
 | --- | --- | --- | --- |
-| AI API 키 | `sessionStorage` / 선택 시 `localStorage` | `localStorage`는 AES-GCM 필수, `sessionStorage`는 평문 | 마스킹 (예: `sk-...abcd`) |
+| AI API 키 | `sessionStorage` / 선택 시 `localStorage`(암호문) + IndexedDB(암호화 키만) | `localStorage`는 AES-GCM 필수(추출 불가 키), `sessionStorage`는 평문 | 마스킹 (예: `sk-...abcd`) |
 | `wiki/` 본문 | 사용자 로컬 폴더 (앱은 메모리만) | 해당 없음 | 해당 없음 |
 | 커스텀 프롬프트 | 메모리 | 해당 없음 | 해당 없음 |
 | 로컬 폴더 경로 (OS 사용자명 포함 가능) | 메모리 (핸들) | 해당 없음 | 폴더명 수준으로 축약 |
@@ -115,16 +214,10 @@ flowchart LR
 | 데이터 | 보존 | 삭제 시점 |
 | --- | --- | --- |
 | API 키 (세션) | 탭이 열려 있는 동안 (새로고침 유지) | 탭·창 종료, [키 즉시 삭제] |
-| API 키 (기기 기억) | 사용자가 지울 때까지 | [키 즉시 삭제] — 모든 저장 위치와 암호화 키 함께 삭제 |
+| API 키 (기기 기억) | 사용자가 지울 때까지 (탭을 닫아도 유지) | [키 즉시 삭제] — `localStorage` 암호문과 IndexedDB 암호화 키, 세션·메모리 키를 함께 삭제 |
 | `wiki/` 본문·AI 응답·생성 결과 | 메모리 | 폴더 연결 해제, 탭 종료 |
 | 로컬 폴더의 `wiki/`·생성 파일 | 사용자 소유 | 앱이 삭제하지 않음 |
 | AI 공급사로 보낸 데이터 | 각 공급사 정책을 따름 | 앱에서 제어 불가 |
 
 ## 미정·확인 필요
-- 미정: 카테고리 코드값 — `landing-page`·`mobile-app`(아키텍처 문서) vs `landing`·`mobile`(프로토타입 문서) 중 무엇으로 할까요?
-- 미정: 시딩 문서 파일명·주제 — 아키텍처 문서(`01-color-harmony-rules.md`, `02-saas-dashboard-colors.md`, `03-landing-cta-conversion.md`, `04-poster-editorial-trends.md`)와 프로토타입 문서(`01-color-rules.md`, `02-ui-dashboard.md`, `03-landing-conversion.md`, `04-poster-typography.md`) 중 무엇으로 할까요? 모바일 앱 전용 문서도 추가할까요?
-- 미정: 60-30-10과 팔레트 필드 매핑 — 타입 주석은 primary=30%, 카테고리 표는 30%=카드 서피스다. `secondary`의 역할도 정해 주세요.
-- 미정: `textMuted`도 4.5:1을 적용할지, 계산 방법은 무엇인지
-- 미정: 토큰 매핑의 빈 칸과 secondary·textMuted 변수 이름
-- 미정: Web Crypto 암호화 키 생성·보관 방식 — 같은 출처의 IndexedDB에 추출 불가(non-extractable) 키를 두는 방식 등. 설계에 없어 확정이 필요하다.
-- 미정: Wiki 컨텍스트 문자 수 예산 — 설계 예시는 24,000자. 공급사·모델별로 다르게 할까요?
+- 없음
