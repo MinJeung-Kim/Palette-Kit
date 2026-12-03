@@ -18,6 +18,25 @@ $color-focus: #8ab4ff;
 // 패널 바탕 위 오류 문구 (대비 4.5:1 이상)
 $color-danger: #ff8a80;
 
+// 사이드바·편집기 색: VS Code Night Owl 테마 기준.
+// 원본의 흐린 글자색(#5f7e97)은 배경 대비가 4.5:1에 못 미쳐 사이드바 글자색(#89a4bb)으로 대신한다.
+$owl-bg: #011627;
+$owl-bg-deep: #01111d;
+$owl-tab-active: #0b2942;
+$owl-hover: #0b253a;
+$owl-selection: #1d3b53;
+$owl-list-active: #234d70;
+$owl-border: #122d42;
+$owl-text: #d6deeb;
+$owl-text-strong: #ffffff;
+$owl-muted: #89a4bb;
+$owl-accent: #c792ea;
+$owl-scrollbar: #084d8180;
+// 사이드바 하단 버튼: 반투명 회색 바탕 위 wheat 글자 (사이드바 배경과 합친 대비 약 6:1)
+$owl-button-bg: #9fa1ac70;
+$owl-button-bg-hover: #9fa1ac99;
+$owl-button-text: #f5deb3;
+
 $space: 16px;
 $radius: 8px;
 
@@ -28,6 +47,11 @@ $sidebar-default-width: 280px;
 $editors-min-width: 320px;
 $preview-min-width: 360px;
 $editor-min-height: 120px;
+
+// 파일 트리: 폴더 줄 왼쪽 여백 + 펼침 화살표 폭이 파일 아이콘의 시작 위치가 된다
+$tree-folder-padding: 2px;
+$tree-chevron-size: 16px;
+$tree-indent: 12px;
 
 // 화면 폭: 이 폭보다 좁으면 편집기와 프리뷰를 아래로 쌓는다 (docs/architecture/system.md "화면 배치")
 $breakpoint-stack: 1180px;
