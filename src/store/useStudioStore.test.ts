@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { INITIAL_STUDIO_STATE, useStudioStore } from './useStudioStore';
+import { FakeDirectory } from '../test/fakeFileSystem';
+import { INITIAL_STUDIO_STATE, useStudioStore, wikiFileNameOf, wikiTab } from './useStudioStore';
 
 const store = () => useStudioStore.getState();
 
@@ -78,6 +79,50 @@ describe('useStudioStore', () => {
       expect(store().topPane).toEqual({ tabs: [], active: null });
       store().openTopTab('html');
       expect(store().topPane).toEqual({ tabs: ['html'], active: 'html' });
+    });
+  });
+
+  describe('폴더 연결', () => {
+    const folder = { name: 'workspace', handle: new FakeDirectory('workspace') };
+    const docs = [{ fileName: '01-color-rules.md', content: '# 규칙' }];
+
+    it('wiki 탭 키와 파일명을 서로 바꾼다', () => {
+      expect(wikiTab('01-color-rules.md')).toBe('wiki/01-color-rules.md');
+      expect(wikiFileNameOf('wiki/01-color-rules.md')).toBe('01-color-rules.md');
+      expect(wikiFileNameOf('html')).toBeNull();
+    });
+
+    it('연결하면 폴더명·문서·결과 안내를 담고 진행 표시를 끈다', () => {
+      store().startFolderConnect();
+      expect(store().folderBusy).toBe(true);
+
+      store().finishFolderConnect(folder, docs, 'seeded');
+
+      expect(store()).toMatchObject({
+        folder: { name: 'workspace' },
+        wikiDocs: docs,
+        folderMessage: 'seeded',
+        folderBusy: false,
+      });
+    });
+
+    it('연결 해제하면 wiki 본문을 지우고 wiki 탭을 닫아 HTML 탭으로 돌아간다', () => {
+      store().finishFolderConnect(folder, docs, 'seeded');
+      store().openTopTab(wikiTab('01-color-rules.md'));
+
+      store().disconnectFolder();
+
+      expect(store()).toMatchObject({ folder: null, wikiDocs: [], folderMessage: null });
+      expect(store().topPane).toEqual({ tabs: ['html'], active: 'html' });
+    });
+
+    it('선택 창을 닫아 취소하면 기존 연결과 wiki 문서를 그대로 둔다', () => {
+      store().finishFolderConnect(folder, docs, 'loaded');
+      store().startFolderConnect();
+      store().failFolderConnect(null);
+
+      expect(store()).toMatchObject({ folder: { name: 'workspace' }, folderBusy: false });
+      expect(store().wikiDocs).toEqual(docs);
     });
   });
 });

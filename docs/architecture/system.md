@@ -140,7 +140,7 @@ palettekit/
 사용자 로컬 작업 폴더 (앱 저장소가 아님):
 ```text
 my-palettekit-workspace/
-├── wiki/        # 디자인 규칙 문서 (최초 연결 시 4종 시딩, 사용자 편집 가능)
+├── wiki/        # 디자인 규칙 문서 (최초 연결 시 기본 8종 시딩, 사용자 편집 가능)
 └── src/         # 생성된 프로토타입 코드
 ```
 
@@ -164,7 +164,7 @@ sequenceDiagram
     UI->>W: 시딩 확인(handle)
     W->>FS: getDirectoryHandle('wiki')
     alt wiki/ 없음
-      W->>FS: wiki/ 생성 + 기본 문서 4종 쓰기
+      W->>FS: wiki/ 생성 + 기본 문서 8종 쓰기
     end
     UI-->>U: 연결됨 표시
   end
