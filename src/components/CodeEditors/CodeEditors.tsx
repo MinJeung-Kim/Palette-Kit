@@ -41,17 +41,19 @@ export function CodeEditors({ resize }: { resize: PaneResize }) {
   const closeTopTab = useStudioStore((s) => s.closeTopTab);
   const openStyleTab = useStudioStore((s) => s.openStyleTab);
   const closeStyleTab = useStudioStore((s) => s.closeStyleTab);
+  const focusedPane = useStudioStore((s) => s.focusedPane);
+  const focusPane = useStudioStore((s) => s.focusPane);
   const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle');
   const timerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
   const topTabs: EditorTab<TopEditorTab>[] = topPane.tabs.map((key) => {
-    const { label, kind } = topEditorFile(key, category, wikiDocs);
+    const { label, kind } = topEditorFile(key, category, wikiDocs, bottomPane.active);
     return { key, label, kind };
   });
   const topContent = topPane.active
-    ? topEditorFile(topPane.active, category, wikiDocs).content
+    ? topEditorFile(topPane.active, category, wikiDocs, bottomPane.active).content
     : '';
   const topIsWiki = topPane.active !== null && wikiFileNameOf(topPane.active) !== null;
   const bottomTabs = bottomPane.tabs.map((format) => ({
@@ -77,6 +79,8 @@ export function CodeEditors({ resize }: { resize: PaneResize }) {
         label="위 편집기"
         tabs={topTabs}
         activeKey={topPane.active}
+        focused={focusedPane === 'top'}
+        onFocus={() => focusPane('top')}
         onSelect={openTopTab}
         onClose={closeTopTab}
         content={topContent}
@@ -102,6 +106,8 @@ export function CodeEditors({ resize }: { resize: PaneResize }) {
         label="아래 편집기"
         tabs={bottomTabs}
         activeKey={bottomPane.active}
+        focused={focusedPane === 'bottom'}
+        onFocus={() => focusPane('bottom')}
         onSelect={openStyleTab}
         onClose={closeStyleTab}
         content={styleCode}

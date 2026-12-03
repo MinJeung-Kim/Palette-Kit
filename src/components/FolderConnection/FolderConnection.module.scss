@@ -3,17 +3,18 @@
 
 .button {
   padding: 4px 10px;
-  border: 1px solid $color-border;
-  border-radius: 6px;
-  background: $color-panel-2;
-  color: $color-text;
+  border: 0;
+  border-radius: 4px;
+  background: $owl-button-bg;
+  color: $owl-button-text;
   font: inherit;
   font-size: 12px;
+  white-space: nowrap;
   cursor: pointer;
   @include focus-ring;
 
   &:hover:not(:disabled) {
-    border-color: $color-muted;
+    background: $owl-button-bg-hover;
   }
 
   &:disabled {
@@ -21,16 +22,24 @@
   }
 }
 
+// 연결 전 버튼과 연결 후 묶음은 사이드바 하단 가운데에 같은 폭으로 놓는다
+.connect,
 .connected {
-  display: inline-flex;
+  width: 80%;
+}
+
+.connected {
+  display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .name {
-  max-width: 200px;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
-  color: $color-text;
+  color: $owl-text;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -20,6 +20,7 @@
 | RAG | 로컬 `wiki/*.md` 카테고리·키워드 연관도 + 문자 수 예산 | 서버·임베딩 없이 동작, 사용자가 문서를 직접 편집 | 벡터 DB·임베딩 (서버 필요, 개인 규모에 과함) |
 | 디자인 레퍼런스 | 기본 wiki 문서(컬러 키트 3종 + 레퍼런스 사이트 1종) + 추천 응답의 링크·검색 키워드 | 추가 비용 없이 3개 공급사에서 똑같이 동작. 사용자가 문서를 고쳐 팀 레퍼런스로 바꿀 수 있음 | AI 웹 검색 도구(검색 비용, 공급사별 지원 차이, 로그인 필요 사이트는 결과 빈약), 사이트 크롤링(서버 필요·CORS·이용 약관) |
 | 스타일 | CSS Module + SCSS, clsx | 하네스 기본값. 앱 UI 토큰은 SCSS, 프리뷰는 CSS 변수 | Tailwind (앱 스타일로는 사용 안 함. 출력 포맷으로만 지원) |
+| 구문 강조 | Shiki (`night-owl` 테마, JavaScript 정규식 엔진, html·css·scss·javascript·markdown 문법만) | VS Code와 같은 TextMate 문법·테마. 토큰 배열(`codeToTokens`)을 받아 React 텍스트 노드로 그리므로 `innerHTML`이 필요 없다. JavaScript 엔진은 WASM·`eval`을 쓰지 않아 CSP를 바꾸지 않는다. 처음 화면에 필요 없어 별도 청크로 늦게 불러온다 | 자체 토크나이저(문법 정확도·유지 비용), Prism(전역 객체, SCSS 등 언어 추가가 번거로움), 코드 편집기 라이브러리(읽기 전용 뷰어에 과함) |
 | 폰트 | Noto Sans Korean, IBM Plex Mono (앱 번들에 포함) | 하네스 기본값. HEX·대비율 표시는 고정폭. 같은 출처에서 제공해 외부 요청·CSP 예외가 없다 | 외부 폰트 CDN (CSP 도메인 추가, 외부 요청 발생) |
 | 테스트 | Vitest, React Testing Library, Playwright, Storybook | 하네스 기본값. 엔진은 단위 테스트, 폴더 쓰기는 Chromium E2E | — |
 | 인프라 | S3 + CloudFront + ACM + Route 53 | HTTPS(Secure Context) 필수, 저비용 전역 배포, OAC로 버킷 비공개 | 일반 웹 호스팅 (CSP·OAC 제어 어려움) |
@@ -33,6 +34,7 @@
 - 디렉토리: Feature-based 대신 설계의 계층 구조(`types`/`store`/`core`/`adapters`/`components`) + `hooks`·`lib` (ADR 0003)
 - 제외 라이브러리: TanStack Query, axios, socket.io-client, xyflow (ADR 0003)
 - 추가: JSZip, File System Access API, Web Crypto API (ADR 0003)
+- 추가: Shiki — 읽기 전용 코드 뷰어의 구문 강조 (이슈 #12)
 - 스타일 예외: `PreviewCanvas` 루트의 `--pk-*` CSS 변수 인라인 주입 허용 (ADR 0003)
 - React 19 확정 (하네스 rules는 버전 `미정`이었다)
 - 배포 인증: 원본 설계의 액세스 키 대신 GitHub OIDC

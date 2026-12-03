@@ -1,4 +1,5 @@
 @use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
 
 .page {
   display: flex;
@@ -18,6 +19,17 @@
     $gutter-width
     minmax(#{$preview-min-width}, 1fr);
   min-height: 0;
+}
+
+// 사이드바를 접으면 레일만 남기고 사이드바 분할 바 칸을 뺀다 (좁은 화면은 한 줄로 쌓으므로 넓은 화면만)
+.sidebarCollapsed {
+  @include wide {
+    grid-template-columns:
+      $rail-width
+      var(--editors-width, minmax(#{$editors-min-width}, 0.9fr))
+      $gutter-width
+      minmax(#{$preview-min-width}, 1fr);
+  }
 }
 
 .sidebarCell,

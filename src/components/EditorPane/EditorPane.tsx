@@ -1,7 +1,9 @@
 import clsx from 'clsx';
 import type { MouseEvent, ReactNode } from 'react';
 
+import { CodeView } from '../CodeView/CodeView';
 import { FileIcon, type FileKind } from '../FileIcon/FileIcon';
+import { FILE_LANGUAGES } from '../outputFiles';
 import styles from './EditorPane.module.scss';
 
 export interface EditorTab<K extends string> {
@@ -15,6 +17,10 @@ interface EditorPaneProps<K extends string> {
   label: string;
   tabs: readonly EditorTab<K>[];
   activeKey: K | null;
+  /** 마지막으로 사용한 칸이면 활성 탭에 강조 표시를 한다 */
+  focused: boolean;
+  /** 칸 안의 탭·코드에 포커스가 들어오면 호출한다 */
+  onFocus: () => void;
   onSelect: (key: K) => void;
   onClose: (key: K) => void;
   /** 활성 탭의 내용 (읽기 전용 코드) */
@@ -30,18 +36,22 @@ export function EditorPane<K extends string>({
   label,
   tabs,
   activeKey,
+  focused,
+  onFocus,
   onSelect,
   onClose,
   content,
   emptyMessage,
   footer,
 }: EditorPaneProps<K>) {
+  const activeTab = tabs.find((tab) => tab.key === activeKey);
+
   const closeOnMiddleClick = (key: K) => (event: MouseEvent) => {
     if (event.button === MIDDLE_BUTTON) onClose(key);
   };
 
   return (
-    <div className={styles.pane}>
+    <div className={clsx(styles.pane, focused && styles.focused)} onFocus={onFocus}>
       <div role="group" aria-label={label} className={styles.tabs}>
         {tabs.map((tab) => (
           <div
@@ -69,12 +79,14 @@ export function EditorPane<K extends string>({
           </div>
         ))}
       </div>
-      {activeKey === null ? (
-        <p className={styles.empty}>{emptyMessage}</p>
+      {activeTab ? (
+        <CodeView
+          code={content}
+          language={FILE_LANGUAGES[activeTab.kind]}
+          label={`${label} 코드`}
+        />
       ) : (
-        <pre className={styles.code} tabIndex={0} aria-label={`${label} 코드`}>
-          {content}
-        </pre>
+        <p className={styles.empty}>{emptyMessage}</p>
       )}
       <div className={styles.foot}>
         {footer}

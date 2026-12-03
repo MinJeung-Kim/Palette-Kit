@@ -2,8 +2,10 @@
 @use '../../styles/mixins' as *;
 
 // 위 편집기 | 가로 분할 바 | 아래 편집기. 위 높이는 분할 바로 조절한 값(--top-editor-height)이 있으면 그 값을 쓴다.
+// 열 최소 폭을 0으로 두어야 긴 코드 줄이 열을 넓히지 않고 코드 영역 안에서 가로 스크롤된다.
 .editors {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows:
     var(--top-editor-height, minmax(#{$editor-min-height}, 1fr))
     $gutter-width
@@ -14,10 +16,10 @@
 
 .copy {
   padding: 5px 10px;
-  border: 1px solid $color-border;
+  border: 1px solid $owl-border;
   border-radius: 6px;
-  background: $color-panel-2;
-  color: $color-text;
+  background: $owl-tab-active;
+  color: $owl-text;
   font: inherit;
   font-size: 12px;
   cursor: pointer;

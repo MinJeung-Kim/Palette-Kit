@@ -13,6 +13,7 @@
 - HTTP: 브라우저 `fetch` (SSE 스트리밍 수신). `src/lib/`의 래퍼로만 호출한다.
 - 스키마 검증: zod (AI 응답 JSON, 팔레트 값, 생성 파일 목록 런타임 검증)
 - 압축 다운로드: JSZip (File System Access API 미지원 브라우저 폴백)
+- 구문 강조: Shiki (`night-owl` 테마, JavaScript 정규식 엔진). `src/lib/syntaxHighlighter.ts`에서만 import하고, 토큰 배열을 React 텍스트 노드로 그린다 (`codeToHtml` 미사용)
 - 브라우저 API: File System Access API (`showDirectoryPicker`), Web Crypto API (AES-GCM), IndexedDB (추출 불가 암호화 키 보관에만), BroadcastChannel (프리뷰 새 탭 동기화), Fullscreen API
 - 스타일: CSS Module, SCSS
 - className 조합: clsx

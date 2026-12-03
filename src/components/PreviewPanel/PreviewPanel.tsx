@@ -10,7 +10,7 @@ import { PreviewStage } from '../PreviewStage/PreviewStage';
 import { PreviewToolbar } from '../PreviewToolbar/PreviewToolbar';
 import styles from './PreviewPanel.module.scss';
 
-/** 작업 공간의 브라우저형 프리뷰: 뒤로·앞으로, 새로고침, 화면 폭, 새 탭, 전체 화면 */
+/** 작업 공간의 브라우저형 프리뷰: 뒤로·앞으로, 새로고침, 카테고리, 화면 폭, 새 탭, 전체 화면 */
 export function PreviewPanel() {
   const palette = usePalette();
   const category = useStudioStore((s) => s.category);
@@ -20,6 +20,7 @@ export function PreviewPanel() {
   const goBack = useStudioStore((s) => s.goBack);
   const goForward = useStudioStore((s) => s.goForward);
   const setDevice = useStudioStore((s) => s.setDevice);
+  const navigate = useStudioStore((s) => s.navigate);
   const panelRef = useRef<HTMLElement>(null);
   const [reloadCount, setReloadCount] = useState(0);
 
@@ -39,6 +40,7 @@ export function PreviewPanel() {
         category={category}
         device={device}
         onDeviceChange={(next) => runViewTransition(() => setDevice(next))}
+        onCategoryChange={(next) => runViewTransition(() => navigate(next))}
         history={{
           canGoBack: historyIndex > 0,
           canGoForward: historyIndex < historyLength - 1,

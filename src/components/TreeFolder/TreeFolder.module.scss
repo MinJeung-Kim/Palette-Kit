@@ -1,0 +1,55 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+// 폴더 줄: [펼침 화살표][폴더 아이콘] 이름. 폴더 아이콘이 같은 깊이 파일 아이콘과 세로로 맞도록
+// 화살표 폭만큼만 왼쪽 여백을 둔다.
+.folder {
+  @include tree-file;
+  gap: 0;
+  padding-left: $tree-folder-padding;
+}
+
+.chevron {
+  flex: none;
+  width: $tree-chevron-size;
+  height: $tree-chevron-size;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+  transition: transform 0.1s ease;
+
+  .folder[aria-expanded='true'] & {
+    transform: rotate(90deg);
+  }
+}
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+}
+
+// 하위 목록은 한 단계 들여 쓰고, 폴더 화살표 아래로 들여쓰기 안내선을 긋는다
+.children {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 $tree-indent;
+  list-style: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(#{$tree-folder-padding} + #{$tree-chevron-size} / 2);
+    width: 1px;
+    background: $owl-selection;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
