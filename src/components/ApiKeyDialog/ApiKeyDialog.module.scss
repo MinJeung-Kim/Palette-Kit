@@ -1,0 +1,125 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  background: $color-panel;
+  color: $color-text;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 60%);
+  }
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.title {
+  margin: 0;
+  color: #fff;
+  font-size: 16px;
+}
+
+.guide {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: $color-panel-2;
+  color: $color-text;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.row,
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.label {
+  color: $color-muted;
+  font-size: 12px;
+}
+
+.input {
+  padding: 8px 10px;
+  border: 1px solid $color-border;
+  border-radius: 6px;
+  background: $color-bg;
+  color: $color-text;
+  font-family: $font-mono;
+  font-size: 13px;
+  @include focus-ring;
+
+  &[aria-invalid='true'] {
+    border-color: $color-danger;
+  }
+}
+
+.hint {
+  margin: -6px 0 0;
+  color: $color-muted;
+  font-size: 12px;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: $color-muted;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+.error {
+  margin: 0;
+  color: $color-danger;
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.primary,
+.secondary {
+  padding: 6px 14px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  @include focus-ring;
+}
+
+.primary {
+  border: 0;
+  background: $color-action;
+  color: $color-action-text;
+  font-weight: 700;
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.7;
+  }
+}
+
+.secondary {
+  border: 1px solid $color-border;
+  background: transparent;
+  color: $color-text;
+}

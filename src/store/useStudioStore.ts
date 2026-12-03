@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import type { FsDirectoryHandle } from '../core/fsWriter';
 import type {
+  AIProvider,
   DesignCategory,
   HarmonyRule,
   HexColor,
@@ -45,6 +46,17 @@ export interface ConnectedFolder {
   handle: FsDirectoryHandle;
 }
 
+/**
+ * 저장된 API 키의 화면 표시 정보. 키 원문은 apiKeyVault에만 있고 스토어에는 두지 않는다.
+ */
+export interface ApiKeyStatus {
+  provider: AIProvider;
+  model: string;
+  /** 마스킹한 키 (예: `sk-...abcd`) */
+  masked: string;
+  remember: boolean;
+}
+
 /** 가운데 편집기 칸. 활성 표시는 마지막으로 사용한 칸에만 한다. */
 export type EditorPaneId = 'top' | 'bottom';
 
@@ -70,6 +82,9 @@ interface StudioState {
   wikiDocs: WikiDoc[];
   folderBusy: boolean;
   folderMessage: FolderMessage | null;
+  /** API 키 설정 여부와 표시 정보. null이면 키 없음 */
+  apiKey: ApiKeyStatus | null;
+  keyDialogOpen: boolean;
 }
 
 interface StudioActions {
@@ -91,6 +106,8 @@ interface StudioActions {
   failFolderConnect: (message: FolderMessage | null) => void;
   /** 연결 해제: 폴더 핸들·wiki 본문을 메모리에서 지우고 wiki 탭을 닫는다 */
   disconnectFolder: () => void;
+  setApiKeyStatus: (status: ApiKeyStatus | null) => void;
+  setKeyDialogOpen: (open: boolean) => void;
 }
 
 export type StudioStore = StudioState & StudioActions;
@@ -109,6 +126,8 @@ export const INITIAL_STUDIO_STATE: StudioState = {
   wikiDocs: [],
   folderBusy: false,
   folderMessage: null,
+  apiKey: null,
+  keyDialogOpen: false,
 };
 
 function openTab<T extends string>(pane: EditorPane<T>, tab: T): EditorPane<T> {
@@ -186,4 +205,6 @@ export const useStudioStore = create<StudioStore>()((set) => ({
       folderBusy: false,
       topPane: closeWikiTabs(state.topPane),
     })),
+  setApiKeyStatus: (apiKey) => set({ apiKey }),
+  setKeyDialogOpen: (keyDialogOpen) => set({ keyDialogOpen }),
 }));
