@@ -1,0 +1,36 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.button {
+  padding: 4px 10px;
+  border: 1px solid $color-border;
+  border-radius: 6px;
+  background: $color-panel-2;
+  color: $color-text;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  @include focus-ring;
+
+  &:hover:not(:disabled) {
+    border-color: $color-muted;
+  }
+
+  &:disabled {
+    cursor: progress;
+  }
+}
+
+.connected {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.name {
+  max-width: 200px;
+  overflow: hidden;
+  color: $color-text;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

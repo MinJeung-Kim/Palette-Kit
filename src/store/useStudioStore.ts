@@ -2,18 +2,48 @@
 // 팔레트 색·코드 문자열 같은 파생 값은 저장하지 않고 기준색·규칙에서 계산한다 (hooks/usePalette).
 import { create } from 'zustand';
 
+import type { FsDirectoryHandle } from '../core/fsWriter';
 import type {
   DesignCategory,
   HarmonyRule,
   HexColor,
   PreviewDevice,
   StyleFormat,
+  WikiDoc,
 } from '../types/palettekit';
 
 export const DEFAULT_BASE_COLOR: HexColor = '#3B82F6';
 
-/** 위 편집기 탭: 현재 카테고리의 와이어프레임 HTML 하나뿐이다 (P0) */
-export type TopEditorTab = 'html';
+const WIKI_TAB_PREFIX = 'wiki/';
+
+/** 위 편집기에서 연 wiki 문서 탭 */
+export type WikiTab = `wiki/${string}`;
+
+/** 위 편집기 탭: 현재 카테고리의 와이어프레임 HTML과 연결한 폴더의 wiki 문서 */
+export type TopEditorTab = 'html' | WikiTab;
+
+export function wikiTab(fileName: string): WikiTab {
+  return `${WIKI_TAB_PREFIX}${fileName}`;
+}
+
+/** wiki 문서 탭이면 파일명을, 아니면 null을 돌려준다 */
+export function wikiFileNameOf(tab: TopEditorTab): string | null {
+  return tab.startsWith(WIKI_TAB_PREFIX) ? tab.slice(WIKI_TAB_PREFIX.length) : null;
+}
+
+/**
+ * 폴더 연결 결과 안내 코드. 문구는 화면에서 고른다.
+ * seeded·loaded·empty는 연결 성공, 나머지는 실패 사유다.
+ */
+export type FolderMessage =
+  'seeded' | 'loaded' | 'empty' | 'unsupported' | 'blocked' | 'denied' | 'failed';
+
+/** 연결한 로컬 폴더. 핸들은 직렬화할 수 없고 저장하지도 않는다 (새로고침하면 다시 연결). */
+export interface ConnectedFolder {
+  /** 화면 표시용 폴더명. 전체 경로는 알 수 없고 쓰지도 않는다. */
+  name: string;
+  handle: FsDirectoryHandle;
+}
 
 interface EditorPane<T extends string> {
   tabs: T[];
@@ -30,6 +60,11 @@ interface StudioState {
   device: PreviewDevice;
   topPane: EditorPane<TopEditorTab>;
   bottomPane: EditorPane<StyleFormat>;
+  folder: ConnectedFolder | null;
+  /** 연결한 폴더의 wiki/*.md 본문. 메모리에만 두고 연결 해제 시 지운다. */
+  wikiDocs: WikiDoc[];
+  folderBusy: boolean;
+  folderMessage: FolderMessage | null;
 }
 
 interface StudioActions {
@@ -44,6 +79,12 @@ interface StudioActions {
   closeTopTab: (tab: TopEditorTab) => void;
   openStyleTab: (format: StyleFormat) => void;
   closeStyleTab: (format: StyleFormat) => void;
+  startFolderConnect: () => void;
+  finishFolderConnect: (folder: ConnectedFolder, docs: WikiDoc[], message: FolderMessage) => void;
+  /** 연결 실패. 사용자가 선택 창을 닫았으면 message 없이 끝낸다. */
+  failFolderConnect: (message: FolderMessage | null) => void;
+  /** 연결 해제: 폴더 핸들·wiki 본문을 메모리에서 지우고 wiki 탭을 닫는다 */
+  disconnectFolder: () => void;
 }
 
 export type StudioStore = StudioState & StudioActions;
@@ -57,6 +98,10 @@ export const INITIAL_STUDIO_STATE: StudioState = {
   device: 'desktop',
   topPane: { tabs: ['html'], active: 'html' },
   bottomPane: { tabs: ['css', 'scss', 'tailwind'], active: 'css' },
+  folder: null,
+  wikiDocs: [],
+  folderBusy: false,
+  folderMessage: null,
 };
 
 function openTab<T extends string>(pane: EditorPane<T>, tab: T): EditorPane<T> {
@@ -69,6 +114,13 @@ function closeTab<T extends string>(pane: EditorPane<T>, tab: T): EditorPane<T> 
   if (index === -1) return pane;
   const tabs = pane.tabs.filter((t) => t !== tab);
   const active = pane.active === tab ? (tabs[index] ?? tabs[index - 1] ?? null) : pane.active;
+  return { tabs, active };
+}
+
+function closeWikiTabs(pane: EditorPane<TopEditorTab>): EditorPane<TopEditorTab> {
+  const tabs = pane.tabs.filter((tab) => wikiFileNameOf(tab) === null);
+  const active =
+    pane.active !== null && tabs.includes(pane.active) ? pane.active : (tabs[0] ?? null);
   return { tabs, active };
 }
 
@@ -99,4 +151,22 @@ export const useStudioStore = create<StudioStore>()((set) => ({
   closeTopTab: (tab) => set((state) => ({ topPane: closeTab(state.topPane, tab) })),
   openStyleTab: (format) => set((state) => ({ bottomPane: openTab(state.bottomPane, format) })),
   closeStyleTab: (format) => set((state) => ({ bottomPane: closeTab(state.bottomPane, format) })),
+  startFolderConnect: () => set({ folderBusy: true, folderMessage: null }),
+  finishFolderConnect: (folder, wikiDocs, folderMessage) =>
+    set((state) => ({
+      folder,
+      wikiDocs,
+      folderMessage,
+      folderBusy: false,
+      topPane: closeWikiTabs(state.topPane),
+    })),
+  failFolderConnect: (folderMessage) => set({ folderBusy: false, folderMessage }),
+  disconnectFolder: () =>
+    set((state) => ({
+      folder: null,
+      wikiDocs: [],
+      folderMessage: null,
+      folderBusy: false,
+      topPane: closeWikiTabs(state.topPane),
+    })),
 }));

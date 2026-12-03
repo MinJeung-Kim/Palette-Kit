@@ -1,6 +1,7 @@
 import { CATEGORY_LABELS, DESIGN_CATEGORIES } from '../../core/categories';
 import { runViewTransition } from '../../lib/viewTransition';
 import { useStudioStore } from '../../store/useStudioStore';
+import { FolderConnection } from '../FolderConnection/FolderConnection';
 import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
 import styles from './AppHeader.module.scss';
 
@@ -27,11 +28,11 @@ export function AppHeader() {
         onChange={(next) => runViewTransition(() => navigate(next))}
       />
       <span className={styles.spacer} />
-      <p className={styles.status}>
+      <div className={styles.status}>
         <span>API 키 없음</span>
         <span aria-hidden="true">·</span>
-        <span>폴더 미연결</span>
-      </p>
+        <FolderConnection />
+      </div>
     </header>
   );
 }
