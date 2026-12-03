@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: $color-code-bg;
+  background: $owl-bg;
 }
 
 .tabs {
@@ -13,7 +13,9 @@
   align-items: stretch;
   min-height: 38px;
   overflow-x: auto;
-  background: $color-black;
+  border-bottom: 1px solid $owl-border;
+  background: $owl-bg-deep;
+  scrollbar-color: $owl-scrollbar transparent;
 }
 
 .tab {
@@ -21,13 +23,18 @@
   flex: none;
   align-items: center;
   border-top: 2px solid transparent;
-  color: $color-muted;
+  border-right: 1px solid $owl-border;
+  color: $owl-muted;
 }
 
 .active {
-  border-top-color: $color-action;
-  background: $color-code-bg;
-  color: #fff;
+  background: $owl-tab-active;
+  color: $owl-text-strong;
+}
+
+// 강조선은 마지막으로 사용한 칸의 활성 탭에만 그린다
+.focused .active {
+  border-top-color: $owl-accent;
 }
 
 .tabLabel {
@@ -43,6 +50,11 @@
   white-space: nowrap;
   cursor: pointer;
   @include focus-ring;
+
+  // 탭 줄은 가로 스크롤 영역이라 바깥쪽 포커스 링의 위아래가 잘린다. 링을 탭 안쪽에 그린다.
+  &:focus-visible {
+    outline-offset: -2px;
+  }
 }
 
 .tabClose {
@@ -55,7 +67,7 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: $color-muted;
+  color: $owl-muted;
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
@@ -63,22 +75,9 @@
 
   &:hover,
   &:focus-visible {
-    background: $color-panel-2;
-    color: #fff;
+    background: $owl-selection;
+    color: $owl-text-strong;
   }
-}
-
-.code {
-  flex: 1;
-  min-height: 0;
-  margin: 0;
-  padding: 12px 14px;
-  overflow: auto;
-  color: #d4d7dd;
-  font-size: 13px;
-  line-height: 1.6;
-  white-space: pre;
-  @include focus-ring;
 }
 
 .empty {
@@ -87,7 +86,7 @@
   place-items: center;
   margin: 0;
   padding: $space;
-  color: $color-muted;
+  color: $owl-muted;
   font-size: 13px;
   text-align: center;
 }
@@ -98,7 +97,8 @@
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  color: $color-muted;
+  border-top: 1px solid $owl-border;
+  color: $owl-muted;
   font-size: 11px;
 }
 
@@ -106,5 +106,5 @@
   margin-left: auto;
   padding: 1px 6px;
   border-radius: 4px;
-  background: $color-panel-2;
+  background: $owl-tab-active;
 }

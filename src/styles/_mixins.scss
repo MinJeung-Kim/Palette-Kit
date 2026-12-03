@@ -19,7 +19,7 @@
 @mixin tree-group {
   margin: 0 0 4px;
   padding: 4px 6px;
-  color: $color-muted;
+  color: $owl-muted;
   font-size: 12px;
 }
 
@@ -34,11 +34,11 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 5px 8px 5px 18px;
+  padding: 5px 8px 5px ($tree-folder-padding + $tree-chevron-size);
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: $color-text;
+  color: $owl-text;
   font: inherit;
   font-size: 13px;
   text-align: left;
@@ -46,11 +46,11 @@
   @include focus-ring;
 
   &:hover {
-    background: $color-panel-2;
+    background: $owl-hover;
   }
 
   &[aria-current='true'] {
-    background: #2d3340;
-    color: #fff;
+    background: $owl-list-active;
+    color: $owl-text-strong;
   }
 }

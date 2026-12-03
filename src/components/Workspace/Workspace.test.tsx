@@ -30,19 +30,16 @@ describe('Workspace', () => {
 
   it('카테고리를 바꾸면 프리뷰 주소와 HTML 탭 이름이 바뀌고, 뒤로·앞으로로 오간다', async () => {
     render(<Workspace />);
-    const categories = screen.getByRole('group', { name: '디자인 카테고리' });
+    const categories = screen.getByRole('combobox', { name: '디자인 카테고리' });
 
-    await userEvent.click(within(categories).getByRole('button', { name: '대시보드' }));
-    await userEvent.click(within(categories).getByRole('button', { name: '포스터' }));
+    await userEvent.selectOptions(categories, '대시보드');
+    await userEvent.selectOptions(categories, '포스터');
     expect(previewAddress()).toHaveTextContent('Preview: /poster');
     expect(screen.getAllByText('preview/poster.html').length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole('button', { name: '뒤로' }));
     expect(previewAddress()).toHaveTextContent('Preview: /dashboard');
-    expect(within(categories).getByRole('button', { name: '대시보드' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(categories).toHaveValue('dashboard');
 
     await userEvent.click(screen.getByRole('button', { name: '앞으로' }));
     expect(previewAddress()).toHaveTextContent('Preview: /poster');
@@ -62,6 +59,37 @@ describe('Workspace', () => {
 
     expect(screen.getByRole('button', { name: 'tailwind.config.js 닫기' })).toBeInTheDocument();
     expect(screen.getByLabelText('아래 편집기 코드')).toHaveTextContent('export default {');
+  });
+
+  it('파일 트리는 마지막으로 연 파일 하나만 현재 파일로 표시한다', async () => {
+    render(<Workspace />);
+    const tree = screen.getByRole('complementary', { name: '파일' });
+    const html = within(tree).getByRole('button', { name: /^landing\.html$/ });
+    const scss = within(tree).getByRole('button', { name: /_palette\.scss/ });
+    const current = () =>
+      within(tree)
+        .getAllByRole('button')
+        .filter((button) => button.getAttribute('aria-current') === 'true');
+
+    expect(current()).toEqual([html]);
+
+    await userEvent.click(scss);
+    expect(current()).toEqual([scss]);
+
+    await userEvent.click(screen.getByLabelText('위 편집기 코드'));
+    expect(current()).toEqual([html]);
+  });
+
+  it('아래 편집기에서 스타일 파일을 고르면 위 HTML이 그 파일을 연결한 코드로 바뀐다', async () => {
+    render(<Workspace />);
+    const html = () => screen.getByLabelText('위 편집기 코드');
+
+    expect(html()).toHaveTextContent('href="../tokens.css"');
+
+    const styleTabs = screen.getByRole('group', { name: '아래 편집기' });
+    await userEvent.click(within(styleTabs).getByRole('button', { name: /^tailwind\.css$/ }));
+    expect(html()).toHaveTextContent('href="../tailwind.css"');
+    expect(html()).toHaveTextContent('bg-brand-surface');
   });
 
   it('코드 복사를 누르면 클립보드에 쓰고 결과를 알린다', async () => {
@@ -100,6 +128,43 @@ describe('Workspace', () => {
       sidebar: 420,
     });
   });
+
+  it('레일의 Files 버튼을 누르면 사이드바를 접고, 다시 누르면 편다', async () => {
+    render(<Workspace />);
+    const filesButton = screen.getByRole('button', { name: 'Files' });
+    expect(filesButton).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.click(filesButton);
+
+    expect(filesButton).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('complementary', { name: '파일' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('separator', { name: '사이드바 너비 조절' })).not.toBeInTheDocument();
+
+    await userEvent.click(filesButton);
+
+    expect(filesButton).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('complementary', { name: '파일' })).toBeInTheDocument();
+    expect(screen.getByRole('separator', { name: '사이드바 너비 조절' })).toBeInTheDocument();
+  });
+
+  it('와이어프레임 HTML은 preview 폴더 안에 있고, 폴더를 누르면 접고 편다', async () => {
+    render(<Workspace />);
+    const tree = screen.getByRole('complementary', { name: '파일' });
+    const folder = within(tree).getByRole('button', { name: 'preview' });
+    const previewList = within(tree).getByRole('list', { name: 'preview' });
+    expect(within(previewList).getByRole('button', { name: 'landing.html' })).toBeInTheDocument();
+
+    await userEvent.click(folder);
+
+    expect(folder).toHaveAttribute('aria-expanded', 'false');
+    expect(within(tree).queryByRole('button', { name: 'landing.html' })).not.toBeInTheDocument();
+    expect(within(tree).getByRole('button', { name: 'tokens.css' })).toBeInTheDocument();
+
+    await userEvent.click(folder);
+
+    expect(folder).toHaveAttribute('aria-expanded', 'true');
+    expect(within(tree).getByRole('button', { name: 'landing.html' })).toBeInTheDocument();
+  });
 });
 
 describe('Workspace 로컬 폴더 연결', () => {
@@ -132,6 +197,9 @@ describe('Workspace 로컬 폴더 연결', () => {
 
     expect(screen.getByRole('button', { name: '05-poster-palettes.md 닫기' })).toBeInTheDocument();
     expect(screen.getByLabelText('위 편집기 코드')).toHaveTextContent('포스터 배색 25가지');
+
+    await userEvent.click(screen.getByRole('button', { name: 'wiki' }));
+    expect(screen.queryByRole('list', { name: 'wiki 문서' })).not.toBeInTheDocument();
   });
 
   it('wiki/가 이미 있으면 사용자 문서만 읽고, 연결 해제하면 문서와 탭을 지운다', async () => {

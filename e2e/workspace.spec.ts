@@ -22,10 +22,10 @@ test.describe('작업 공간', () => {
   });
 
   test('카테고리를 바꾸고 뒤로·앞으로로 오간다', async ({ page }) => {
-    const categories = page.getByRole('group', { name: '디자인 카테고리' });
+    const categories = page.getByRole('combobox', { name: '디자인 카테고리' });
 
-    await categories.getByRole('button', { name: '대시보드' }).click();
-    await categories.getByRole('button', { name: '포스터' }).click();
+    await categories.selectOption({ label: '대시보드' });
+    await categories.selectOption({ label: '포스터' });
     await expect(previewAddress(page)).toHaveText('Preview: /poster');
 
     await page.getByRole('button', { name: '뒤로' }).click();
@@ -96,11 +96,30 @@ test.describe('작업 공간', () => {
     await expect.poll(async () => (await sidebar.boundingBox())?.width).toBe(resized?.width);
   });
 
-  test('화면 폭을 모바일로 바꾸면 프리뷰가 375px 폭이 된다', async ({ page }) => {
+  test('긴 줄이 있는 HTML을 열어도 편집기가 자기 칸을 넘어 프리뷰를 가리지 않는다', async ({
+    page,
+  }) => {
+    // Tailwind 형식 HTML은 클래스가 길어 한 줄이 편집기 폭보다 넓다
     await page
-      .getByRole('group', { name: '화면 폭' })
-      .getByRole('button', { name: '모바일' })
+      .getByRole('group', { name: '아래 편집기' })
+      .getByRole('button', { name: /^tailwind\.css$/ })
       .click();
+
+    const editorsEdge = await page
+      .getByRole('separator', { name: '편집기 너비 조절' })
+      .boundingBox();
+    const topEditorCode = await page.getByLabel('위 편집기 코드').boundingBox();
+    const paneSplitter = await page
+      .getByRole('separator', { name: '위 편집기 높이 조절' })
+      .boundingBox();
+
+    const limit = editorsEdge?.x ?? 0;
+    expect((topEditorCode?.x ?? 0) + (topEditorCode?.width ?? 0)).toBeLessThanOrEqual(limit);
+    expect((paneSplitter?.x ?? 0) + (paneSplitter?.width ?? 0)).toBeLessThanOrEqual(limit);
+  });
+
+  test('화면 폭을 모바일로 바꾸면 프리뷰가 375px 폭이 된다', async ({ page }) => {
+    await page.getByRole('combobox', { name: '화면 폭' }).selectOption({ label: '모바일' });
 
     await expect
       .poll(async () => (await previewCanvas(page).boundingBox())?.width)
@@ -122,9 +141,8 @@ test.describe('작업 공간', () => {
 
     await expect.poll(() => primaryVariable(popup)).toBe(await primaryVariable(page));
     await page
-      .getByRole('group', { name: '디자인 카테고리' })
-      .getByRole('button', { name: '모바일 앱' })
-      .click();
+      .getByRole('combobox', { name: '디자인 카테고리' })
+      .selectOption({ label: '모바일 앱' });
     await expect(previewAddress(popup)).toHaveText('Preview: /mobile');
   });
 });

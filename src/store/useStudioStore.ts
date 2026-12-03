@@ -45,6 +45,9 @@ export interface ConnectedFolder {
   handle: FsDirectoryHandle;
 }
 
+/** 가운데 편집기 칸. 활성 표시는 마지막으로 사용한 칸에만 한다. */
+export type EditorPaneId = 'top' | 'bottom';
+
 interface EditorPane<T extends string> {
   tabs: T[];
   active: T | null;
@@ -60,6 +63,8 @@ interface StudioState {
   device: PreviewDevice;
   topPane: EditorPane<TopEditorTab>;
   bottomPane: EditorPane<StyleFormat>;
+  /** 마지막으로 파일을 열거나 클릭한 편집기 칸 */
+  focusedPane: EditorPaneId;
   folder: ConnectedFolder | null;
   /** 연결한 폴더의 wiki/*.md 본문. 메모리에만 두고 연결 해제 시 지운다. */
   wikiDocs: WikiDoc[];
@@ -79,6 +84,7 @@ interface StudioActions {
   closeTopTab: (tab: TopEditorTab) => void;
   openStyleTab: (format: StyleFormat) => void;
   closeStyleTab: (format: StyleFormat) => void;
+  focusPane: (pane: EditorPaneId) => void;
   startFolderConnect: () => void;
   finishFolderConnect: (folder: ConnectedFolder, docs: WikiDoc[], message: FolderMessage) => void;
   /** 연결 실패. 사용자가 선택 창을 닫았으면 message 없이 끝낸다. */
@@ -98,6 +104,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
   device: 'desktop',
   topPane: { tabs: ['html'], active: 'html' },
   bottomPane: { tabs: ['css', 'scss', 'tailwind'], active: 'css' },
+  focusedPane: 'top',
   folder: null,
   wikiDocs: [],
   folderBusy: false,
@@ -124,6 +131,13 @@ function closeWikiTabs(pane: EditorPane<TopEditorTab>): EditorPane<TopEditorTab>
   return { tabs, active };
 }
 
+/** 파일 트리에서 현재 파일로 표시할 탭: 마지막으로 사용한 편집기 칸의 활성 탭 */
+export function currentFileOf(
+  state: Pick<StudioState, 'topPane' | 'bottomPane' | 'focusedPane'>,
+): TopEditorTab | StyleFormat | null {
+  return state.focusedPane === 'top' ? state.topPane.active : state.bottomPane.active;
+}
+
 export const useStudioStore = create<StudioStore>()((set) => ({
   ...INITIAL_STUDIO_STATE,
   setBaseColor: (baseColor) => set({ baseColor }),
@@ -147,10 +161,13 @@ export const useStudioStore = create<StudioStore>()((set) => ({
       return category ? { historyIndex, category } : state;
     }),
   setDevice: (device) => set({ device }),
-  openTopTab: (tab) => set((state) => ({ topPane: openTab(state.topPane, tab) })),
+  openTopTab: (tab) =>
+    set((state) => ({ topPane: openTab(state.topPane, tab), focusedPane: 'top' })),
   closeTopTab: (tab) => set((state) => ({ topPane: closeTab(state.topPane, tab) })),
-  openStyleTab: (format) => set((state) => ({ bottomPane: openTab(state.bottomPane, format) })),
+  openStyleTab: (format) =>
+    set((state) => ({ bottomPane: openTab(state.bottomPane, format), focusedPane: 'bottom' })),
   closeStyleTab: (format) => set((state) => ({ bottomPane: closeTab(state.bottomPane, format) })),
+  focusPane: (focusedPane) => set({ focusedPane }),
   startFolderConnect: () => set({ folderBusy: true, folderMessage: null }),
   finishFolderConnect: (folder, wikiDocs, folderMessage) =>
     set((state) => ({

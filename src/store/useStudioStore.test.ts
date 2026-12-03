@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { FakeDirectory } from '../test/fakeFileSystem';
-import { INITIAL_STUDIO_STATE, useStudioStore, wikiFileNameOf, wikiTab } from './useStudioStore';
+import {
+  currentFileOf,
+  INITIAL_STUDIO_STATE,
+  useStudioStore,
+  wikiFileNameOf,
+  wikiTab,
+} from './useStudioStore';
 
 const store = () => useStudioStore.getState();
 
@@ -72,6 +78,27 @@ describe('useStudioStore', () => {
     it('이미 열린 탭을 열면 탭을 늘리지 않고 활성화만 한다', () => {
       store().openStyleTab('tailwind');
       expect(store().bottomPane).toEqual({ tabs: ['css', 'scss', 'tailwind'], active: 'tailwind' });
+    });
+
+    it('처음에는 위 편집기의 활성 탭이 현재 파일이다', () => {
+      expect(currentFileOf(store())).toBe('html');
+    });
+
+    it('스타일 탭을 열면 아래 편집기의 활성 탭만 현재 파일이 된다', () => {
+      store().openStyleTab('scss');
+      expect(store().focusedPane).toBe('bottom');
+      expect(currentFileOf(store())).toBe('scss');
+    });
+
+    it('위 편집기 탭을 다시 열면 현재 파일이 위 편집기로 돌아온다', () => {
+      store().openStyleTab('scss');
+      store().openTopTab('html');
+      expect(currentFileOf(store())).toBe('html');
+    });
+
+    it('편집기 칸에 포커스를 옮기면 그 칸의 활성 탭이 현재 파일이 된다', () => {
+      store().focusPane('bottom');
+      expect(currentFileOf(store())).toBe('css');
     });
 
     it('위 편집기 HTML 탭도 닫고 다시 열 수 있다', () => {

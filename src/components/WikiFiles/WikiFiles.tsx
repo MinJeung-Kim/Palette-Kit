@@ -1,6 +1,14 @@
-import { useStudioStore, wikiTab, type FolderMessage } from '../../store/useStudioStore';
+import {
+  currentFileOf,
+  type FolderMessage,
+  useStudioStore,
+  wikiTab,
+} from '../../store/useStudioStore';
 import { FileIcon } from '../FileIcon/FileIcon';
+import { TreeFolder } from '../TreeFolder/TreeFolder';
 import styles from './WikiFiles.module.scss';
+
+const WIKI_FOLDER = 'wiki';
 
 const FOLDER_NOTICES: Record<FolderMessage, { text: string; error: boolean }> = {
   seeded: {
@@ -27,12 +35,12 @@ const FOLDER_NOTICES: Record<FolderMessage, { text: string; error: boolean }> = 
   failed: { text: '폴더를 읽거나 쓰지 못했습니다. 다시 연결해 주세요.', error: true },
 };
 
-/** 파일 트리의 wiki/ 묶음: 연결 안내·결과 문구와 wiki 문서 목록 */
+/** 파일 트리의 wiki 폴더: 연결 안내·결과 문구와 접고 펼 수 있는 wiki 문서 목록 */
 export function WikiFiles() {
   const folder = useStudioStore((s) => s.folder);
   const wikiDocs = useStudioStore((s) => s.wikiDocs);
   const message = useStudioStore((s) => s.folderMessage);
-  const topActive = useStudioStore((s) => s.topPane.active);
+  const currentFile = useStudioStore(currentFileOf);
   const openTopTab = useStudioStore((s) => s.openTopTab);
   const notice = message ? FOLDER_NOTICES[message] : null;
 
@@ -48,12 +56,11 @@ export function WikiFiles() {
       )}
       {folder === null ? (
         <p className={styles.notice}>
-          헤더의 [로컬 폴더 연결]을 누르면 디자인 규칙 문서(wiki/)를 만들고 여기에 보여 줍니다.
+          아래 [로컬 폴더 연결]을 누르면 디자인 규칙 문서(wiki/)를 만들고 여기에 보여 줍니다.
         </p>
       ) : (
-        <>
-          <p className={styles.group}>wiki/</p>
-          <ul className={styles.tree} aria-label="wiki 문서">
+        <ul className={styles.tree}>
+          <TreeFolder name={WIKI_FOLDER} listLabel="wiki 문서">
             {wikiDocs.map((doc) => {
               const tab = wikiTab(doc.fileName);
               return (
@@ -61,7 +68,7 @@ export function WikiFiles() {
                   <button
                     type="button"
                     className={styles.file}
-                    aria-current={topActive === tab}
+                    aria-current={currentFile === tab}
                     onClick={() => openTopTab(tab)}
                   >
                     <FileIcon kind="md" />
@@ -70,8 +77,8 @@ export function WikiFiles() {
                 </li>
               );
             })}
-          </ul>
-        </>
+          </TreeFolder>
+        </ul>
       )}
     </>
   );
