@@ -15,7 +15,7 @@ API 키·토큰 값은 적지 않는다. PaletteKit은 서버가 없으므로 AI
 - 래퍼 위치: `src/adapters/claudeAdapter.ts`
 - 엔드포인트: `https://api.anthropic.com/v1/messages`
 - 필수 헤더: `x-api-key`, `anthropic-version`, 브라우저 직접 호출용 `anthropic-dangerous-direct-browser-access: true`
-- 모델: 설계 문서 예시(`claude-sonnet-4-20250514`, `claude-3-7-sonnet-latest`)는 구 버전이다. 구현 시 공식 모델 목록에서 확인해 상수로 둔다.
+- 모델: `claude-sonnet-5-5`(기본), `claude-opus-5-5`, `claude-haiku-5-5`. 목록은 `src/core/aiProviders.ts` (공식 문서: https://platform.claude.com/docs/en/about-claude/models/overview)
 - 제약: 출력 토큰 한도(`max_tokens`)에 걸리면 JSON이 잘린다 → 생성 파일 수 제한(`wiki/domain.md`)
 
 ## OpenAI
@@ -24,7 +24,8 @@ API 키·토큰 값은 적지 않는다. PaletteKit은 서버가 없으므로 AI
 - 래퍼 위치: `src/adapters/openaiAdapter.ts`
 - 엔드포인트: `https://api.openai.com/v1/chat/completions` (설계 기준)
 - 옵션: `response_format: { type: "json_object" }`
-- 모델: 설계 예시 `gpt-4o`, `gpt-4.1`, `o3-mini`. 구현 시 공식 문서로 확인한다.
+- 모델: `gpt-6.2-sol`(기본, 공식 가이드의 "대부분의 API 작업" 시작 모델), `gpt-6.2-astra`(플래그십), `gpt-6-luna`(저비용). 셋 다 Chat Completions·스트리밍 지원 (공식 문서: https://developers.openai.com/api/docs/models)
+- 확인 필요(#16): `response_format: { type: "json_object" }` 지원과 `max_tokens`·`max_completion_tokens` 중 어느 쪽을 쓰는지 모델 문서에 나와 있지 않다. Chat Completions API 레퍼런스로 확인한다.
 
 ## Google Gemini
 - 용도: 위와 같음
@@ -33,7 +34,9 @@ API 키·토큰 값은 적지 않는다. PaletteKit은 서버가 없으므로 AI
 - 엔드포인트: `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` (스트리밍은 별도 메서드. 구현 시 확인)
 - 인증: `x-goog-api-key` 헤더로 보낸다. `?key=` 쿼리스트링을 쓰지 않는다 (URL은 기록·로그에 남는다)
 - 옵션: `responseMimeType: "application/json"`
-- 모델: 설계 예시 `gemini-2.5-pro`, `gemini-2.5-flash`. 구현 시 공식 문서로 확인한다.
+- 모델: `gemini-4-hydrogen`(기본, 가격 대비 성능), `gemini-4-carbon`(최고 성능), `gemini-3.5-flash-lite`(최저 비용). `gemini-2.5-*`는 지원 중단 (공식 문서: https://ai.google.dev/gemini-api/docs/models)
+- 스트리밍: `POST .../models/{model}:streamGenerateContent?alt=sse`, JSON은 `generationConfig.responseMimeType: "application/json"`, 출력 한도는 `generationConfig.maxOutputTokens`
+- 확인 필요(#16): `generateContent` 문서 예시는 키를 `?key=` 쿼리로 보낸다. `x-goog-api-key` 헤더는 다른 API 예시에만 있다. 헤더 방식이 동작하는지 구현할 때 확인하고, 안 되면 보안 규칙(키를 URL에 넣지 않음)과 충돌하므로 사용자에게 먼저 알린다.
 
 ## 브라우저 API
 ### File System Access API
