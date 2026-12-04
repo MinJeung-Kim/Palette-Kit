@@ -8,6 +8,7 @@ API 키·토큰 값은 적지 않는다. PaletteKit은 서버가 없으므로 AI
 - 호출 방식: 브라우저에서 공급사 API를 직접 호출(CORS), SSE 스트리밍
 - CSP: 아래 엔드포인트 도메인이 CloudFront CSP `connect-src`에 있어야 한다
 - 공통 에러 처리: 401(잘못된 키) → 키 재입력 모달, 429(한도·크레딧) → 한도 안내 토스트
+- 연결 테스트: 각 공급사의 모델 조회 API(`GET .../models/{모델}`)를 호출한다. 토큰을 쓰지 않아 비용이 없고, 키와 모델 사용 가능 여부를 함께 확인한다. 세 공급사 모두 브라우저 직접 호출(CORS)을 허용한다
 
 ## Anthropic Claude
 - 용도: 모드 B 팔레트 추천, 프로토타입 코드 생성
@@ -36,7 +37,8 @@ API 키·토큰 값은 적지 않는다. PaletteKit은 서버가 없으므로 AI
 - 옵션: `responseMimeType: "application/json"`
 - 모델: `gemini-4-hydrogen`(기본, 가격 대비 성능), `gemini-4-carbon`(최고 성능), `gemini-3.5-flash-lite`(최저 비용). `gemini-2.5-*`는 지원 중단 (공식 문서: https://ai.google.dev/gemini-api/docs/models)
 - 스트리밍: `POST .../models/{model}:streamGenerateContent?alt=sse`, JSON은 `generationConfig.responseMimeType: "application/json"`, 출력 한도는 `generationConfig.maxOutputTokens`
-- 확인 필요(#16): `generateContent` 문서 예시는 키를 `?key=` 쿼리로 보낸다. `x-goog-api-key` 헤더는 다른 API 예시에만 있다. 헤더 방식이 동작하는지 구현할 때 확인하고, 안 되면 보안 규칙(키를 URL에 넣지 않음)과 충돌하므로 사용자에게 먼저 알린다.
+- 키 헤더: `x-goog-api-key` 헤더가 동작한다. 가짜 키를 헤더로 보내면 400 `API_KEY_INVALID`, 키 없이 보내면 403 `ACCESS_DENIED`가 와서 헤더 값을 읽는 것이 확인된다. CORS 사전 요청도 이 헤더를 허용한다. 공식 예시의 `?key=` 쿼리는 쓰지 않는다.
+- 잘못된 키 응답: 401이 아니라 400 + `error.details[].reason: API_KEY_INVALID`다 (`geminiAdapter.ts`에서 키 오류로 분류)
 
 ## 브라우저 API
 ### File System Access API

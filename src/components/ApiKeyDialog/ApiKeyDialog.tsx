@@ -1,9 +1,10 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 
 import { AI_MODELS, AI_PROVIDERS, defaultModelOf, PROVIDER_LABELS } from '../../core/aiProviders';
-import type { ApiKeyInput, ApiKeySaveResult } from '../../hooks/useApiKey';
+import type { ApiKeyInput, ApiKeySaveResult, ConnectionTestResult } from '../../hooks/useApiKey';
 import type { ApiKeyStatus } from '../../store/useStudioStore';
 import type { AIProvider } from '../../types/palettekit';
+import { ConnectionTest } from '../ConnectionTest/ConnectionTest';
 import { Select } from '../Select/Select';
 import styles from './ApiKeyDialog.module.scss';
 
@@ -22,6 +23,9 @@ const PROVIDER_OPTIONS = AI_PROVIDERS.map((p) => ({ value: p, label: PROVIDER_LA
 interface ApiKeyDialogProps {
   status: ApiKeyStatus | null;
   onSave: (input: ApiKeyInput) => Promise<ApiKeySaveResult>;
+  onTestConnection: (
+    input: Pick<ApiKeyInput, 'provider' | 'model' | 'apiKey'>,
+  ) => Promise<ConnectionTestResult>;
   onClose: () => void;
 }
 
@@ -29,7 +33,7 @@ interface ApiKeyDialogProps {
  * API 키 설정 창. 키 입력값은 저장 직후 비우고, 저장된 키는 마스킹해 보여 준다.
  * 브라우저 <dialog>로 띄우고 Esc 닫기를 브라우저에 맡긴다.
  */
-export function ApiKeyDialog({ status, onSave, onClose }: ApiKeyDialogProps) {
+export function ApiKeyDialog({ status, onSave, onTestConnection, onClose }: ApiKeyDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const keyHintId = useId();
   const [provider, setProvider] = useState<AIProvider>(status?.provider ?? 'anthropic');
@@ -37,6 +41,8 @@ export function ApiKeyDialog({ status, onSave, onClose }: ApiKeyDialogProps) {
   const [apiKey, setApiKey] = useState('');
   const [remember, setRemember] = useState(status?.remember ?? false);
   const [error, setError] = useState<SaveFailure | null>(null);
+  // 공급사·모델·키가 바뀌면 이전 연결 테스트 결과를 지운다
+  const [inputVersion, setInputVersion] = useState(0);
   const [saving, setSaving] = useState(false);
   const keepsSavedKey = status !== null && status.provider === provider;
 
@@ -60,6 +66,7 @@ export function ApiKeyDialog({ status, onSave, onClose }: ApiKeyDialogProps) {
   const changeProvider = (next: AIProvider) => {
     setProvider(next);
     setModel(next === status?.provider ? status.model : defaultModelOf(next));
+    setInputVersion((v) => v + 1);
     setError(null);
   };
 
@@ -98,7 +105,10 @@ export function ApiKeyDialog({ status, onSave, onClose }: ApiKeyDialogProps) {
             label="모델"
             options={AI_MODELS[provider].map((m) => ({ value: m.id, label: m.label }))}
             value={model}
-            onChange={setModel}
+            onChange={(next) => {
+              setModel(next);
+              setInputVersion((v) => v + 1);
+            }}
           />
         </div>
 
@@ -115,6 +125,7 @@ export function ApiKeyDialog({ status, onSave, onClose }: ApiKeyDialogProps) {
             aria-invalid={error === 'invalid-key' || error === 'missing-key'}
             onChange={(event) => {
               setApiKey(event.target.value);
+              setInputVersion((v) => v + 1);
               setError(null);
             }}
           />
@@ -139,6 +150,11 @@ export function ApiKeyDialog({ status, onSave, onClose }: ApiKeyDialogProps) {
             </small>
           </span>
         </label>
+
+        <ConnectionTest
+          key={inputVersion}
+          onTest={() => onTestConnection({ provider, model, apiKey })}
+        />
 
         {error && (
           <p className={styles.error} role="alert">
