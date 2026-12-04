@@ -15,7 +15,7 @@
       <a href="./studio.html">1 스튜디오</a>
       <a href="./folder.html">2 폴더 연결</a>
       <a href="./apikey.html">3 API 키</a>
-      <a href="./ai.html">4 AI 추천</a>
+      <a href="./ai.html">4 AI 채팅</a>
       <a href="./scaffold.html">5 프로젝트 생성</a>
       <span class="sep" aria-hidden="true"></span>
       <a href="./empty.html">빈 상태</a>
@@ -40,10 +40,8 @@
   </div>
 
   <div class="palette-bar">
-    <div class="ws-seg" role="group" aria-label="생성 모드">
-      <button type="button" aria-pressed="true">색채학 조화</button>
-      <button type="button" aria-pressed="false" disabled title="API 키 필요">AI + Wiki</button>
-    </div>
+    <span class="source-chip" id="palette-source" aria-live="polite">색채학 조화</span>
+    <button type="button" class="ws-btn" id="back-to-harmony" hidden>색채학으로 돌아가기</button>
     <span class="ctl">기준색
       <span class="base-field">
         <button type="button" class="base-chip" id="base-chip" aria-label="색상 선택 팝업 열기" aria-haspopup="dialog" aria-expanded="false" aria-controls="color-popover"></button>
@@ -60,6 +58,7 @@
     <button type="button" class="ws-btn action" id="gen-btn">팔레트 생성</button>
     <span class="hint" id="hex-msg" aria-live="polite">#RRGGBB 형식</span>
     <ul class="swatch-row" id="swatches" aria-label="현재 팔레트"></ul>
+    <button type="button" class="ws-btn" id="share-btn" title="카테고리와 색 HEX만 담은 링크를 복사합니다">🔗 공유 링크 복사</button>
   </div>
 
   <div class="workspace">
@@ -91,9 +90,9 @@
           <li><button type="button" data-open="tailwind"><span class="fi css">TW</span>tailwind.css</button></li>
         </ul>
       </section>
-      <section class="side-panel insight" id="panel-ai" aria-label="AI 추천">
-        <p class="side-head">AI 추천 <span class="tag">키 필요</span></p>
-        <p class="side-note">wiki가 준비됐습니다. API 키를 설정하면 이 문서들을 근거로 팔레트를 추천합니다.</p>
+      <section class="side-panel insight" id="panel-ai" aria-label="AI 채팅">
+        <p class="side-head">AI 채팅 <span class="tag">키 필요</span></p>
+        <p class="side-note">wiki가 준비됐습니다. API 키를 설정하면 대화로 원하는 느낌을 알려 주고 이 문서들을 근거로 한 팔레트 후보를 받을 수 있습니다.</p>
         <a class="ws-btn" href="./apikey.html">🔑 API 키 설정</a>
       </section>
     </aside>

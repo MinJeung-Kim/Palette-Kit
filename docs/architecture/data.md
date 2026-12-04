@@ -6,15 +6,43 @@ DB가 없다. 이 문서는 **도메인 타입**, **데이터가 머무는 위�
 설계 문서의 TypeScript 타입 간 관계다. 테이블이 아니라 메모리상 객체다.
 ```mermaid
 erDiagram
-  PALETTE_RECOMMENDATION ||--|| COLOR_PALETTE : contains
-  PALETTE_RECOMMENDATION ||--o{ PALETTE_SOURCE : cites
-  PALETTE_RECOMMENDATION ||--o{ REFERENCE_LINK : suggests
+  CHAT_SESSION ||--o{ CHAT_MESSAGE : holds
+  CHAT_SESSION ||--o| DESIGN_BRIEF : "latest"
+  CHAT_MESSAGE ||--o{ PALETTE_CANDIDATE : "recommendation has 2-3"
+  PALETTE_CANDIDATE ||--|| COLOR_PALETTE : contains
+  PALETTE_CANDIDATE ||--o{ PALETTE_SOURCE : cites
+  PALETTE_CANDIDATE ||--o{ REFERENCE_LINK : suggests
+  APPLIED_PALETTE ||--|| COLOR_PALETTE : uses
   WIKI_DOC ||--o{ PALETTE_SOURCE : "referenced by"
   PROJECT_SCAFFOLD_SPEC ||--|| COLOR_PALETTE : uses
   PROJECT_SCAFFOLD_SPEC ||--o{ GENERATED_FILE : produces
   WIKI_DOC }o--|| PROJECT_SCAFFOLD_SPEC : "context for"
-  PALETTE_RECOMMENDATION {
+  CHAT_SESSION {
+    number questionStreak "연속 되묻기 횟수"
+    string status "idle | waiting | error"
+  }
+  CHAT_MESSAGE {
+    string id "앱이 붙이는 번호"
+    string role "template | user | assistant | notice"
+    string kind "text | question | recommendation | error"
+    string text "React 텍스트로만 표시"
+  }
+  DESIGN_BRIEF {
+    DesignCategory category "또는 null"
+    string subject "업종·대상"
+    string moods "목록"
+    string mustUse "HEX 목록"
+    string avoid "목록"
+  }
+  PALETTE_CANDIDATE {
+    string id
+    string name "한국어 짧은 이름"
+    string summary "한 줄"
     string rationale "한국어 추천 근거"
+  }
+  APPLIED_PALETTE {
+    string source "ai | shared"
+    string label "후보 이름 (ai일 때)"
   }
   PALETTE_SOURCE {
     string file "wiki 파일명"
@@ -34,7 +62,6 @@ erDiagram
     string surface
     string textPrimary "WCAG 보정"
     string textMuted
-    string rationale "AI 추천 시에만"
   }
   PROJECT_SCAFFOLD_SPEC {
     DesignCategory category
@@ -66,7 +93,12 @@ type HarmonyRule = 'complementary' | 'analogous' | 'triadic';
 | 엔티티 | 설명 | 주요 제약 |
 | --- | --- | --- |
 | `ColorPalette` | 팔레트 색 7개. 프리뷰·코드 변환·스캐폴딩의 입력 | 모든 색은 `#RRGGBB` HEX로 검증. `textPrimary`·`textMuted`는 배경 대비 4.5:1 이상 (아래 "텍스트 대비 보정"). AI가 준 값은 zod 검증 후 사용 |
-| `PaletteRecommendation` | AI 추천 결과 한 건: 팔레트 + 근거 + 참고 배색 + 레퍼런스 | 응답 스키마는 `api.md`. 메모리에만 둔다 |
+| `ChatSession` | AI 채팅 한 번의 대화: 메시지 목록, 마지막 `brief`, 연속 되묻기 횟수, 진행 상태 | 메모리(스토어)에만 둔다. 새로고침·[새 대화]·폴더 연결 해제 시 지운다. 사용자 메시지 1,000자, 20턴 |
+| `ChatMessage` | 대화 메시지 하나. `template`(앱 질문 템플릿), `user`, `assistant`(되묻기·후보 추천), `notice`(에러·중지·키 삭제 안내) | AI가 준 글은 검증 후 React 텍스트로만 표시. `template`·`notice`는 AI에 보내지 않는다 |
+| `DesignBrief` | AI가 대화에서 파악한 요구: 카테고리, 업종·대상, 분위기, 꼭 쓸 색, 피할 것 | `category`는 열거값 또는 `null`, `mustUse`는 HEX만. wiki 키워드 점수와 후보 적용 시 카테고리 이동에 쓴다 |
+| `PaletteCandidate` | AI 후보 하나: `id` + 이름 + 한 줄 요약 + 팔레트 + 근거 + 참고 배색 + 레퍼런스 (이전 설계의 `PaletteRecommendation`에 `id`·`name`·`summary`를 더함) | 응답 스키마는 `api.md`. 응답 하나에 2~3개 |
+| `AppliedPalette` | 기준색에서 계산하지 않고 적용한 팔레트: AI 후보 또는 공유 링크 | 텍스트 색은 WCAG 재보정 후 저장. 기준색·조화 규칙을 바꾸거나 [색채학으로 돌아가기]를 누르면 지운다. 저장하지 않는다 |
+| `PreviewState` (공유 링크) | 카테고리 + 팔레트 7색. 프리뷰 새 탭과 공유 링크가 같은 해시 형식을 쓴다 | 받은 해시는 신뢰하지 않는 입력. 카테고리 열거값·HEX 형식만 통과, 다른 필드는 무시 |
 | `PaletteSource` | AI가 근거로 삼은 wiki 배색 사례 (파일명 + 사례 이름) | `file`은 이번 요청의 `<design_wiki>`에 들어간 파일명이어야 한다. 아니면 표시하지 않는다 |
 | `ReferenceLink` | 더 찾아볼 디자인 레퍼런스 사이트와 검색 키워드 | `url`은 `https`이고, 호스트가 이번 요청의 `<design_wiki>`에 등장한 URL의 호스트 중 하나여야 한다. 최대 3개 |
 | `ProjectScaffoldSpec` | 프로젝트 생성 요청 스펙 | `category`·`framework`·`styling`은 열거형 값만 허용 |
@@ -158,19 +190,22 @@ type HarmonyRule = 'complementary' | 'analogous' | 'triadic';
 - 점수 값은 실제 wiki로 써 보면서 조정한다.
 - 점수가 같으면 파일명 순서를 따른다. 예산을 넘으면 점수가 낮은 문서부터 뺀다. 그래서 넘치는 문서가 나오면 그보다 점수가 낮은 문서는 남은 예산에 들어가더라도 넣지 않는다.
 - 예산은 `<design_wiki>` 블록 전체(문서 머리말·구분선 포함) 문자 수로 센다.
-- 키워드는 [팔레트 추천 실행] 때 입력한 분위기·업종 키워드다 (예: "카페", "빈티지"). 점수 계산에만 쓰고 저장하지 않는다.
+- 키워드는 AI 채팅에서 마지막으로 검증된 `brief`의 `subject`·`moods`에서 뽑는다 (예: "베이커리 카페", "빈티지"). 첫 요청은 키워드 없이 카테고리 점수만 쓴다. 카테고리는 `brief.category`가 있으면 그것을, 없으면 현재 프리뷰 카테고리를 쓴다. 점수 계산에만 쓰고 따로 저장하지 않는다.
+- 기본 문서 합계가 예산의 80% 이하라서 기본 wiki에서는 거의 모든 문서가 들어간다. 키워드 점수는 사용자가 문서를 늘렸을 때 순서를 정하는 역할을 한다.
 
 ## 데이터 흐름
 ```mermaid
 flowchart LR
-  Input[사용자 입력<br/>기준색 · 키워드 · 커스텀 프롬프트] --> Mem[메모리<br/>Zustand · 컴포넌트 상태]
+  Input[사용자 입력<br/>기준색 · 채팅 메시지 · 커스텀 프롬프트] --> Mem[메모리<br/>Zustand · 컴포넌트 상태]
+  Mem -- "공유 링크 (카테고리 · HEX만)" --> Clip
+  Link[공유 링크 주소 해시] -- "검증 후 적용" --> Mem
   Key[API 키 입력] --> Vault[apiKeyVault]
   Vault --> SS[(sessionStorage)]
   Vault -. "기억하기 선택 시<br/>AES-GCM" .-> LS[(localStorage)]
   WikiFS[(로컬 wiki/*.md)] -- 읽기 --> Mem
   Mem -- "프롬프트 + design_wiki" --> LLM[선택한 AI 공급사]
   Vault -- 인증 헤더 --> LLM
-  LLM -- "팔레트 · 근거 · 레퍼런스 · files[]" --> Mem
+  LLM -- "되묻기 · 후보 · 근거 · 레퍼런스 · files[]" --> Mem
   Mem -- "레퍼런스 링크 (새 탭)" --> Ref[레퍼런스 사이트]
   Mem -- 경로 검증 후 쓰기 --> OutFS[(로컬 생성 폴더)]
   Mem -. 미지원 브라우저 .-> Zip[ZIP 다운로드]
@@ -179,10 +214,12 @@ flowchart LR
 
 | 데이터 | 생성 | 머무는 곳 | 외부 전송 |
 | --- | --- | --- | --- |
-| 팔레트·카테고리·생성 모드 | 사용자·엔진·AI | 메모리 (Zustand) | AI 요청 시 기준색·카테고리만 |
+| 팔레트·카테고리·적용한 팔레트 | 사용자·엔진·AI·공유 링크 | 메모리 (Zustand) | AI 요청 시 카테고리·팔레트 HEX만. 공유 링크에 카테고리·팔레트 HEX만 |
 | API 키 | 사용자 입력 | `sessionStorage`, 선택 시 암호화 `localStorage` | 선택한 공급사에만 (헤더) |
 | `wiki/` 본문 | 사용자 로컬 파일 | 로컬 폴더, 조립 중 메모리 | `<design_wiki>`로 선택한 공급사에만 |
-| 커스텀 프롬프트·키워드 | 사용자 입력 | 메모리 | 선택한 공급사에만 |
+| AI 채팅 대화 (사용자 메시지·AI 응답·`brief`·후보) | 사용자 입력·AI 공급사 | 메모리 (Zustand) | 대화 내역은 매 요청마다 선택한 공급사에만. 공유 링크·로그·브라우저 저장소에 넣지 않는다 |
+| 커스텀 프롬프트 | 사용자 입력 | 메모리 | 선택한 공급사에만 |
+| 공유 링크 | 사용자가 [공유 링크 복사] | 클립보드 (이후 사용자가 직접 전달) | 앱은 보내지 않음. 주소 해시는 서버로 전송되지 않는다 |
 | 폴더 핸들·경로 | 폴더 선택 | 메모리 | 보내지 않음 |
 | AI 응답·생성 코드 | AI 공급사 | 메모리 → 로컬 폴더 또는 ZIP | 보내지 않음 |
 | 레퍼런스 검색 키워드 | AI 응답 | 메모리 | 앱은 보내지 않음. 사용자가 링크를 열고 직접 검색한다 |
@@ -209,6 +246,7 @@ flowchart LR
 | AI API 키 | `sessionStorage` / 선택 시 `localStorage`(암호문) + IndexedDB(암호화 키만) | `localStorage`는 AES-GCM 필수(추출 불가 키), `sessionStorage`는 평문 | 마스킹 (예: `sk-...abcd`) |
 | `wiki/` 본문 | 사용자 로컬 폴더 (앱은 메모리만) | 해당 없음 | 해당 없음 |
 | 커스텀 프롬프트 | 메모리 | 해당 없음 | 해당 없음 |
+| AI 채팅 대화 (가게 이름·지역 등이 섞일 수 있음) | 메모리 | 해당 없음 | 해당 없음 (공유 링크에 넣지 않음) |
 | 로컬 폴더 경로 (OS 사용자명 포함 가능) | 메모리 (핸들) | 해당 없음 | 폴더명 수준으로 축약 |
 
 ## 보존·삭제 정책
@@ -217,6 +255,8 @@ flowchart LR
 | API 키 (세션) | 탭이 열려 있는 동안 (새로고침 유지) | 탭·창 종료, [키 즉시 삭제] |
 | API 키 (기기 기억) | 사용자가 지울 때까지 (탭을 닫아도 유지) | [키 즉시 삭제] — `localStorage` 암호문과 IndexedDB 암호화 키, 세션·메모리 키를 함께 삭제 |
 | `wiki/` 본문·AI 응답·생성 결과 | 메모리 | 폴더 연결 해제, 탭 종료 |
+| AI 채팅 대화 | 메모리 | 새로고침, 탭 종료, [새 대화], 폴더 연결 해제 |
+| 적용한 팔레트 (AI 후보·공유) | 메모리 | 새로고침, 기준색·조화 규칙 변경, [색채학으로 돌아가기] |
 | 로컬 폴더의 `wiki/`·생성 파일 | 사용자 소유 | 앱이 삭제하지 않음 |
 | AI 공급사로 보낸 데이터 | 각 공급사 정책을 따름 | 앱에서 제어 불가 |
 
