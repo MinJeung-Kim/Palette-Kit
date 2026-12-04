@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 
-import { enforceContrast } from '../core/colorEngine';
-import { readSharedHash, shareLinkUrl } from '../core/previewState';
-import { copyText } from '../lib/clipboard';
-import { useStudioStore } from '../store/useStudioStore';
+import { enforceContrast } from '@/core/colorEngine';
+import { readSharedHash, shareLinkUrl } from '@/core/previewState';
+import { copyText } from '@/lib/clipboard';
+import { useStudioStore } from '@/store/useStudioStore';
 import { usePalette } from './usePalette';
 
 export type SharedLinkOutcome = 'applied' | 'invalid';

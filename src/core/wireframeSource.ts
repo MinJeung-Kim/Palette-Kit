@@ -1,7 +1,7 @@
 // HTML 편집기에 보여 줄 카테고리별 와이어프레임 구조 (읽기 전용 코드).
-// 프리뷰 와이어프레임 컴포넌트(components/PreviewStage/wireframes)와 같은 구조를 요약한 것이다.
+// 프리뷰 와이어프레임 컴포넌트(components/preview/PreviewStage/wireframes)와 같은 구조를 요약한 것이다.
 // 아래 편집기에서 고른 스타일 형식에 맞춰 스타일시트 연결 코드와 본문 클래스를 바꾼다.
-import type { DesignCategory, StyleFormat } from '../types/palettekit';
+import type { DesignCategory, StyleFormat } from '@/types/palettekit';
 import { STYLE_FILE_NAMES } from './categories';
 
 /** 와이어프레임 HTML이 들어 있는 출력 폴더 */

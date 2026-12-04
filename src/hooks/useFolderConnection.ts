@@ -1,6 +1,6 @@
-import { pickDirectory } from '../core/fsWriter';
-import { scanWikiDocs, seedDefaultWiki } from '../core/wikiRagEngine';
-import { useStudioStore } from '../store/useStudioStore';
+import { pickDirectory } from '@/core/fsWriter';
+import { scanWikiDocs, seedDefaultWiki } from '@/core/wikiRagEngine';
+import { useStudioStore } from '@/store/useStudioStore';
 
 /**
  * 로컬 폴더 연결 흐름: 폴더 선택 → wiki/ 없으면 기본 문서 시딩 → wiki/*.md 스캔 → 스토어 반영.

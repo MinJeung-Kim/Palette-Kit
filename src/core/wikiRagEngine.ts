@@ -1,6 +1,6 @@
 // 로컬 wiki/ 문서의 시딩·스캔과 AI 요청용 <design_wiki> 블록 조립 (docs/architecture/data.md).
 // 점수 계산·조립은 순수 함수이고, 폴더 읽기·쓰기는 fsWriter의 핸들 인터페이스로만 한다.
-import type { DesignCategory, WikiDoc } from '../types/palettekit';
+import type { DesignCategory, WikiDoc } from '@/types/palettekit';
 import { findDirectory, type FsDirectoryHandle, writeTextFile } from './fsWriter';
 import { DEFAULT_WIKI_DOCS } from './wikiSeeds';
 

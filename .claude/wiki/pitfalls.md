@@ -72,3 +72,21 @@
 - 원인: `core.autocrlf=true`인 Windows Git이 체크아웃할 때 LF를 CRLF로 바꾸는데, Prettier는 기본으로 LF만 허용한다.
 - 올바른 방법: 저장소의 `.gitattributes`(`* text=auto eol=lf`)가 작업 폴더도 LF로 고정한다. 이미 CRLF로 받은 파일은 `prettier --write`로 맞춘다. 저장소에는 LF로 들어 있으므로 내용 변경으로 잡히지 않는다.
 - 관련 위치: `.gitattributes`, `.prettierrc.json`
+
+## 묶음 폴더 이름이 컴포넌트 폴더와 대소문자만 다르면 같은 폴더가 된다
+- 증상: `components/workspace/`를 만들고 `Workspace/`를 그 안으로 옮기면 `git mv`가 "Invalid argument"로 실패한다. 실제로는 `workspace/`가 기존 `Workspace/`와 같은 폴더로 열린다.
+- 원인: Windows(NTFS)와 macOS(기본 APFS)는 경로의 대소문자를 구분하지 않는다. Linux CI에서는 두 폴더가 따로 생겨 환경마다 결과가 달라진다.
+- 올바른 방법: 묶음 폴더는 안에 든 컴포넌트와 다른 단어로 짓는다 (`layout/Workspace/`, `side-panel/Sidebar/`). 규칙은 `rules/frontend.md` "네이밍"에 있다.
+- 관련 위치: `src/components/`
+
+## Windows에서 폴더 이름 바꾸기가 "Permission denied"로 실패한다
+- 증상: `git mv src/components/PreviewStage ...`처럼 폴더째 옮기면 재시도해도 계속 실패한다.
+- 원인: 편집기의 TypeScript 서버·파일 감시가 폴더 핸들을 잡고 있으면 Windows는 폴더 이름 바꾸기를 막는다. 파일 하나하나의 이동은 막지 않는다.
+- 올바른 방법: 폴더 대신 `git ls-files`로 파일 목록을 얻어 파일 단위로 `git mv` 한다. 남은 빈 폴더는 git이 추적하지 않으므로 지워도 된다.
+- 관련 위치: `src/components/`
+
+## 여러 worktree에서 E2E를 동시에 돌리면 서로의 서버에 붙는다
+- 증상: E2E가 중간부터 `net::ERR_CONNECTION_REFUSED at http://localhost:4173/`로 실패하거나, 다른 브랜치의 빌드를 대상으로 통과한다.
+- 원인: `playwright.config.ts`는 4173 포트를 고정하고, 로컬에서는 `reuseExistingServer`로 이미 떠 있는 서버를 재사용한다. 다른 worktree의 E2E가 같은 포트에 서버를 띄웠다 내리면 그 서버를 쓰다 끊긴다.
+- 올바른 방법: 다른 worktree에서 E2E가 돌고 있으면 끝난 뒤 실행하거나, 포트와 `reuseExistingServer: false`만 바꾼 임시 설정(`-c`)으로 격리해 실행한다. 임시 설정 파일은 커밋하지 않는다.
+- 관련 위치: `playwright.config.ts`

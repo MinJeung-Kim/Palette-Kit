@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { FakeDirectory } from '../test/fakeFileSystem';
+import { FakeDirectory } from '@/test/fakeFileSystem';
 import {
   currentFileOf,
   INITIAL_STUDIO_STATE,
@@ -163,7 +163,12 @@ describe('useStudioStore', () => {
       textPrimary: '#0F172A',
       textMuted: '#6B5B4E',
     } as const;
-    const APPLIED = { source: 'ai', label: '아침 크림 베이커리', candidateKey: '3:a', palette: PALETTE } as const;
+    const APPLIED = {
+      source: 'ai',
+      label: '아침 크림 베이커리',
+      candidateKey: '3:a',
+      palette: PALETTE,
+    } as const;
 
     it('후보를 적용하면 그 카테고리로 이동하고, 카테고리가 없으면 현재 카테고리를 유지한다', () => {
       store().applyPalette(APPLIED, 'poster');
@@ -171,7 +176,10 @@ describe('useStudioStore', () => {
       expect(store().history).toEqual(['landing', 'poster']);
 
       store().applyPalette({ ...APPLIED, candidateKey: '3:b' }, null);
-      expect(store()).toMatchObject({ appliedPalette: { candidateKey: '3:b' }, category: 'poster' });
+      expect(store()).toMatchObject({
+        appliedPalette: { candidateKey: '3:b' },
+        category: 'poster',
+      });
     });
 
     it('같은 카테고리의 후보를 적용해도 새 팔레트가 반영되고 기록은 쌓이지 않는다', () => {
@@ -213,7 +221,11 @@ describe('useStudioStore', () => {
 
       store().disconnectFolder();
 
-      expect(store().chat).toEqual({ entries: [{ id: 0, role: 'template' }], receivedChars: null, nextId: 1 });
+      expect(store().chat).toEqual({
+        entries: [{ id: 0, role: 'template' }],
+        receivedChars: null,
+        nextId: 1,
+      });
     });
   });
 });

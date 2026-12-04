@@ -1,0 +1,192 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+// 대화 목록만 스크롤하고 머리·입력란은 제자리에 둔다
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 12px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: $owl-text-strong;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: $owl-tab-active;
+  color: $owl-muted;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.note {
+  margin: 0 0 6px;
+  color: $owl-muted;
+  font-size: 12px;
+}
+
+.log {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 160px;
+  margin: 4px 0 0;
+  padding: 4px 2px 8px;
+  overflow: auto;
+  list-style: none;
+}
+
+.message {
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: $owl-text;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0 0 4px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.ai {
+  background: $owl-tab-active;
+}
+
+.template p {
+  font-size: 12px;
+}
+
+.user {
+  align-self: flex-end;
+  max-width: 88%;
+  background: $owl-selection;
+  color: $owl-text-strong;
+  white-space: pre-wrap;
+}
+
+.notice {
+  border: 1px dashed $owl-border;
+  color: $owl-muted;
+  font-size: 12px;
+}
+
+.error {
+  border-color: $color-danger;
+  color: $color-danger;
+}
+
+.tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: $owl-bg-deep;
+  color: $owl-muted;
+  font-size: 11px;
+}
+
+.candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pending {
+  margin: 6px 0;
+  color: $owl-muted;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.composer {
+  flex: none;
+  padding-top: 8px;
+  border-top: 1px solid $owl-border;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px;
+  border: 1px solid $owl-border;
+  border-radius: 6px;
+  background: $owl-bg-deep;
+  color: $owl-text;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+  @include focus-ring;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.count {
+  margin-right: auto;
+  color: $owl-muted;
+  font-family: $font-mono;
+  font-size: 11px;
+}
+
+.retry {
+  margin-top: 6px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $color-focus;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+  @include focus-ring;
+}
+
+.keyGuide {
+  flex: none;
+  padding-top: 8px;
+  border-top: 1px solid $owl-border;
+  color: $owl-muted;
+  font-size: 12px;
+
+  p {
+    margin: 0 0 8px;
+  }
+}

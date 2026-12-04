@@ -3,8 +3,8 @@
 // 부가 항목(참고 배색·레퍼런스·꼭 쓸 색)은 잘못된 것만 버리고, 팔레트가 잘못된 후보는 그 후보만 버린다.
 import { z } from 'zod';
 
-import { isHexColor } from '../lib/hex';
-import type { DesignCategory, HexColor } from '../types/palettekit';
+import { isHexColor } from '@/lib/hex';
+import type { DesignCategory, HexColor } from '@/types/palettekit';
 import { extractJsonObject } from './aiAdapter';
 
 /** 화면에 그릴 AI 텍스트 길이 상한. 넘으면 자른다. */
@@ -60,16 +60,14 @@ const hexSchema = z
 
 /** 항목마다 검증해 통과한 것만 최대 max개 남긴다. 배열이 아니면 빈 배열. */
 function lenientList<T extends z.ZodType>(item: T, max: number) {
-  return z
-    .unknown()
-    .transform((value) =>
-      (Array.isArray(value) ? value : [])
-        .flatMap((entry: unknown) => {
-          const parsed = item.safeParse(entry);
-          return parsed.success ? [parsed.data] : [];
-        })
-        .slice(0, max),
-    );
+  return z.unknown().transform((value) =>
+    (Array.isArray(value) ? value : [])
+      .flatMap((entry: unknown) => {
+        const parsed = item.safeParse(entry);
+        return parsed.success ? [parsed.data] : [];
+      })
+      .slice(0, max),
+  );
 }
 
 const paletteSchema = z.object({
@@ -150,12 +148,13 @@ export type PaletteCandidate = Extract<ChatReply, { type: 'recommendation' }>['c
  * invalid-response: JSON은 있지만 형식이 맞지 않거나 유효한 후보가 없음
  */
 export type ChatReplyResult =
-  | { ok: true; reply: ChatReply }
-  | { ok: false; error: 'parse-failed' | 'invalid-response' };
+  { ok: true; reply: ChatReply } | { ok: false; error: 'parse-failed' | 'invalid-response' };
 
 export function parseChatReply(text: string): ChatReplyResult {
   const json = extractJsonObject(text);
   if (json === undefined) return { ok: false, error: 'parse-failed' };
   const parsed = chatReplySchema.safeParse(json);
-  return parsed.success ? { ok: true, reply: parsed.data } : { ok: false, error: 'invalid-response' };
+  return parsed.success
+    ? { ok: true, reply: parsed.data }
+    : { ok: false, error: 'invalid-response' };
 }

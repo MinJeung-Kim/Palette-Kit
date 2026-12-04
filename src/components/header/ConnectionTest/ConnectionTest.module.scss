@@ -1,0 +1,25 @@
+@use '@/styles/variables' as *;
+
+.test {
+  display: grid;
+  gap: 6px;
+}
+
+.button {
+  justify-self: start;
+}
+
+.ok,
+.fail {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ok {
+  color: $color-action;
+}
+
+.fail {
+  color: $color-danger;
+}

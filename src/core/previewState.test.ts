@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ColorPalette } from '../types/palettekit';
+import type { ColorPalette } from '@/types/palettekit';
 import {
   isPreviewView,
   previewMessageSchema,

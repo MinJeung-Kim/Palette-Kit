@@ -38,21 +38,29 @@
 - 변수·함수·훅: `camelCase` (예: `useStudioStore`, `buildWikiContext`)
 - 엔진·어댑터 모듈 파일: `camelCase.ts` (설계 문서 기준. 예: `colorEngine.ts`, `claudeAdapter.ts`)
 - 상수: `UPPER_SNAKE_CASE` (예: `WIKI_CONTEXT_MAX_CHARS`, `WCAG_MIN_CONTRAST`)
-- 폴더: 컴포넌트 폴더는 `PascalCase`(예: `components/PreviewCanvas/`), 그 외 폴더는 `kebab-case`
+- 폴더: 컴포넌트 폴더는 `PascalCase`(예: `components/preview/PreviewStage/`), 그 외 폴더(컴포넌트 묶음 폴더 포함)는 `kebab-case`
+- 묶음 폴더 이름은 안에 든 컴포넌트 폴더 이름과 대소문자만 다르게 짓지 않는다 (예: `sidebar/Sidebar/` 금지). Windows·macOS 파일 시스템은 대소문자를 구분하지 않아 같은 폴더가 된다.
 - 스타일 파일: `Component.module.scss`, 전역 partial은 `_name.scss`
 
 ## 디렉토리 (설계 문서의 계층 구조)
-- `src/types/` — 전역 도메인 타입 (`palettekit.ts`: `ColorPalette`, `DesignCategory`, `AIProvider` 등)
+- `src/types/` — 전역 도메인 타입 (`palettekit.ts`: `ColorPalette`, `DesignCategory`, `AIProvider` 등), 스타일 타입 (`style.ts`: `CssVariableStyle`)
 - `src/store/` — Zustand 스토어 (`useStudioStore.ts`)
 - `src/core/` — UI와 무관한 순수 엔진. React를 import하지 않는다.
   - `colorEngine.ts` 색채학 조화 + WCAG 보정, `codeExporter.ts` CSS/SCSS/Tailwind 변환, `wikiRagEngine.ts` 로컬 `wiki/` 시딩·스캔·컨텍스트 조립, `fsWriter.ts` 파일 쓰기 + ZIP 폴백, `templates.ts` 정적 보일러플레이트, `apiKeyVault.ts` 키 저장소
 - `src/adapters/` — AI 공급사 어댑터. `aiAdapter.ts`(공통 인터페이스·안전 JSON 파서)와 공급사별 어댑터(`claudeAdapter.ts`, `openaiAdapter.ts`, `geminiAdapter.ts`)
-- `src/components/` — UI 컴포넌트 (`AppHeader/`, `PaletteBar/`, `Sidebar/`, `CodeEditors/`, `PreviewCanvas/`, `ScaffoldModal/`)와 공용 UI. 화면 배치는 `docs/architecture/system.md`의 "화면 배치"를 따른다
+- `src/components/` — UI 컴포넌트. 공용 UI와 화면 영역별 묶음 폴더로 나눈다. 화면 배치는 `docs/architecture/system.md`의 "화면 배치"를 따른다
+  - `shared/` — 화면 영역을 모르는 공용 UI (`Button`, `IconButton`, `TextInput`, `Select`, `SegmentedControl`, `Splitter`, `TreeFolder`, `FileIcon`). 화면 영역 폴더·`store`·`hooks`·`adapters`·`core`·도메인 타입(`types/palettekit`)을 import하지 않고 필요한 값은 props로 받는다. 스토리도 도메인 데이터 대신 예시 값을 쓴다
+  - `layout/` 앱 골격(`Workspace`), `header/` 앱 헤더·API 키, `palette/` 팔레트 바, `side-panel/` 레일·사이드바·파일 트리·AI 채팅, `editor/` 코드 편집기, `preview/` 브라우저형 프리뷰
+  - 두 영역 이상에서 쓰는 UI는 `shared/`로 옮기고, 한 영역에서만 쓰면 그 영역 폴더에 둔다
+  - 묶음 폴더에 `index.ts`(배럴)를 두지 않는다. 컴포넌트 파일을 직접 import한다
+  - 새 묶음 폴더가 필요하면 먼저 확인을 요청한다
 - `src/hooks/` — 컴포넌트에서 엔진·스토어·어댑터를 연결하는 훅
 - `src/lib/` — 외부 라이브러리·브라우저 API 래퍼 (fetch/SSE 클라이언트, JSZip, zod 스키마 헬퍼 등)
 - `src/styles/` — 전역 SCSS (`_variables.scss` Studio UI 토큰, `_mixins.scss`, `global.scss`)
 - `e2e/` — Playwright 테스트
 - 의존 방향: `components` → `hooks` → `store`·`core`·`adapters` → `lib`·`types`. 역방향 import를 하지 않는다.
+- import 경로: 폴더 밖은 `@/` 별칭(`src/`)으로, 같은 폴더 안은 `./`로 쓴다. `../`는 쓰지 않는다 (TS·SCSS 모두. 예: `@use '@/styles/variables' as *;`). 별칭은 `tsconfig.app.json`의 `paths`와 `vite.config.ts`의 `resolve.alias`가 함께 정의한다. 스토리의 Storybook 설정은 `#.storybook/preview`(package.json `imports`)로 가져온다.
+- 위 두 경계(`../` 금지, `shared/`의 의존 제한)는 `eslint.config.js`의 `no-restricted-imports`로 강제한다.
 - `core`와 `adapters`는 서로 직접 의존하지 않는다. 둘을 엮는 흐름(예: Wiki 컨텍스트 조립 → AI 호출 → 파일 쓰기)은 훅에서 조합한다.
 - 디렉토리를 새로 만들거나 이 구조와 다르게 두어야 하면 먼저 확인을 요청한다.
 

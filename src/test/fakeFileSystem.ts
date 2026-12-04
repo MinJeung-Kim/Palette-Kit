@@ -1,5 +1,5 @@
 // 테스트용 메모리 폴더. core/fsWriter의 핸들 인터페이스를 구현해 File System Access API를 대신한다.
-import type { FsDirectoryHandle, FsEntry, FsFileHandle, FsWritable } from '../core/fsWriter';
+import type { FsDirectoryHandle, FsEntry, FsFileHandle, FsWritable } from '@/core/fsWriter';
 
 function notFound(): DOMException {
   return new DOMException('찾을 수 없습니다', 'NotFoundError');

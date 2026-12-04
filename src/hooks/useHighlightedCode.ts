@@ -6,9 +6,9 @@ import {
   type HighlightCode,
   loadHighlighter,
   plainLines,
-} from '../lib/syntaxHighlighter';
+} from '@/lib/syntaxHighlighter';
 
-export type { CodeLanguage, CodeLine, CodeToken } from '../lib/syntaxHighlighter';
+export type { CodeLanguage, CodeLine, CodeToken } from '@/lib/syntaxHighlighter';
 
 /**
  * 코드를 줄·토큰 단위로 나눈다. 하이라이터를 불러오는 동안이나 불러오지 못했을 때는

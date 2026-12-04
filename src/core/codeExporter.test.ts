@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ColorPalette } from '../types/palettekit';
+import type { ColorPalette } from '@/types/palettekit';
 import { exportPalette, paletteTokens } from './codeExporter';
 
 // primary #3B82F6 위 글자색은 #0F172A(4.85:1), accent #7B7B7B 위 글자색은 #000000(4.96:1)이 고정 기대값이다.

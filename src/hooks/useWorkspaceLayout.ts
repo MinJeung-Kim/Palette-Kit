@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react';
 import { z } from 'zod';
 
-import { readJson, writeJson } from '../lib/storage';
+import { readJson, writeJson } from '@/lib/storage';
 import { useElementSize } from './useElementSize';
 
 export const LAYOUT = {

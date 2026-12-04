@@ -21,7 +21,8 @@ const STUDIO = {
   },
 } as const;
 
-const WIKI_BLOCK = '<design_wiki>\n### [Reference: wiki/06-industry-palettes.md]\n카페\n</design_wiki>';
+const WIKI_BLOCK =
+  '<design_wiki>\n### [Reference: wiki/06-industry-palettes.md]\n카페\n</design_wiki>';
 
 function input(overrides: Partial<ChatPromptInput> = {}): ChatPromptInput {
   return {
@@ -61,7 +62,9 @@ describe('buildChatPrompt', () => {
 
   it(`연속으로 ${CHAT_MAX_QUESTIONS}번 되물었으면 후보를 내라는 표시를 붙이고, 그 전에는 붙이지 않는다`, () => {
     const forced = buildChatPrompt(input({ questionStreak: CHAT_MAX_QUESTIONS })).messages.at(-1);
-    const normal = buildChatPrompt(input({ questionStreak: CHAT_MAX_QUESTIONS - 1 })).messages.at(-1);
+    const normal = buildChatPrompt(input({ questionStreak: CHAT_MAX_QUESTIONS - 1 })).messages.at(
+      -1,
+    );
 
     expect(forced?.content).toContain('<must_recommend/>');
     expect(normal?.content).not.toContain('<must_recommend/>');

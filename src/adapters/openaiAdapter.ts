@@ -1,8 +1,8 @@
 // OpenAI 어댑터 (.claude/wiki/integrations.md).
 import { z } from 'zod';
 
-import { requestJson } from '../lib/http';
-import type { SseEvent } from '../lib/sse';
+import { requestJson } from '@/lib/http';
+import type { SseEvent } from '@/lib/sse';
 import {
   type AIAdapter,
   classifyConnection,

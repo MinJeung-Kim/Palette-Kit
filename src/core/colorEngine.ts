@@ -1,7 +1,7 @@
 // 색채학 조화 팔레트와 WCAG 2.1 텍스트 대비 보정 (docs/architecture/data.md).
 // UI와 무관한 순수 함수만 둔다.
-import { isHexColor } from '../lib/hex';
-import type { ColorPalette, HarmonyRule, HexColor } from '../types/palettekit';
+import { isHexColor } from '@/lib/hex';
+import type { ColorPalette, HarmonyRule, HexColor } from '@/types/palettekit';
 
 /** WCAG 2.1 AA 본문 텍스트 최소 대비 */
 export const WCAG_AA_CONTRAST = 4.5;

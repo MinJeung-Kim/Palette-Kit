@@ -1,0 +1,44 @@
+@use '@/styles/variables' as *;
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 10px 14px;
+  border-bottom: 1px solid $color-border;
+  background: $color-panel;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: $color-muted;
+  font-size: 12px;
+}
+
+.source {
+  padding: 4px 10px;
+  border: 1px solid $color-border;
+  border-radius: 999px;
+  background: $color-bg;
+  color: $color-muted;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ai {
+  border-color: $color-focus;
+  color: $color-text;
+}
+
+.shared {
+  border-color: $color-action;
+  color: $color-text;
+}
+
+// 스와치 뒤 남는 폭을 밀어 오른쪽 끝에 둔다
+.share {
+  margin-left: auto;
+}

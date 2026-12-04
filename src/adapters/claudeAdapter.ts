@@ -2,8 +2,8 @@
 // 브라우저 직접 호출 헤더(anthropic-dangerous-direct-browser-access)는 이 파일에서만 붙인다.
 import { z } from 'zod';
 
-import { requestJson } from '../lib/http';
-import type { SseEvent } from '../lib/sse';
+import { requestJson } from '@/lib/http';
+import type { SseEvent } from '@/lib/sse';
 import {
   type AIAdapter,
   type AIErrorKind,

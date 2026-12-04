@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ChatReply, DesignBrief } from '../adapters/chatReply';
+import type { ChatReply, DesignBrief } from '@/adapters/chatReply';
 import { chatPromptTurns, chatQuestionStreak, chatUserTurns, latestBrief } from './chatSelectors';
 import type { ChatEntry } from './useStudioStore';
 
-const EMPTY_BRIEF: DesignBrief = { category: null, subject: null, moods: [], mustUse: [], avoid: [] };
+const EMPTY_BRIEF: DesignBrief = {
+  category: null,
+  subject: null,
+  moods: [],
+  mustUse: [],
+  avoid: [],
+};
 const BAKERY_BRIEF: DesignBrief = { ...EMPTY_BRIEF, category: 'landing', subject: '베이커리' };
 
 function question(message: string, brief: DesignBrief = EMPTY_BRIEF): ChatReply {
@@ -51,7 +57,9 @@ describe('chatSelectors', () => {
   });
 
   it('템플릿·안내를 빼고, AI 응답은 검증된 값을 직렬화하고, 이어진 사용자 메시지는 합친다', () => {
-    expect(chatPromptTurns([...ENTRIES, { id: 7, role: 'user', text: '형광색은 빼 주세요' }])).toEqual([
+    expect(
+      chatPromptTurns([...ENTRIES, { id: 7, role: 'user', text: '형광색은 빼 주세요' }]),
+    ).toEqual([
       { role: 'user', content: '빵집' },
       { role: 'assistant', content: JSON.stringify(question('무엇을 만드나요?')) },
       { role: 'user', content: '홈페이지\n\n따뜻하게' },
