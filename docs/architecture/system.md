@@ -147,7 +147,7 @@ palettekit/
     ├── lib/                       # fetch/SSE 클라이언트, JSZip 등 라이브러리 래퍼
     ├── components/                # 공용 UI(shared) + "화면 배치"의 영역별 묶음
     │   ├── shared/                # 화면 영역을 모르는 공용 UI: Button, IconButton, TextInput, Select,
-    │   │                          #   SegmentedControl, Splitter, TreeFolder, FileIcon
+    │   │                          #   SegmentedControl, Splitter, TreeFolder, FileIcon, Toast(짧은 안내)
     │   ├── layout/                # 앱 골격: Workspace(영역 배치·분할 바), InAppBrowserBanner
     │   ├── header/                # AppHeader, API 키 상태·설정 창·연결 테스트, ScaffoldModal(프로젝트 생성)
     │   ├── palette/               # PaletteBar, 기준색 입력·색상 팝업, 스와치, 공유 링크 복사

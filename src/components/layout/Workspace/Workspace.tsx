@@ -2,15 +2,19 @@ import clsx from 'clsx';
 import { useState } from 'react';
 
 import { useLoadSavedApiKey } from '@/hooks/useApiKey';
+import { useSharedPaletteOnLoad } from '@/hooks/useShareLink';
+import { useToast } from '@/hooks/useToast';
 import { useWorkspaceLayout } from '@/hooks/useWorkspaceLayout';
 import { AppHeader } from '@/components/header/AppHeader/AppHeader';
 import { CodeEditors } from '@/components/editor/CodeEditors/CodeEditors';
 import { InAppBrowserBanner } from '@/components/layout/InAppBrowserBanner/InAppBrowserBanner';
 import { PaletteBar } from '@/components/palette/PaletteBar/PaletteBar';
+import { SHARED_LINK_MESSAGES } from '@/components/palette/PaletteBar/shareMessages';
 import { PreviewPanel } from '@/components/preview/PreviewPanel/PreviewPanel';
 import type { CssVariableStyle } from '@/types/style';
 import { Sidebar } from '@/components/side-panel/Sidebar/Sidebar';
 import { Splitter } from '@/components/shared/Splitter/Splitter';
+import { Toast } from '@/components/shared/Toast/Toast';
 import styles from './Workspace.module.scss';
 
 /**
@@ -18,11 +22,14 @@ import styles from './Workspace.module.scss';
  * [앱 헤더] / [팔레트 바] / [레일·사이드바 | 분할 바 | 편집기 | 분할 바 | 프리뷰]
  * 분할 바로 조절한 크기는 실행 중 계산되는 값이라 CSS 변수로 넣는다.
  * 레일 버튼으로 사이드바를 접으면 레일만 남기고 사이드바 분할 바를 뺀다.
+ * 공유 링크로 열렸으면 처음에 그 팔레트를 적용하고 토스트로 알린다.
  */
 export function Workspace() {
   const { workspaceRef, sidebarRef, editorsRef, sidebar, editors, topEditor } =
     useWorkspaceLayout();
   useLoadSavedApiKey();
+  const toast = useToast();
+  useSharedPaletteOnLoad((outcome) => toast.show(SHARED_LINK_MESSAGES[outcome]));
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
 
   const gridStyle: CssVariableStyle = {};
@@ -33,7 +40,7 @@ export function Workspace() {
     <div className={styles.page}>
       <InAppBrowserBanner />
       <AppHeader />
-      <PaletteBar />
+      <PaletteBar onNotify={toast.show} />
       <div
         ref={workspaceRef}
         className={clsx(styles.workspace, !sidebarExpanded && styles.sidebarCollapsed)}
@@ -71,6 +78,7 @@ export function Workspace() {
         </div>
         <PreviewPanel />
       </div>
+      <Toast message={toast.message} />
     </div>
   );
 }

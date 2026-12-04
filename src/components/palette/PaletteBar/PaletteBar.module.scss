@@ -37,3 +37,8 @@
   border-color: $color-action;
   color: $color-text;
 }
+
+// 스와치 뒤 남는 폭을 밀어 오른쪽 끝에 둔다
+.share {
+  margin-left: auto;
+}
