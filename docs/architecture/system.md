@@ -110,6 +110,8 @@ CodePen 편집기형 작업 공간이다. 제어 항목은 좁은 세로 패널 
 - `adapters/`는 AI 공급사 호출만 담당한다. 공급사 엔드포인트·헤더·응답 형식 차이는 어댑터 밖으로 새지 않는다.
 - `core`와 `adapters`는 서로 직접 의존하지 않는다. "Wiki 컨텍스트 조립 → AI 호출 → 응답 검증 → 파일 쓰기" 흐름은 `hooks/`에서 조합한다.
 - 의존 방향: `components` → `hooks` → `store`·`core`·`adapters` → `lib`·`types`.
+- `components/shared/`는 화면 영역 폴더·스토어·훅·어댑터·엔진·도메인 타입을 import하지 않는다. 필요한 값은 props로 받는다 (ESLint로 강제).
+- 폴더 밖 import는 `@/` 별칭(`src/`)을 쓰고 `../`를 쓰지 않는다 (ESLint로 강제).
 - API 키는 `apiKeyVault`만 보관한다. 스토어에는 "설정됨" 여부만 둔다.
 - 상세 규칙: `../../.claude/rules/frontend.md`의 "디렉토리"
 
@@ -122,7 +124,8 @@ palettekit/
 ├── vite.config.ts
 └── src/
     ├── types/
-    │   └── palettekit.ts          # 전역 도메인 타입
+    │   ├── palettekit.ts          # 전역 도메인 타입
+    │   └── style.ts               # CssVariableStyle (--* 키를 허용하는 style 타입)
     ├── store/
     │   └── useStudioStore.ts      # Zustand 상태
     ├── core/
@@ -142,15 +145,17 @@ palettekit/
     │   └── geminiAdapter.ts
     ├── hooks/                     # core·adapters·store를 엮는 훅
     ├── lib/                       # fetch/SSE 클라이언트, JSZip 등 라이브러리 래퍼
-    ├── components/
-    │   ├── AppHeader/             # 카테고리 탭, API 키·폴더 연결 상태, 프로젝트 생성 버튼
-    │   ├── PaletteBar/            # 팔레트 출처 표시, 기준색, 조화 규칙, 스와치, 공유 링크 복사
-    │   ├── Sidebar/               # 아이콘 레일, 파일 트리, AI 채팅 패널 자리
-    │   ├── AiChat/                # 대화 목록, 질문 템플릿, 입력란, 중지·다시 시도
-    │   ├── CandidateCard/         # 후보 카드(스와치·적용·근거·참고 배색·레퍼런스)
-    │   ├── CodeEditors/           # HTML 편집기(위)·스타일 편집기(아래), 읽기 전용, 복사
-    │   ├── PreviewCanvas/         # 브라우저형 프리뷰, 4종 와이어프레임, CSS 변수 주입
-    │   └── ScaffoldModal/         # 프레임워크·스타일 선택, 생성 진행률
+    ├── components/                # 공용 UI(shared) + "화면 배치"의 영역별 묶음
+    │   ├── shared/                # 화면 영역을 모르는 공용 UI: Button, IconButton, TextInput, Select,
+    │   │                          #   SegmentedControl, Splitter, TreeFolder, FileIcon
+    │   ├── layout/                # 앱 골격: Workspace(영역 배치·분할 바), InAppBrowserBanner
+    │   ├── header/                # AppHeader, API 키 상태·설정 창·연결 테스트, ScaffoldModal(프로젝트 생성)
+    │   ├── palette/               # PaletteBar, 기준색 입력·색상 팝업, 스와치, 공유 링크 복사
+    │   ├── side-panel/            # 아이콘 레일·사이드바, 파일 트리(wiki·출력 파일), 폴더 연결,
+    │   │                          #   AiChat(대화 목록·입력란), CandidateCard(후보 카드)
+    │   ├── editor/                # CodeEditors(위·아래 편집기), EditorPane(탭), CodeView, 파일 정보
+    │   └── preview/               # 브라우저형 프리뷰: 패널·도구 막대, PreviewStage(4종 와이어프레임,
+    │                              #   CSS 변수 주입), 새 탭 프리뷰 화면
     └── styles/
         ├── _variables.scss        # Studio UI 디자인 토큰
         ├── _mixins.scss
