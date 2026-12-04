@@ -1,12 +1,7 @@
 import { useId, useState } from 'react';
 
-import { STYLE_FORMATS } from '@/core/categories';
-import { PREVIEW_DIR, wireframeBaseName } from '@/core/wireframeSource';
-import { currentFileOf, useStudioStore } from '@/store/useStudioStore';
 import { AiChat } from '@/components/side-panel/AiChat/AiChat';
-import { FileIcon } from '@/components/shared/FileIcon/FileIcon';
-import { STYLE_FILE_KINDS, styleFileLabel } from '@/components/editor/outputFiles';
-import { TreeFolder } from '@/components/shared/TreeFolder/TreeFolder';
+import { WorkspaceTree } from '@/components/side-panel/WorkspaceTree/WorkspaceTree';
 import styles from './Sidebar.module.scss';
 
 type SidebarPanel = 'files' | 'ai';
@@ -30,10 +25,6 @@ interface SidebarProps {
 export function Sidebar({ expanded, onExpandedChange }: SidebarProps) {
   const baseId = useId();
   const [panel, setPanel] = useState<SidebarPanel>('files');
-  const category = useStudioStore((s) => s.category);
-  const currentFile = useStudioStore(currentFileOf);
-  const openTopTab = useStudioStore((s) => s.openTopTab);
-  const openStyleTab = useStudioStore((s) => s.openStyleTab);
   const panelId = (target: SidebarPanel) => `${baseId}-${target}`;
 
   const select = (target: SidebarPanel) => {
@@ -76,35 +67,7 @@ export function Sidebar({ expanded, onExpandedChange }: SidebarProps) {
       >
         <div className={styles.content}>
           <p className={styles.head}>파일</p>
-          <p className={styles.group}>출력 (가상 파일)</p>
-          <ul className={styles.tree}>
-            <TreeFolder name={PREVIEW_DIR}>
-              <li>
-                <button
-                  type="button"
-                  className={styles.file}
-                  aria-current={currentFile === 'html'}
-                  onClick={() => openTopTab('html')}
-                >
-                  <FileIcon kind="html" />
-                  {wireframeBaseName(category)}
-                </button>
-              </li>
-            </TreeFolder>
-            {STYLE_FORMATS.map((format) => (
-              <li key={format}>
-                <button
-                  type="button"
-                  className={styles.file}
-                  aria-current={currentFile === format}
-                  onClick={() => openStyleTab(format)}
-                >
-                  <FileIcon kind={STYLE_FILE_KINDS[format]} />
-                  {styleFileLabel(format)}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <WorkspaceTree />
         </div>
       </aside>
       <aside

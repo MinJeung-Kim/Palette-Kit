@@ -89,3 +89,18 @@
   border-radius: 4px;
   background: $owl-tab-active;
 }
+
+// 이미지 파일은 코드 대신 그림으로 보여 준다
+.image {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-items: center;
+  padding: 16px;
+  overflow: auto;
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+  }
+}

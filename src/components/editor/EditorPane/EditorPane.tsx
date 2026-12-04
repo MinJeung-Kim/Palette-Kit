@@ -24,7 +24,7 @@ interface EditorPaneProps<K extends string> {
   onFocus: () => void;
   onSelect: (key: K) => void;
   onClose: (key: K) => void;
-  /** 활성 탭의 내용 (읽기 전용 코드) */
+  /** 활성 탭의 내용. 이미지 파일이면 data URL */
   content: string;
   emptyMessage: string;
   footer: ReactNode;
@@ -81,7 +81,11 @@ export function EditorPane<K extends string>({
           </div>
         ))}
       </div>
-      {activeTab ? (
+      {activeTab?.kind === 'image' ? (
+        <div className={styles.image}>
+          <img src={content} alt={activeTab.label} />
+        </div>
+      ) : activeTab ? (
         <CodeView
           code={content}
           language={FILE_LANGUAGES[activeTab.kind]}

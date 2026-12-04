@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { exportPalette } from '@/core/codeExporter';
-import { usePalette } from '@/hooks/usePalette';
+import { findFile } from '@/core/workspace';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import { copyText } from '@/lib/clipboard';
-import { type TopEditorTab, useStudioStore } from '@/store/useStudioStore';
+import { useStudioStore } from '@/store/useStudioStore';
 import { Button } from '@/components/shared/Button/Button';
 import { EditorPane, type EditorTab } from '@/components/editor/EditorPane/EditorPane';
-import { STYLE_FILE_KINDS, styleFileLabel, topEditorFile } from '@/components/editor/outputFiles';
+import { fileKindOf } from '@/components/editor/outputFiles';
 import type { CssVariableStyle } from '@/types/style';
 import { Splitter } from '@/components/shared/Splitter/Splitter';
 import styles from './CodeEditors.module.scss';
@@ -31,16 +31,13 @@ export interface PaneResize {
   onReset: () => void;
 }
 
-/** 가운데 편집기: 위는 카테고리 HTML, 아래는 스타일 코드. 둘 다 읽기 전용이다. */
+/** 가운데 편집기: 작업 공간 파일을 위(HTML·문서·이미지)·아래(스타일) 칸에서 연다. */
 export function CodeEditors({ resize }: { resize: PaneResize }) {
-  const palette = usePalette();
-  const category = useStudioStore((s) => s.category);
+  const { workspace, contentOf } = useWorkspace();
   const topPane = useStudioStore((s) => s.topPane);
   const bottomPane = useStudioStore((s) => s.bottomPane);
-  const openTopTab = useStudioStore((s) => s.openTopTab);
-  const closeTopTab = useStudioStore((s) => s.closeTopTab);
-  const openStyleTab = useStudioStore((s) => s.openStyleTab);
-  const closeStyleTab = useStudioStore((s) => s.closeStyleTab);
+  const openFile = useStudioStore((s) => s.openFile);
+  const closeFile = useStudioStore((s) => s.closeFile);
   const focusedPane = useStudioStore((s) => s.focusedPane);
   const focusPane = useStudioStore((s) => s.focusPane);
   const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle');
@@ -48,19 +45,15 @@ export function CodeEditors({ resize }: { resize: PaneResize }) {
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
-  const topFile = topEditorFile(category, bottomPane.active);
-  const topTabs: EditorTab<TopEditorTab>[] = topPane.tabs.map((key) => ({
-    key,
-    label: topFile.label,
-    kind: topFile.kind,
-  }));
-  const topContent = topPane.active ? topFile.content : '';
-  const bottomTabs = bottomPane.tabs.map((format) => ({
-    key: format,
-    label: styleFileLabel(format),
-    kind: STYLE_FILE_KINDS[format],
-  }));
-  const styleCode = bottomPane.active ? exportPalette(palette, bottomPane.active) : '';
+  const tabsOf = (paths: readonly string[]): EditorTab<string>[] =>
+    paths.flatMap((path) => {
+      const file = findFile(workspace, path);
+      return file ? [{ key: path, label: path, kind: fileKindOf(file) }] : [];
+    });
+  const topTabs = tabsOf(topPane.tabs);
+  const topContent = topPane.active ? contentOf(topPane.active) : '';
+  const bottomTabs = tabsOf(bottomPane.tabs);
+  const styleCode = bottomPane.active ? contentOf(bottomPane.active) : '';
 
   const handleCopy = async () => {
     const ok = await copyText(styleCode);
@@ -80,11 +73,11 @@ export function CodeEditors({ resize }: { resize: PaneResize }) {
         activeKey={topPane.active}
         focused={focusedPane === 'top'}
         onFocus={() => focusPane('top')}
-        onSelect={openTopTab}
-        onClose={closeTopTab}
+        onSelect={openFile}
+        onClose={closeFile}
         content={topContent}
-        emptyMessage="열린 파일이 없습니다. 왼쪽 파일 트리에서 HTML을 여세요."
-        footer={<span>카테고리 와이어프레임 구조</span>}
+        emptyMessage="열린 파일이 없습니다. 왼쪽 파일 트리에서 파일을 여세요."
+        footer={<span>작업 공간 · 메모리에만 있음</span>}
       />
       <Splitter
         orientation="horizontal"
@@ -101,8 +94,8 @@ export function CodeEditors({ resize }: { resize: PaneResize }) {
         activeKey={bottomPane.active}
         focused={focusedPane === 'bottom'}
         onFocus={() => focusPane('bottom')}
-        onSelect={openStyleTab}
-        onClose={closeStyleTab}
+        onSelect={openFile}
+        onClose={closeFile}
         content={styleCode}
         emptyMessage="열린 스타일 파일이 없습니다. 파일 트리에서 tokens.css 등을 여세요."
         footer={
