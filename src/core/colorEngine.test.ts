@@ -4,6 +4,7 @@ import type { HarmonyRule, HexColor } from '../types/palettekit';
 import {
   adjustToContrast,
   contrastRatio,
+  enforceContrast,
   generateHarmonyPalette,
   hexToHsl,
   hslToHex,
@@ -151,6 +152,50 @@ describe('adjustToContrast', () => {
     const adjusted = adjustToContrast('#131417', '#3A3A3A');
     expect(referenceContrast('#131417', adjusted)).toBeGreaterThanOrEqual(WCAG_AA_CONTRAST);
     expect(hexToHsl(adjusted).l).toBeGreaterThan(hexToHsl('#3A3A3A').l);
+  });
+});
+
+describe('enforceContrast', () => {
+  it('받은 텍스트 색이 배경 대비 미달이면 다시 고르고, 다른 색은 그대로 둔다', () => {
+    const received = {
+      background: '#FFF6D6',
+      surface: '#FFFFFF',
+      primary: '#8B6B5A',
+      secondary: '#F6D77A',
+      accent: '#E77B2F',
+      // 크림 바탕 위 흰 글자·연한 보조 글자: 둘 다 4.5:1 미만
+      textPrimary: '#FFFFFF',
+      textMuted: '#D9C9AB',
+    } as const;
+
+    const corrected = enforceContrast(received);
+
+    expect(corrected).toMatchObject({
+      background: '#FFF6D6',
+      surface: '#FFFFFF',
+      primary: '#8B6B5A',
+      secondary: '#F6D77A',
+      accent: '#E77B2F',
+      textPrimary: '#0F172A',
+    });
+    expect(referenceContrast('#FFF6D6', corrected.textMuted)).toBeGreaterThanOrEqual(
+      WCAG_AA_CONTRAST,
+    );
+  });
+
+  it('받은 본문 글자색이 기준을 넘어도 배경에서 고른 색으로 바꾼다 (AI 값을 그대로 쓰지 않는다)', () => {
+    const corrected = enforceContrast({
+      background: '#0F172A',
+      surface: '#1E293B',
+      primary: '#3B82F6',
+      secondary: '#93C5FD',
+      accent: '#F6AE3B',
+      textPrimary: '#E2E8F0',
+      textMuted: '#94A3B8',
+    });
+
+    expect(corrected.textPrimary).toBe('#FFFFFF');
+    expect(corrected.textMuted).toBe('#94A3B8');
   });
 });
 
