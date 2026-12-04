@@ -3,6 +3,7 @@ import type { MouseEvent, ReactNode } from 'react';
 
 import { CodeView } from '../CodeView/CodeView';
 import { FileIcon, type FileKind } from '../FileIcon/FileIcon';
+import { IconButton } from '../IconButton/IconButton';
 import { FILE_LANGUAGES } from '../outputFiles';
 import styles from './EditorPane.module.scss';
 
@@ -68,14 +69,15 @@ export function EditorPane<K extends string>({
               <FileIcon kind={tab.kind} />
               {tab.label}
             </button>
-            <button
-              type="button"
+            <IconButton
+              label={`${tab.label} 닫기`}
+              size="sm"
+              tone="owl"
               className={styles.tabClose}
-              aria-label={`${tab.label} 닫기`}
               onClick={() => onClose(tab.key)}
             >
               ×
-            </button>
+            </IconButton>
           </div>
         ))}
       </div>

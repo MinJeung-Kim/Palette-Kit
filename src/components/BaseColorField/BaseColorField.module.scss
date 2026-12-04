@@ -25,24 +25,13 @@
   @include focus-ring;
 }
 
+// 입력란을 눌러도 색상 팝업이 열리므로 손가락 커서를 보여 준다
 .input {
   width: 104px;
-  padding: 6px 8px;
-  border: 1px solid $color-border;
-  border-radius: 6px;
-  background: $color-bg;
-  color: $color-text;
-  font-family: $font-mono;
-  font-size: 13px;
   cursor: pointer;
-  @include focus-ring;
-
-  &[aria-invalid='true'] {
-    border-color: #ff8a80;
-  }
 }
 
 .error {
-  color: #ff8a80;
+  color: $color-danger;
   font-size: 12px;
 }

@@ -5,8 +5,12 @@ import { usePalette } from '../../hooks/usePalette';
 import { runViewTransition } from '../../lib/viewTransition';
 import { type AppliedPalette, useStudioStore } from '../../store/useStudioStore';
 import { BaseColorField } from '../BaseColorField/BaseColorField';
+import { Button } from '../Button/Button';
+import { Select } from '../Select/Select';
 import { SwatchList } from '../SwatchList/SwatchList';
 import styles from './PaletteBar.module.scss';
+
+const HARMONY_OPTIONS = HARMONY_RULES.map((rule) => ({ value: rule, label: HARMONY_LABELS[rule] }));
 
 function sourceLabel(applied: AppliedPalette | null): string {
   if (!applied) return '색채학 조화';
@@ -38,13 +42,9 @@ export function PaletteBar() {
         {sourceLabel(applied)}
       </span>
       {applied && (
-        <button
-          type="button"
-          className={styles.button}
-          onClick={() => runViewTransition(clearAppliedPalette)}
-        >
+        <Button size="sm" onClick={() => runViewTransition(clearAppliedPalette)}>
           색채학으로 돌아가기
-        </button>
+        </Button>
       )}
       <BaseColorField
         value={baseColor}
@@ -52,20 +52,12 @@ export function PaletteBar() {
       />
       <label className={styles.control}>
         조화 규칙
-        <select
-          className={styles.select}
+        <Select
+          label="조화 규칙"
+          options={HARMONY_OPTIONS}
           value={harmonyRule}
-          onChange={(event) => {
-            const rule = HARMONY_RULES.find((r) => r === event.target.value);
-            if (rule) runViewTransition(() => setHarmonyRule(rule));
-          }}
-        >
-          {HARMONY_RULES.map((rule) => (
-            <option key={rule} value={rule}>
-              {HARMONY_LABELS[rule]}
-            </option>
-          ))}
-        </select>
+          onChange={(rule) => runViewTransition(() => setHarmonyRule(rule))}
+        />
       </label>
       <SwatchList palette={palette} />
     </div>
