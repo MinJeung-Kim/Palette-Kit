@@ -47,10 +47,26 @@ PaletteKit에는 자체 서버 API가 없다. 이 문서는 **브라우저가 AI
   ]
 }
 ```
-- AI가 만드는 `files`: `src/App.tsx`(Vue는 `src/App.vue`), `src/styles/_theme.scss`, 핵심 UI 컴포넌트 2~3개.
+- AI가 만드는 `files`: 기본 화면 파일, 색 토큰 파일, 핵심 UI 컴포넌트 2~3개. 파일 이름은 아래 "생성 파일 이름"을 따른다.
 - `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`은 AI가 만들지 않고 `templates.ts`의 정적 템플릿으로 쓴다.
 - API 키가 없으면 AI를 호출하지 않는다. 정적 템플릿과 색 토큰 파일, 그리고 템플릿에 들어 있는 기본 `App` 화면만 쓴다.
 - AI 파일의 `path`는 `src/` 하위 상대 경로만 허용한다 (`data.md`의 `GeneratedFile` 제약). 루트 파일은 정적 템플릿만 쓴다.
+
+#### 생성 파일 이름
+| 구분 | React | Vue | Vanilla |
+| --- | --- | --- | --- |
+| 진입 스크립트 | `src/main.tsx` | `src/main.ts` | `src/main.ts` |
+| 기본 화면 | `src/App.tsx` | `src/App.vue` | `src/app.ts` (`renderApp(root)`) |
+
+| 스타일링 | 색 토큰 파일 | 기본 화면 스타일 |
+| --- | --- | --- |
+| SCSS | `src/styles/_theme.scss` (`$pk-*`) | `src/styles/app.scss` |
+| Tailwind | `src/styles/theme.css` (`@import "tailwindcss"` + `@theme --color-brand-*`) | 없음 (유틸리티 class) |
+| CSS | `src/styles/theme.css` (`:root --pk-*`) | `src/styles/app.css` |
+
+- 색 토큰 파일 내용은 코드 변환기(`codeExporter.exportPalette`) 출력과 같다.
+- 루트 정적 파일: `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.gitignore`. 프로젝트 이름은 폴더명(OS 사용자명이 들어갈 수 있음) 대신 `palettekit-starter`로 고정한다.
+- 생성 결과는 위 파일에 정적 `setup.sh`·`setup.bat`을 더해 ZIP(`palettekit-starter.zip`)으로만 내려받는다. 앱 내장 wiki는 넣지 않는다 (#35).
 
 #### AI 채팅 응답
 AI 응답 한 번은 **되묻기**(`question`) 또는 **후보 추천**(`recommendation`) 중 하나다 (`type`으로 구분하는 zod `discriminatedUnion`). 두 형식 모두 지금까지 파악한 요구 `brief`를 함께 돌려준다. 후보 하나는 `data.md`의 `PaletteCandidate`이고, 이전 설계의 단일 `PaletteRecommendation`(팔레트 + 근거 + 참고 배색 + 레퍼런스)에 `id`·`name`·`summary`를 더한 것이다. 실제 wiki로 써 보면서 필드를 조정할 수 있다.
@@ -173,12 +189,11 @@ AI 응답 한 번은 **되묻기**(`question`) 또는 **후보 추천**(`recomme
 ## 구현 시 정할 항목 (PR에서 확인)
 설계 단계에서 정하지 않고, 구현하면서 정한 뒤 PR에서 확인받는다.
 - `AIAdapter` 공통 인터페이스: `checkConnection(credentials)`(#19)과 `streamChat(credentials, { system, messages, maxOutputTokens, timeoutMs, signal, onProgress })`(#16)으로 정했다. `streamChat`은 응답 텍스트 또는 내부 에러 종류(`invalid-key`·`forbidden`·`model-not-found`·`rate-limited`·`unavailable`·`network`·`timeout`·`aborted`·`truncated`·`unknown`)를 돌려준다. 응답 JSON 검증(`parseChatReply`)은 `parse-failed`·`invalid-response`로 실패를 알린다.
-- 생성 진행률 이벤트 형식 (Step 4)
+- 생성 진행률: 키 없는 생성은 ZIP을 만드는 동안 "만드는 중"만 표시한다 (#30, #35). AI 생성의 진행률은 #31에서 정한다.
 - 공급사별 기본 모델: 각 공급사의 중간급 모델을 기본으로 두고 사용자가 바꿀 수 있게 한다. 모델 ID는 구현할 때 공식 문서로 확인한다 (`../../.claude/wiki/integrations.md`).
 - 시작값: AI 채팅은 최대 출력 약 4천 토큰(후보 3개 기준)·타임아웃 60초, 프로젝트 생성은 약 1만 6천 토큰·120초. 써 보면서 조정한다.
 - AI 채팅 응답의 글자 길이 상한(`message`·`name`·`summary`·`rationale`) (#17)
 - 출력 잘림: 생성 파일 수를 줄여 한 번 자동 재시도하고, 그래도 실패하면 재생성을 안내한다.
 
 ## 미정·확인 필요
-- 미정: `vanilla` 프레임워크일 때 AI가 만들 진입 파일 이름 (설계에는 `App.tsx`·`App.vue`만 있다)
-- 미정: 스타일링이 `tailwind`·`css`일 때 `_theme.scss` 대신 만들 파일 (설계 예시는 SCSS 기준)
+- 없음 (생성 파일 이름은 위 "생성 파일 이름"으로 확정, #30)

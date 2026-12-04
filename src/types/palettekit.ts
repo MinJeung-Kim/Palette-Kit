@@ -38,3 +38,24 @@ export interface WikiDoc {
 
 /** BYOK AI 공급사 */
 export type AIProvider = 'anthropic' | 'openai' | 'gemini';
+
+/** 프로젝트 생성 대상 프레임워크 */
+export type TargetFramework = 'react' | 'vue' | 'vanilla';
+
+/** 프로젝트 생성 대상 스타일링 */
+export type TargetStyling = 'scss' | 'tailwind' | 'css';
+
+/** 프로젝트 생성 요청 스펙. 모든 값은 열거형만 허용한다. */
+export interface ProjectScaffoldSpec {
+  category: DesignCategory;
+  framework: TargetFramework;
+  styling: TargetStyling;
+}
+
+/** 생성할 파일 하나. path는 프로젝트 루트 기준 `/` 구분 상대 경로다. */
+export interface GeneratedFile {
+  path: string;
+  content: string;
+  /** setup.sh처럼 실행 권한이 필요한 파일 (ZIP에서만 쓴다) */
+  executable?: boolean;
+}

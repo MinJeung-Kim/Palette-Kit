@@ -643,12 +643,12 @@ AI 생성 코드를 실행하는 프리뷰는 범위 밖 (필요 시 별도 설�
           <li>미정: 사내 접근 제한 (공개 URL / WAF IP 허용 목록)</li>
           <li>미정: dev(스테이징) 환경, 배포 전 CI 검증 단계, 롤백 방법</li>
           <li>미정: 도메인 이름</li>
-          <li>미정: <code>vanilla</code>·<code>tailwind</code>·<code>css</code> 조합의 생성 파일 이름</li>
         </ul>
       </div>
       <h3>확정한 항목</h3>
       <div class="card">
         <ul>
+          <li>생성 파일 이름: 색 토큰은 SCSS <code>src/styles/_theme.scss</code>, Tailwind·CSS <code>src/styles/theme.css</code>. 진입 파일은 React <code>src/App.tsx</code>, Vue <code>src/App.vue</code>, Vanilla <code>src/main.ts</code> + <code>src/app.ts</code> (#30)</li>
           <li>텍스트 대비: 흰색·<code>#0F172A</code> 중 큰 쪽 → 미달이면 <code>#000000</code>. <code>textMuted</code>도 4.5:1 (명도 조정)</li>
           <li>60-30-10: background(+surface) 60 / primary 30 / accent 10, secondary는 보조 톤</li>
           <li>3색 → 7색 확장: 고정 규칙 (밝은 베이스 → background, 다른 베이스 → primary, 포인트 → accent)</li>
