@@ -22,14 +22,14 @@
   - HTML판에서는 문자열의 `\n`이 실제 줄바꿈으로 바뀌어 `blocks.join(...)`, 템플릿 문자열이 깨져 있다.
   - `buildWikiContext`는 `kind === 'file'`로 좁힐 수 있는데도 `as FileSystemFileHandle` 단언을 쓰고, `24000`·`10`·`5` 같은 매직 넘버가 있다.
   - `PreviewCanvas`의 `previewStyle` 예시는 `as React.CSSProperties` 단언으로 CSS 변수 키를 통과시킨다.
-  - 화면 예시의 추천 근거가 `wiki/02-ui-rules.md`를 가리키지만, 실제 시딩 파일명은 `02-ui-dashboard.md`다.
+  - 화면 예시의 추천 근거가 `wiki/02-ui-rules.md`를 가리키지만, 실제 내장 문서 파일명은 `02-ui-dashboard.md`다.
 - 올바른 방법: 샘플은 동작 의도만 참고하고, `rules/common.md`(타입 단언 금지, 상수 분리)에 맞춰 다시 작성한다. CSS 변수 스타일은 `--pk-*` 키를 허용하는 타입을 따로 정의해 단언 없이 넘긴다.
 - 관련 위치: `docs/architecture_design.html` §2.2, §3.1, `docs/prototype_design.md` §1, §4.3
 
-## `.claude/wiki/`와 제품의 `wiki/`를 혼동하지 않는다
-- 증상: 하네스 문서를 제품 시딩 데이터로 쓰거나, 제품 `wiki/` 관련 작업에서 `.claude/wiki/`를 고친다.
+## `.claude/wiki/`와 제품의 wiki를 혼동하지 않는다
+- 증상: 하네스 문서를 제품 wiki 데이터로 쓰거나, 제품 wiki 관련 작업에서 `.claude/wiki/`를 고친다.
 - 원인: 이름이 같다.
-- 올바른 방법: 제품 `wiki/`는 사용자 로컬 폴더에 있고 앱 저장소에는 시딩 원본(`src/core/` 안의 템플릿)만 있다. `.claude/wiki/`는 개발용 지식 문서다.
+- 올바른 방법: 제품 wiki는 앱에 내장된 문서(`src/core/wikiSeeds.ts`)다. `.claude/wiki/`는 개발용 지식 문서다.
 
 ## AI 응답 JSON이 깨지는 경우
 - 증상: `JSON.parse` 실패.
@@ -42,12 +42,6 @@
 - 원인: 브라우저의 백그라운드 탭 스로틀링.
 - 올바른 방법: 스트리밍(`stream: true`)으로 연결을 유지하고 진행률을 표시한다.
 - 관련 위치: `src/adapters/`
-
-## 시스템 루트 폴더를 고르면 SecurityError가 난다
-- 증상: `C:\`, 바탕화면 루트 등을 고르면 `showDirectoryPicker`가 실패한다.
-- 원인: 브라우저가 민감한 폴더 접근을 막는다.
-- 올바른 방법: 에러를 잡아 "새 하위 폴더를 만들어 선택해 주세요"를 안내한다. 비어 있지 않은 폴더는 덮어쓰기 경고를 띄운다.
-- 관련 위치: `src/core/fsWriter.ts`
 
 ## Vite 공식 템플릿 기본값이 하네스 규칙과 다르다
 - 증상: `pnpm create vite`의 react-ts 템플릿은 TypeScript 7과 oxlint를 쓴다. 그대로 ESLint를 붙이면 typescript-eslint가 TS 7을 지원하지 않아 동작하지 않는다.

@@ -16,3 +16,4 @@
 | 0005 | [디자인 레퍼런스·컬러 키트를 wiki 지식으로 제공](0005-design-references-as-wiki.md) | 채택 |
 | 0006 | [편집기형 작업 공간과 앱 소유 프리뷰](0006-editor-workspace-and-preview.md) | 채택 |
 | 0007 | [API 키 보관 전용 출처 분리 (추후 강화안)](0007-key-vault-origin-isolation.md) | 제안 |
+| 0008 | [로컬 폴더 연결 제거와 앱 내장 wiki](0008-no-local-folder-builtin-wiki.md) | 채택 |

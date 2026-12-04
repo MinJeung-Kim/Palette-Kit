@@ -64,7 +64,7 @@
 - 실제 개인정보·API 키·사용자 폴더 경로가 보이는 스크린샷·화면 녹화
 
 ### 개발 중 생성물
-- 로컬에서 PaletteKit으로 생성한 테스트용 작업 폴더(`wiki/`, 생성된 `src/`)와 다운로드한 ZIP. 앱 저장소의 `src/`와 혼동하지 않는다.
+- PaletteKit에서 내려받은 프로젝트 ZIP과 그 압축을 푼 폴더. 앱 저장소의 `src/`와 혼동하지 않는다.
 
 ### 로컬·개인 설정
 - Claude 개인 설정: `.claude/settings.local.json`, `CLAUDE.local.md`

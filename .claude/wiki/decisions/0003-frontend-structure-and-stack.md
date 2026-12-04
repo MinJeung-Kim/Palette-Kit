@@ -8,7 +8,7 @@
 ## 결정
 - 디렉토리: 설계의 계층 구조(`types`, `store`, `core`, `adapters`, `components`, `styles`)를 채택하고, 라이브러리 래퍼용 `lib`와 연결 훅용 `hooks`만 추가한다.
 - 제거: TanStack Query(캐시할 서버 데이터 없음), axios(AI SSE 스트리밍에 `fetch`가 적합), socket.io-client(실시간 서버 없음), xyflow(다이어그램 화면 없음).
-- 추가: JSZip(설계의 ZIP 폴백), 브라우저 File System Access API·Web Crypto API.
+- 추가: JSZip(프로젝트 ZIP 내려받기), 브라우저 Web Crypto API. File System Access API는 ADR 0008로 뺐다.
 - 유지: pnpm(설계 CI 예시의 npm 대신), Vite, React Compiler, Zustand, zod, CSS Module + SCSS, clsx, Vitest·RTL·Playwright·Storybook.
 - 스타일 예외: `PreviewCanvas` 루트의 `--pk-*` CSS 변수 인라인 주입은 허용한다.
 

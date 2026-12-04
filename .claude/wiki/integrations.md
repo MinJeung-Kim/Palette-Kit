@@ -51,10 +51,7 @@ API 키·토큰 값은 적지 않는다. PaletteKit은 서버가 없으므로 AI
 
 ## 브라우저 API
 ### File System Access API
-- 용도: 로컬 폴더 연결, `wiki/` 읽기·시딩, 생성 파일 쓰기
-- 래퍼 위치: `src/core/fsWriter.ts`, `src/core/wikiRagEngine.ts`
-- 제약: Chromium 계열(Chrome, Edge 등)만 지원. Secure Context(HTTPS 또는 localhost) 필요. 사용자 제스처(클릭)에서만 `showDirectoryPicker` 호출 가능. 시스템 루트·민감 폴더는 `SecurityError`
-- 폴백: JSZip 다운로드 (`src/lib/`의 래퍼)
+- 쓰지 않는다. 로컬 폴더 연결을 없앴고 앱은 사용자 기기의 파일을 읽거나 쓰지 않는다 (ADR 0008). 생성 결과는 JSZip으로 내려받는다.
 
 ### Web Crypto API
 - 용도: "내 기기에 키 기억하기" 시 API 키 AES-GCM(256비트) 암호화
