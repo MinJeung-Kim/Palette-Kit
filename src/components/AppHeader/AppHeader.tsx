@@ -1,3 +1,4 @@
+import { ApiKeyControl } from '../ApiKeyControl/ApiKeyControl';
 import styles from './AppHeader.module.scss';
 
 /** 앱 헤더: 로고, 제목, API 키 상태 */
@@ -13,7 +14,7 @@ export function AppHeader() {
       </div>
       <span className={styles.spacer} />
       <div className={styles.status}>
-        <span>API 키 없음</span>
+        <ApiKeyControl />
       </div>
     </header>
   );

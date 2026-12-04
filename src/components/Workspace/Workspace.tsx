@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 
+import { useLoadSavedApiKey } from '../../hooks/useApiKey';
 import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout';
 import { AppHeader } from '../AppHeader/AppHeader';
 import { CodeEditors } from '../CodeEditors/CodeEditors';
@@ -21,6 +22,7 @@ import styles from './Workspace.module.scss';
 export function Workspace() {
   const { workspaceRef, sidebarRef, editorsRef, sidebar, editors, topEditor } =
     useWorkspaceLayout();
+  useLoadSavedApiKey();
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
 
   const gridStyle: CssVariableStyle = {};

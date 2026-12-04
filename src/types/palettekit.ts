@@ -35,3 +35,6 @@ export interface WikiDoc {
   fileName: string;
   content: string;
 }
+
+/** BYOK AI 공급사 */
+export type AIProvider = 'anthropic' | 'openai' | 'gemini';
