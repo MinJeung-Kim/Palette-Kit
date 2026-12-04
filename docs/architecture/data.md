@@ -18,8 +18,8 @@ erDiagram
   PROJECT_SCAFFOLD_SPEC ||--o{ GENERATED_FILE : produces
   WIKI_DOC }o--|| PROJECT_SCAFFOLD_SPEC : "context for"
   CHAT_SESSION {
-    number questionStreak "연속 되묻기 횟수"
-    string status "idle | waiting | error"
+    number questionStreak "연속 되묻기 횟수 (메시지에서 계산)"
+    number receivedChars "대기 중 받은 글자 수"
   }
   CHAT_MESSAGE {
     string id "앱이 붙이는 번호"
@@ -93,7 +93,7 @@ type HarmonyRule = 'complementary' | 'analogous' | 'triadic';
 | 엔티티 | 설명 | 주요 제약 |
 | --- | --- | --- |
 | `ColorPalette` | 팔레트 색 7개. 프리뷰·코드 변환·스캐폴딩의 입력 | 모든 색은 `#RRGGBB` HEX로 검증. `textPrimary`·`textMuted`는 배경 대비 4.5:1 이상 (아래 "텍스트 대비 보정"). AI가 준 값은 zod 검증 후 사용 |
-| `ChatSession` | AI 채팅 한 번의 대화: 메시지 목록, 마지막 `brief`, 연속 되묻기 횟수, 진행 상태 | 메모리(스토어)에만 둔다. 새로고침·[새 대화]·폴더 연결 해제 시 지운다. 사용자 메시지 1,000자, 20턴 |
+| `ChatSession` | AI 채팅 한 번의 대화: 메시지 목록, 응답 대기 중 받은 글자 수 | 메모리(스토어)에만 둔다. 새로고침·[새 대화]·폴더 연결 해제 시 지운다. 사용자 메시지 1,000자, 20턴. 마지막 `brief`·연속 되묻기 횟수·사용자 메시지 수는 메시지 목록에서 계산하고 저장하지 않는다 (`store/chatSelectors.ts`) |
 | `ChatMessage` | 대화 메시지 하나. `template`(앱 질문 템플릿), `user`, `assistant`(되묻기·후보 추천), `notice`(에러·중지·키 삭제 안내) | AI가 준 글은 검증 후 React 텍스트로만 표시. `template`·`notice`는 AI에 보내지 않는다 |
 | `DesignBrief` | AI가 대화에서 파악한 요구: 카테고리, 업종·대상, 분위기, 꼭 쓸 색, 피할 것 | `category`는 열거값 또는 `null`, `mustUse`는 HEX만. wiki 키워드 점수와 후보 적용 시 카테고리 이동에 쓴다 |
 | `PaletteCandidate` | AI 후보 하나: `id` + 이름 + 한 줄 요약 + 팔레트 + 근거 + 참고 배색 + 레퍼런스 (이전 설계의 `PaletteRecommendation`에 `id`·`name`·`summary`를 더함) | 응답 스키마는 `api.md`. 응답 하나에 2~3개 |
