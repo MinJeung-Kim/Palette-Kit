@@ -5,6 +5,11 @@ import storybook from 'eslint-plugin-storybook';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const PARENT_IMPORT = {
+  regex: String.raw`^\.\./`,
+  message: '상위 폴더를 ../로 가리키지 않고 @/ 별칭을 쓴다 (예: @/core/colorEngine).',
+};
+
 export default defineConfig(
   {
     // docs/prototype은 빌드 없이 여는 시연용 정적 파일이라 앱 린트 대상에서 뺀다.
@@ -45,6 +50,32 @@ export default defineConfig(
       // 타입 규칙 (.claude/rules/common.md): any·ts-ignore로 문제를 덮지 않는다
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/ban-ts-comment': 'error',
+    },
+  },
+  {
+    // 폴더 구조 규칙 (.claude/rules/frontend.md "디렉토리"): 폴더 밖 import는 @/ 별칭을 쓴다
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [PARENT_IMPORT] }],
+    },
+  },
+  {
+    // shared/는 어느 화면에서나 쓰는 공용 UI라 앱 상태·도메인·화면 영역 폴더에 의존하지 않는다
+    files: ['src/components/shared/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            PARENT_IMPORT,
+            {
+              regex: '^@/(components/(?!shared/)|store/|hooks/|adapters/|core/|types/palettekit)',
+              message:
+                'shared/ 컴포넌트는 화면 영역 폴더·스토어·훅·어댑터·엔진·도메인 타입을 import하지 않는다. 필요한 값은 props로 받는다.',
+            },
+          ],
+        },
+      ],
     },
   },
 );
