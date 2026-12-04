@@ -185,6 +185,18 @@ export function adjustToContrast(background: HexColor, color: HexColor): HexColo
   return pickTextColor(background);
 }
 
+/**
+ * 밖에서 받은 팔레트(AI 후보·공유 링크)의 텍스트 색을 다시 보정한다.
+ * textPrimary는 받은 값을 쓰지 않고 배경에서 고르고, textMuted는 4.5:1이 되도록 명도만 조정한다.
+ */
+export function enforceContrast(palette: ColorPalette): ColorPalette {
+  return {
+    ...palette,
+    textPrimary: pickTextColor(palette.background),
+    textMuted: adjustToContrast(palette.background, palette.textMuted),
+  };
+}
+
 /** 기준색과 조화 규칙으로 7색 팔레트를 만든다. 텍스트 색은 배경 대비 4.5:1 이상으로 보정한다. */
 export function generateHarmonyPalette(base: HexColor, rule: HarmonyRule): ColorPalette {
   const hsl = hexToHsl(base);

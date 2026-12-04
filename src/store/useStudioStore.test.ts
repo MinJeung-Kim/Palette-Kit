@@ -152,4 +152,68 @@ describe('useStudioStore', () => {
       expect(store().wikiDocs).toEqual(docs);
     });
   });
+
+  describe('적용한 팔레트', () => {
+    const PALETTE = {
+      background: '#FFF6D6',
+      surface: '#FFFFFF',
+      primary: '#8B6B5A',
+      secondary: '#F6D77A',
+      accent: '#E77B2F',
+      textPrimary: '#0F172A',
+      textMuted: '#6B5B4E',
+    } as const;
+    const APPLIED = { source: 'ai', label: '아침 크림 베이커리', candidateKey: '3:a', palette: PALETTE } as const;
+
+    it('후보를 적용하면 그 카테고리로 이동하고, 카테고리가 없으면 현재 카테고리를 유지한다', () => {
+      store().applyPalette(APPLIED, 'poster');
+      expect(store()).toMatchObject({ appliedPalette: APPLIED, category: 'poster' });
+      expect(store().history).toEqual(['landing', 'poster']);
+
+      store().applyPalette({ ...APPLIED, candidateKey: '3:b' }, null);
+      expect(store()).toMatchObject({ appliedPalette: { candidateKey: '3:b' }, category: 'poster' });
+    });
+
+    it('같은 카테고리의 후보를 적용해도 새 팔레트가 반영되고 기록은 쌓이지 않는다', () => {
+      store().applyPalette(APPLIED, 'landing');
+
+      expect(store().appliedPalette).toEqual(APPLIED);
+      expect(store().history).toEqual(['landing']);
+    });
+
+    it('기준색이나 조화 규칙을 바꾸면 색채학 팔레트로 돌아간다', () => {
+      store().applyPalette(APPLIED, null);
+      store().setBaseColor('#10B981');
+      expect(store().appliedPalette).toBeNull();
+
+      store().applyPalette(APPLIED, null);
+      store().setHarmonyRule('triadic');
+      expect(store().appliedPalette).toBeNull();
+    });
+  });
+
+  describe('AI 채팅 대화', () => {
+    it('질문 템플릿으로 시작하고, 대화를 붙일 때마다 새 id를 붙인다', () => {
+      store().appendChatEntry({ role: 'user', text: '빵집 홈페이지' });
+      store().appendChatEntry({ role: 'notice', kind: 'network', retryable: true });
+
+      expect(store().chat.entries).toEqual([
+        { id: 0, role: 'template' },
+        { id: 1, role: 'user', text: '빵집 홈페이지' },
+        { id: 2, role: 'notice', kind: 'network', retryable: true },
+      ]);
+
+      store().removeChatEntry(2);
+      expect(store().chat.entries.map((e) => e.id)).toEqual([0, 1]);
+    });
+
+    it('폴더 연결을 해제하면 대화를 지우고 질문 템플릿만 남긴다', () => {
+      store().appendChatEntry({ role: 'user', text: '빵집 홈페이지' });
+      store().setChatProgress(120);
+
+      store().disconnectFolder();
+
+      expect(store().chat).toEqual({ entries: [{ id: 0, role: 'template' }], receivedChars: null, nextId: 1 });
+    });
+  });
 });

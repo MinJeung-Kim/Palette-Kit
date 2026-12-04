@@ -1,0 +1,103 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.card {
+  padding: 8px;
+  border: 1px solid $owl-border;
+  border-radius: 8px;
+  background: $owl-bg-deep;
+}
+
+.applied {
+  border-color: $color-action;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  color: $owl-text-strong;
+  font-size: 13px;
+}
+
+.summary {
+  margin: 4px 0 6px;
+  color: $owl-muted;
+  font-size: 12px;
+}
+
+.detail {
+  margin-top: 6px;
+  color: $owl-text;
+  font-size: 12px;
+
+  summary {
+    color: $color-focus;
+    cursor: pointer;
+    @include focus-ring;
+  }
+
+  h4 {
+    margin: 10px 0 4px;
+    color: $owl-muted;
+    font-size: 12px;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.sources {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.file {
+  font-family: $font-mono;
+}
+
+.reference {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px solid $owl-border;
+  border-radius: 6px;
+
+  strong {
+    color: $owl-text-strong;
+  }
+
+  p {
+    margin: 2px 0;
+  }
+}
+
+.query {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: $owl-tab-active;
+  font-family: $font-mono;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $color-focus;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  @include focus-ring;
+}

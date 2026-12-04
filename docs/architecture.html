@@ -438,8 +438,8 @@ erDiagram
   PROJECT_SCAFFOLD_SPEC ||--o{ GENERATED_FILE : produces
   WIKI_DOC }o--|| PROJECT_SCAFFOLD_SPEC : "context for"
   CHAT_SESSION {
-    number questionStreak "연속 되묻기 횟수"
-    string status "idle | waiting | error"
+    number questionStreak "연속 되묻기 횟수 (메시지에서 계산)"
+    number receivedChars "대기 중 받은 글자 수"
   }
   CHAT_MESSAGE {
     string id "앱이 붙이는 번호"
