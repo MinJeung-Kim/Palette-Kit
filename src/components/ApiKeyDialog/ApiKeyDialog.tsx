@@ -4,8 +4,10 @@ import { AI_MODELS, AI_PROVIDERS, defaultModelOf, PROVIDER_LABELS } from '../../
 import type { ApiKeyInput, ApiKeySaveResult, ConnectionTestResult } from '../../hooks/useApiKey';
 import type { ApiKeyStatus } from '../../store/useStudioStore';
 import type { AIProvider } from '../../types/palettekit';
+import { Button } from '../Button/Button';
 import { ConnectionTest } from '../ConnectionTest/ConnectionTest';
 import { Select } from '../Select/Select';
+import { TextInput } from '../TextInput/TextInput';
 import styles from './ApiKeyDialog.module.scss';
 
 type SaveFailure = Extract<ApiKeySaveResult, { ok: false }>['reason'];
@@ -114,17 +116,17 @@ export function ApiKeyDialog({ status, onSave, onTestConnection, onClose }: ApiK
 
         <label className={styles.field}>
           <span className={styles.label}>API 키</span>
-          <input
-            className={styles.input}
+          <TextInput
             type="password"
+            mono
             autoComplete="off"
             spellCheck={false}
             value={apiKey}
             placeholder={keepsSavedKey ? `저장된 키 유지 (${status.masked})` : '키를 붙여 넣으세요'}
             aria-describedby={keyHintId}
-            aria-invalid={error === 'invalid-key' || error === 'missing-key'}
-            onChange={(event) => {
-              setApiKey(event.target.value);
+            invalid={error === 'invalid-key' || error === 'missing-key'}
+            onChange={(next) => {
+              setApiKey(next);
               setInputVersion((v) => v + 1);
               setError(null);
             }}
@@ -163,12 +165,12 @@ export function ApiKeyDialog({ status, onSave, onTestConnection, onClose }: ApiK
         )}
 
         <div className={styles.actions}>
-          <button type="button" className={styles.secondary} onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             취소
-          </button>
-          <button type="submit" className={styles.primary} disabled={saving}>
+          </Button>
+          <Button type="submit" variant="primary" busy={saving}>
             저장
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

@@ -4,6 +4,7 @@ import { runViewTransition } from '../../lib/viewTransition';
 import { useStudioStore } from '../../store/useStudioStore';
 import { BaseColorField } from '../BaseColorField/BaseColorField';
 import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
+import { Select } from '../Select/Select';
 import { SwatchList } from '../SwatchList/SwatchList';
 import styles from './PaletteBar.module.scss';
 
@@ -11,6 +12,8 @@ const MODE_OPTIONS = [
   { value: 'harmony', label: '색채학 조화' },
   { value: 'ai', label: 'AI + Wiki', disabled: true, hint: 'API 키가 필요합니다 (다음 단계)' },
 ] as const;
+
+const HARMONY_OPTIONS = HARMONY_RULES.map((rule) => ({ value: rule, label: HARMONY_LABELS[rule] }));
 
 /** 팔레트 바: 제어 항목을 헤더 아래에 가로로 넓게 펼친다 */
 export function PaletteBar() {
@@ -34,20 +37,12 @@ export function PaletteBar() {
       />
       <label className={styles.control}>
         조화 규칙
-        <select
-          className={styles.select}
+        <Select
+          label="조화 규칙"
+          options={HARMONY_OPTIONS}
           value={harmonyRule}
-          onChange={(event) => {
-            const rule = HARMONY_RULES.find((r) => r === event.target.value);
-            if (rule) runViewTransition(() => setHarmonyRule(rule));
-          }}
-        >
-          {HARMONY_RULES.map((rule) => (
-            <option key={rule} value={rule}>
-              {HARMONY_LABELS[rule]}
-            </option>
-          ))}
-        </select>
+          onChange={(rule) => runViewTransition(() => setHarmonyRule(rule))}
+        />
       </label>
       <SwatchList palette={palette} />
     </div>

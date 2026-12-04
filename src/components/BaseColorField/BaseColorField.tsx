@@ -4,6 +4,7 @@ import { toHexColor } from '../../core/colorEngine';
 import type { HexColor } from '../../types/palettekit';
 import { ColorPopover } from '../ColorPopover/ColorPopover';
 import type { CssVariableStyle } from '../PreviewStage/previewVariables';
+import { TextInput } from '../TextInput/TextInput';
 import styles from './BaseColorField.module.scss';
 
 interface BaseColorFieldProps {
@@ -67,19 +68,19 @@ export function BaseColorField({ value, onChange }: BaseColorFieldProps) {
         aria-controls={open ? popoverId : undefined}
         onClick={() => setOpen(true)}
       />
-      <input
+      <TextInput
         ref={inputRef}
         id={id}
-        type="text"
+        mono
         className={styles.input}
         value={draft ?? value}
         spellCheck={false}
         autoComplete="off"
-        aria-invalid={invalid}
+        invalid={invalid}
         aria-describedby={invalid ? errorId : undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={setDraft}
         onBlur={commit}
         onKeyDown={handleKeyDown}
         onClick={() => setOpen(true)}

@@ -1,32 +1,9 @@
 @use '../../styles/variables' as *;
-@use '../../styles/mixins' as *;
 
 .control {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.button,
-.danger {
-  padding: 4px 10px;
-  border: 1px solid $color-border;
-  border-radius: 6px;
-  background: $color-panel-2;
-  color: $color-text;
-  font: inherit;
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-  @include focus-ring;
-
-  &:hover {
-    border-color: $color-muted;
-  }
-}
-
-.danger {
-  color: $color-danger;
 }
 
 .masked {

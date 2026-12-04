@@ -4,6 +4,7 @@ import { exportPalette } from '../../core/codeExporter';
 import { usePalette } from '../../hooks/usePalette';
 import { copyText } from '../../lib/clipboard';
 import { type TopEditorTab, useStudioStore, wikiFileNameOf } from '../../store/useStudioStore';
+import { Button } from '../Button/Button';
 import { EditorPane, type EditorTab } from '../EditorPane/EditorPane';
 import { STYLE_FILE_KINDS, styleFileLabel, topEditorFile } from '../outputFiles';
 import type { CssVariableStyle } from '../PreviewStage/previewVariables';
@@ -114,14 +115,9 @@ export function CodeEditors({ resize }: { resize: PaneResize }) {
         emptyMessage="열린 스타일 파일이 없습니다. 파일 트리에서 tokens.css 등을 여세요."
         footer={
           <>
-            <button
-              type="button"
-              className={styles.copy}
-              disabled={bottomPane.active === null}
-              onClick={handleCopy}
-            >
+            <Button tone="owl" size="sm" disabled={bottomPane.active === null} onClick={handleCopy}>
               📋 코드 복사
-            </button>
+            </Button>
             <span className={styles.copyStatus} role="status">
               {COPY_MESSAGES[copyStatus]}
             </span>

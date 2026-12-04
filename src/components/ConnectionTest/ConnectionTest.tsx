@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type { ConnectionTestResult } from '../../hooks/useApiKey';
+import { Button } from '../Button/Button';
 import { CONNECTION_MESSAGES } from './connectionMessages';
 import styles from './ConnectionTest.module.scss';
 
@@ -27,15 +28,9 @@ export function ConnectionTest({ onTest }: ConnectionTestProps) {
 
   return (
     <div className={styles.test}>
-      <button
-        type="button"
-        className={styles.button}
-        disabled={testing}
-        aria-busy={testing}
-        onClick={() => void handleTest()}
-      >
+      <Button className={styles.button} busy={testing} onClick={() => void handleTest()}>
         {testing ? '확인 중…' : '연결 테스트'}
-      </button>
+      </Button>
       {message && (
         <p className={message.ok ? styles.ok : styles.fail} role={message.ok ? 'status' : 'alert'}>
           {message.ok ? '✓ ' : '✕ '}

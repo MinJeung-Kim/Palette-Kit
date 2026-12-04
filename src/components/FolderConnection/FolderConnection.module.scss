@@ -1,27 +1,4 @@
 @use '../../styles/variables' as *;
-@use '../../styles/mixins' as *;
-
-.button {
-  padding: 4px 10px;
-  border: 0;
-  border-radius: 4px;
-  background: $owl-button-bg;
-  color: $owl-button-text;
-  font: inherit;
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-  @include focus-ring;
-
-  &:hover:not(:disabled) {
-    background: $owl-button-bg-hover;
-  }
-
-  &:disabled {
-    cursor: progress;
-  }
-}
-
 // 연결 전 버튼과 연결 후 묶음은 사이드바 하단 가운데에 같은 폭으로 놓는다
 .connect,
 .connected {

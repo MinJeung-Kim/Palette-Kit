@@ -5,6 +5,7 @@ import {
   PREVIEW_DEVICES,
 } from '../../core/categories';
 import type { DesignCategory, PreviewDevice } from '../../types/palettekit';
+import { IconButton } from '../IconButton/IconButton';
 import { Select } from '../Select/Select';
 import styles from './PreviewToolbar.module.scss';
 
@@ -47,35 +48,15 @@ export function PreviewToolbar({
     <div className={styles.toolbar}>
       {history && (
         <>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label="뒤로"
-            title="뒤로"
-            disabled={!history.canGoBack}
-            onClick={history.onBack}
-          >
+          <IconButton label="뒤로" disabled={!history.canGoBack} onClick={history.onBack}>
             ‹
-          </button>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label="앞으로"
-            title="앞으로"
-            disabled={!history.canGoForward}
-            onClick={history.onForward}
-          >
+          </IconButton>
+          <IconButton label="앞으로" disabled={!history.canGoForward} onClick={history.onForward}>
             ›
-          </button>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label="새로고침"
-            title="새로고침"
-            onClick={history.onReload}
-          >
+          </IconButton>
+          <IconButton label="새로고침" onClick={history.onReload}>
             ↻
-          </button>
+          </IconButton>
         </>
       )}
       <output className={styles.url} aria-label="프리뷰 주소">
@@ -84,33 +65,31 @@ export function PreviewToolbar({
       {onCategoryChange && (
         <Select
           label="디자인 카테고리"
+          size="sm"
           options={CATEGORY_OPTIONS}
           value={category}
           onChange={onCategoryChange}
         />
       )}
-      <Select label="화면 폭" options={DEVICE_OPTIONS} value={device} onChange={onDeviceChange} />
+      <Select
+        label="화면 폭"
+        size="sm"
+        options={DEVICE_OPTIONS}
+        value={device}
+        onChange={onDeviceChange}
+      />
       {onOpenWindow && (
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label="새 탭으로 열기"
-          title="새 탭으로 열기 (실시간 연동)"
+        <IconButton
+          label="새 탭으로 열기"
+          hint="새 탭으로 열기 (실시간 연동)"
           onClick={onOpenWindow}
         >
           ↗
-        </button>
+        </IconButton>
       )}
-      <button
-        type="button"
-        className={styles.iconButton}
-        aria-label="전체 화면"
-        title="전체 화면"
-        disabled={!onFullscreen}
-        onClick={onFullscreen}
-      >
+      <IconButton label="전체 화면" disabled={!onFullscreen} onClick={onFullscreen}>
         ⛶
-      </button>
+      </IconButton>
     </div>
   );
 }
