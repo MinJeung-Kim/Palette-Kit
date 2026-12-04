@@ -1,4 +1,4 @@
-import type { HexColor } from '../types/palettekit';
+import type { HexColor } from '@/types/palettekit';
 
 /** `#RRGGBB` 대문자 형식 */
 export const HEX_COLOR_PATTERN = /^#[0-9A-F]{6}$/;

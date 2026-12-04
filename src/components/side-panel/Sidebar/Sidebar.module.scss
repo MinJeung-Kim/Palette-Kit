@@ -1,0 +1,104 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.root {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+
+.rail {
+  flex: none;
+  width: $rail-width;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 6px;
+  border-right: 1px solid $owl-border;
+  background: $owl-bg-deep;
+}
+
+.railButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: $owl-muted;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  @include focus-ring;
+
+  &[aria-expanded='true'] {
+    background: $owl-tab-active;
+    color: $owl-text-strong;
+  }
+}
+
+.railIcon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.sidebar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: $owl-bg;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// 파일 트리만 스크롤하고 하단의 폴더 연결은 제자리에 둔다
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+}
+
+.foot {
+  display: flex;
+  justify-content: center;
+  flex: none;
+  padding: 10px 12px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 10px;
+  color: $owl-text-strong;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: $owl-tab-active;
+  color: $owl-muted;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.group {
+  @include tree-group;
+}
+
+.tree {
+  @include tree-list;
+}
+
+.file {
+  @include tree-file;
+}

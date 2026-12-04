@@ -1,16 +1,16 @@
 import { useEffect } from 'react';
 
-import type { ConnectionStatus } from '../adapters/aiAdapter';
-import { AI_ADAPTERS } from '../adapters/providerAdapters';
+import type { ConnectionStatus } from '@/adapters/aiAdapter';
+import { AI_ADAPTERS } from '@/adapters/providerAdapters';
 import {
   apiKeyVault,
   isValidApiKeyFormat,
   maskApiKey,
   type SaveResult,
   type StoredApiKey,
-} from '../core/apiKeyVault';
-import { type ApiKeyStatus, useStudioStore } from '../store/useStudioStore';
-import type { AIProvider } from '../types/palettekit';
+} from '@/core/apiKeyVault';
+import { type ApiKeyStatus, useStudioStore } from '@/store/useStudioStore';
+import type { AIProvider } from '@/types/palettekit';
 
 export interface ApiKeyInput {
   provider: AIProvider;

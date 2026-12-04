@@ -1,7 +1,7 @@
 // AI 공급사 어댑터 공통 인터페이스 (docs/architecture/api.md).
 // 공급사별 엔드포인트·헤더·응답 형식 차이는 각 어댑터 안에서만 다룬다.
-import { type HttpResult, requestEventStream } from '../lib/http';
-import type { SseEvent } from '../lib/sse';
+import { type HttpResult, requestEventStream } from '@/lib/http';
+import type { SseEvent } from '@/lib/sse';
 
 /** 어댑터에 넘기는 인증 정보. 키는 호출에만 쓰고 보관·로깅하지 않는다. */
 export interface AICredentials {
@@ -58,7 +58,10 @@ export interface AIAdapter {
   /** 토큰을 쓰지 않는 모델 조회 API로 키와 모델이 동작하는지 확인한다 */
   checkConnection(credentials: AICredentials): Promise<ConnectionStatus>;
   /** 여러 턴 대화를 JSON 응답 모드·스트리밍으로 보내고 응답 텍스트를 모은다 */
-  streamChat(credentials: AICredentials, request: ChatCompletionRequest): Promise<ChatCompletionResult>;
+  streamChat(
+    credentials: AICredentials,
+    request: ChatCompletionRequest,
+  ): Promise<ChatCompletionResult>;
 }
 
 /** 연결 테스트 시간 제한 */

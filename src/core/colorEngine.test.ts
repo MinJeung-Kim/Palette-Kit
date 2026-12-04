@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { HarmonyRule, HexColor } from '../types/palettekit';
+import type { HarmonyRule, HexColor } from '@/types/palettekit';
 import {
   adjustToContrast,
   contrastRatio,

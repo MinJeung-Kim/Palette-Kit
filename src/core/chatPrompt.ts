@@ -1,7 +1,7 @@
 // AI 채팅 요청 조립 (docs/architecture/api.md "요청 구성", "AI 채팅 대화 규칙").
 // 공급사 중립 형식(시스템 프롬프트 + user/assistant 목록)만 만들고, 공급사별 변환은 어댑터가 한다.
 // 로컬 폴더 경로·OS 사용자명·wiki/ 밖 파일 내용은 넣지 않는다.
-import type { ColorPalette, DesignCategory } from '../types/palettekit';
+import type { ColorPalette, DesignCategory } from '@/types/palettekit';
 
 /** 연속 되묻기 상한. 이만큼 되물었으면 다음 요청에서 후보를 내도록 강제한다. */
 export const CHAT_MAX_QUESTIONS = 3;
@@ -121,7 +121,11 @@ export function buildChatPrompt({
   if (!last || last.role !== 'user') {
     throw new Error('마지막 대화는 사용자 메시지여야 합니다');
   }
-  const context = [wikiBlock, studioBlock(studio), mustRecommend(questionStreak) ? MUST_RECOMMEND_TAG : null]
+  const context = [
+    wikiBlock,
+    studioBlock(studio),
+    mustRecommend(questionStreak) ? MUST_RECOMMEND_TAG : null,
+  ]
     .filter((part): part is string => part !== null)
     .join('\n\n');
   return {

@@ -2,8 +2,8 @@
 // 넘기는 값은 카테고리와 색 HEX뿐이고, 받은 값은 신뢰하지 않는 입력으로 검증한다.
 import { z } from 'zod';
 
-import { isHexColor } from '../lib/hex';
-import type { ColorPalette, DesignCategory, HexColor } from '../types/palettekit';
+import { isHexColor } from '@/lib/hex';
+import type { ColorPalette, DesignCategory, HexColor } from '@/types/palettekit';
 import { DESIGN_CATEGORIES } from './categories';
 
 export const PREVIEW_CHANNEL_NAME = 'palettekit-preview';

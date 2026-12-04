@@ -132,7 +132,9 @@ describe('parseChatReply', () => {
     );
 
     expect(
-      result.ok && result.reply.type === 'recommendation' && result.reply.candidates.map((c) => c.id),
+      result.ok &&
+        result.reply.type === 'recommendation' &&
+        result.reply.candidates.map((c) => c.id),
     ).toEqual(['a', 'b', 'c']);
   });
 

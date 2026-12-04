@@ -1,6 +1,6 @@
 // 팔레트를 CSS 변수 / SCSS / Tailwind 코드로 변환한다 (docs/architecture/data.md "프리뷰·코드 토큰 매핑").
 // 이름 규칙: CSS --pk-<이름> → SCSS $pk-<이름> → Tailwind v4 --color-brand-<이름> (v3 config는 brand.<이름>).
-import type { ColorPalette, HexColor, StyleFormat } from '../types/palettekit';
+import type { ColorPalette, HexColor, StyleFormat } from '@/types/palettekit';
 import { pickTextColor } from './colorEngine';
 
 export interface PaletteToken {

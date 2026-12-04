@@ -1,0 +1,91 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: $owl-bg;
+}
+
+.tabs {
+  display: flex;
+  align-items: stretch;
+  min-height: 38px;
+  overflow-x: auto;
+  border-bottom: 1px solid $owl-border;
+  background: $owl-bg-deep;
+  scrollbar-color: $owl-scrollbar transparent;
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border-top: 2px solid transparent;
+  border-right: 1px solid $owl-border;
+  color: $owl-muted;
+}
+
+.active {
+  background: $owl-tab-active;
+  color: $owl-text-strong;
+}
+
+// 강조선은 마지막으로 사용한 칸의 활성 탭에만 그린다
+.focused .active {
+  border-top-color: $owl-accent;
+}
+
+.tabLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px 8px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  @include focus-ring;
+
+  // 탭 줄은 가로 스크롤 영역이라 바깥쪽 포커스 링의 위아래가 잘린다. 링을 탭 안쪽에 그린다.
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.tabClose {
+  margin: 0 8px 0 2px;
+}
+
+.empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  margin: 0;
+  padding: $space;
+  color: $owl-muted;
+  font-size: 13px;
+  text-align: center;
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-top: 1px solid $owl-border;
+  color: $owl-muted;
+  font-size: 11px;
+}
+
+.readOnly {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: $owl-tab-active;
+}

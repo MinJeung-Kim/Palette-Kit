@@ -2,21 +2,31 @@
 // (docs/architecture/system.md 흐름 2). core와 adapters는 서로 모르므로 여기서 엮는다.
 import { useEffect, useRef } from 'react';
 
-import { CHAT_MAX_OUTPUT_TOKENS, CHAT_TIMEOUT_MS } from '../adapters/aiAdapter';
-import { type ChatReply, type DesignBrief, type PaletteCandidate, parseChatReply } from '../adapters/chatReply';
-import { AI_ADAPTERS } from '../adapters/providerAdapters';
-import { apiKeyVault } from '../core/apiKeyVault';
+import { CHAT_MAX_OUTPUT_TOKENS, CHAT_TIMEOUT_MS } from '@/adapters/aiAdapter';
+import {
+  type ChatReply,
+  type DesignBrief,
+  type PaletteCandidate,
+  parseChatReply,
+} from '@/adapters/chatReply';
+import { AI_ADAPTERS } from '@/adapters/providerAdapters';
+import { apiKeyVault } from '@/core/apiKeyVault';
 import {
   briefKeywords,
   buildChatPrompt,
   CHAT_MAX_USER_TURNS,
   CHAT_MESSAGE_MAX_CHARS,
-} from '../core/chatPrompt';
-import { enforceContrast } from '../core/colorEngine';
-import { filterCitations, type WikiCitationScope } from '../core/recommendationFilter';
-import { buildWikiContext } from '../core/wikiRagEngine';
-import { chatPromptTurns, chatQuestionStreak, chatUserTurns, latestBrief } from '../store/chatSelectors';
-import { type ChatEntry, useStudioStore, wikiTab } from '../store/useStudioStore';
+} from '@/core/chatPrompt';
+import { enforceContrast } from '@/core/colorEngine';
+import { filterCitations, type WikiCitationScope } from '@/core/recommendationFilter';
+import { buildWikiContext } from '@/core/wikiRagEngine';
+import {
+  chatPromptTurns,
+  chatQuestionStreak,
+  chatUserTurns,
+  latestBrief,
+} from '@/store/chatSelectors';
+import { type ChatEntry, useStudioStore, wikiTab } from '@/store/useStudioStore';
 import { paletteOf } from './usePalette';
 
 /** 진행 중 요청을 끊은 이유. user만 대화에 "중지했습니다"를 남긴다. */

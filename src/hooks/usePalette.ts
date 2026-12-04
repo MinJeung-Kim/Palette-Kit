@@ -1,6 +1,6 @@
-import { generateHarmonyPalette } from '../core/colorEngine';
-import { type StudioStore, useStudioStore } from '../store/useStudioStore';
-import type { ColorPalette } from '../types/palettekit';
+import { generateHarmonyPalette } from '@/core/colorEngine';
+import { type StudioStore, useStudioStore } from '@/store/useStudioStore';
+import type { ColorPalette } from '@/types/palettekit';
 
 /** AI 후보·공유 링크로 적용한 팔레트가 있으면 그것을, 없으면 기준색·조화 규칙에서 계산한 값 */
 export function paletteOf(

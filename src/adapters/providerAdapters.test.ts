@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { AIProvider } from '../types/palettekit';
+import type { AIProvider } from '@/types/palettekit';
 import { AI_ADAPTERS } from './providerAdapters';
 
 // 테스트 전용 가짜 키 (.claude/rules/privacy.md). 실제 공급사는 호출하지 않는다.

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { FakeDirectory } from '../test/fakeFileSystem';
+import { FakeDirectory } from '@/test/fakeFileSystem';
 import { findDirectory, parseRelativePath, pickDirectory, writeTextFile } from './fsWriter';
 
 const ROOTS = ['wiki', 'src'];

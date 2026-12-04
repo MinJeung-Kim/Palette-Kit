@@ -1,0 +1,20 @@
+@use '@/styles/variables' as *;
+
+.demo {
+  display: flex;
+  height: 240px;
+  color: $color-text;
+}
+
+.panel {
+  flex: none;
+  padding: $space;
+  background: $color-panel;
+}
+
+.fill {
+  flex: 1;
+  padding: $space;
+  background: $color-code-bg;
+  color: $color-muted;
+}

@@ -1,6 +1,6 @@
 // AI 채팅 대화에서 계산하는 값. 대화에서 다시 만들 수 있으므로 상태로 저장하지 않는다.
-import type { DesignBrief } from '../adapters/chatReply';
-import type { PromptTurn } from '../core/chatPrompt';
+import type { DesignBrief } from '@/adapters/chatReply';
+import type { PromptTurn } from '@/core/chatPrompt';
 import type { ChatEntry } from './useStudioStore';
 
 /** 마지막 후보 추천(없으면 처음) 이후 AI가 연속으로 되물은 횟수 */

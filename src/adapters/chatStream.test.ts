@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { AIProvider } from '../types/palettekit';
+import type { AIProvider } from '@/types/palettekit';
 import type { ChatCompletionRequest } from './aiAdapter';
 import { AI_ADAPTERS } from './providerAdapters';
 
