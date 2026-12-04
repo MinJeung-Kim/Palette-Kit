@@ -4,14 +4,14 @@
 
 | 문서 | 내용 | 상태 | 관련 이슈 |
 | --- | --- | --- | --- |
-| [requirements.md](requirements.md) | 목표, 사용자, 범위, MVP(P0/P1), 완료 조건 | 승인 | #1, #17, #21 |
-| [architecture/system.md](architecture/system.md) | 시스템 아키텍처, 모듈 경계, 코드 구조, 주요 흐름 | 승인 | #1, #17, #21 |
-| [architecture/infrastructure.md](architecture/infrastructure.md) | 환경, AWS 정적 배포, CI/CD(OIDC), CSP | 승인 | #1 |
-| [architecture/tech-stack.md](architecture/tech-stack.md) | 기술 스택과 선택 이유, 규칙과 다른 선택 | 승인 | #1 |
-| [architecture/data.md](architecture/data.md) | 도메인 타입, 기본 wiki 문서 8종, 연관도 점수, 데이터 위치·보존 | 승인 | #1, #17, #21 |
-| [architecture/api.md](architecture/api.md) | AI 공급사 호출 계약, 채팅·생성 응답 스키마, 스트리밍, 에러 처리 | 승인 | #1, #17, #21 |
-| [architecture.html](architecture.html) | 위 문서의 시각화 요약 (브라우저로 열기) | 승인 | #1, #17, #21 |
-| [prototype/index.html](prototype/index.html) | 화면 프로토타입: 화면 목록 + 화면별 페이지, 페이지 간 View Transition (브라우저로 열기) | 승인 | #1, #17, #21 |
+| [requirements.md](requirements.md) | 목표, 사용자, 범위, MVP(P0/P1), 완료 조건 | 승인 | #1, #17, #21, #35 |
+| [architecture/system.md](architecture/system.md) | 시스템 아키텍처, 모듈 경계, 코드 구조, 주요 흐름 | 승인 | #1, #17, #21, #35 |
+| [architecture/infrastructure.md](architecture/infrastructure.md) | 환경, AWS 정적 배포, CI/CD(OIDC), CSP | 승인 | #1, #35 |
+| [architecture/tech-stack.md](architecture/tech-stack.md) | 기술 스택과 선택 이유, 규칙과 다른 선택 | 승인 | #1, #35 |
+| [architecture/data.md](architecture/data.md) | 도메인 타입, 기본 wiki 문서 8종, 연관도 점수, 데이터 위치·보존 | 승인 | #1, #17, #21, #35 |
+| [architecture/api.md](architecture/api.md) | AI 공급사 호출 계약, 채팅·생성 응답 스키마, 스트리밍, 에러 처리 | 승인 | #1, #17, #21, #35 |
+| [architecture.html](architecture.html) | 위 문서의 시각화 요약 (브라우저로 열기) | 승인 | #1, #17, #21, #35 |
+| [prototype/index.html](prototype/index.html) | 화면 프로토타입: 화면 목록 + 화면별 페이지, 페이지 간 View Transition (브라우저로 열기) | 승인 | #1, #17, #21, #35 |
 
 상태: `초안` → `점검 중` → `승인`
 
