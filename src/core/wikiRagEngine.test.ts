@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { FakeDirectory } from '../test/fakeFileSystem';
-import type { WikiDoc } from '../types/palettekit';
+import { FakeDirectory } from '@/test/fakeFileSystem';
+import type { WikiDoc } from '@/types/palettekit';
 import {
   buildWikiContext,
   extractHttpsHosts,

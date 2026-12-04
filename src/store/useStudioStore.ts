@@ -3,9 +3,9 @@
 // 기준색에서 계산할 수 없는 팔레트(AI 후보·공유 링크)만 appliedPalette로 저장한다.
 import { create } from 'zustand';
 
-import type { AIErrorKind, ConnectionStatus } from '../adapters/aiAdapter';
-import type { ChatReply } from '../adapters/chatReply';
-import type { FsDirectoryHandle } from '../core/fsWriter';
+import type { AIErrorKind, ConnectionStatus } from '@/adapters/aiAdapter';
+import type { ChatReply } from '@/adapters/chatReply';
+import type { FsDirectoryHandle } from '@/core/fsWriter';
 import type {
   AIProvider,
   ColorPalette,
@@ -15,7 +15,7 @@ import type {
   PreviewDevice,
   StyleFormat,
   WikiDoc,
-} from '../types/palettekit';
+} from '@/types/palettekit';
 
 export const DEFAULT_BASE_COLOR: HexColor = '#3B82F6';
 
@@ -34,11 +34,7 @@ export interface AppliedPalette {
  * parse-failed·invalid-response: 응답 검증 실패 / missing-key: 저장된 키를 읽지 못함 / key-cleared: 키 삭제로 중단
  */
 export type ChatNoticeKind =
-  | AIErrorKind
-  | 'parse-failed'
-  | 'invalid-response'
-  | 'missing-key'
-  | 'key-cleared';
+  AIErrorKind | 'parse-failed' | 'invalid-response' | 'missing-key' | 'key-cleared';
 
 /** 대화 한 줄. template은 앱의 질문 템플릿이고, template·notice는 AI에 보내지 않는다. */
 export type ChatEntry =

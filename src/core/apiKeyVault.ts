@@ -4,7 +4,7 @@
 // 저장값은 신뢰하지 않고 zod로 검증한다. 오류 메시지·로그에 키를 넣지 않는다.
 import { z } from 'zod';
 
-import type { AIProvider } from '../types/palettekit';
+import type { AIProvider } from '@/types/palettekit';
 import { AI_PROVIDERS, isModelOf } from './aiProviders';
 
 const SESSION_RECORD_KEY = 'palettekit-api-key';

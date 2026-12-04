@@ -1,4 +1,4 @@
-import type { DesignCategory, HarmonyRule, PreviewDevice, StyleFormat } from '../types/palettekit';
+import type { DesignCategory, HarmonyRule, PreviewDevice, StyleFormat } from '@/types/palettekit';
 
 export const DESIGN_CATEGORIES = [
   'landing',

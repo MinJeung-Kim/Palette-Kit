@@ -48,7 +48,8 @@
 ## Directory Guide
 
 - 저장소 루트가 곧 프론트엔드 앱이다 (`index.html`, `package.json`, `vite.config.ts`, `src/`).
-- `src/types/` 도메인 타입 · `src/store/` Zustand · `src/core/` 엔진 · `src/adapters/` AI 어댑터 · `src/components/` UI · `src/lib/` 라이브러리 래퍼 · `src/styles/` 전역 스타일
+- `src/types/` 도메인 타입 · `src/store/` Zustand · `src/core/` 엔진 · `src/adapters/` AI 어댑터 · `src/components/` UI(`shared/` 공용 + 화면 영역별 묶음) · `src/lib/` 라이브러리 래퍼 · `src/styles/` 전역 스타일
+- 폴더 밖 import는 `@/` 별칭(`src/`)을 쓴다.
 - 세부 구조와 의존 방향은 `rules/frontend.md`의 "디렉토리"를 따른다.
 
 ## 디렉토리별 규칙

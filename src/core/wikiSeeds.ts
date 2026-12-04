@@ -2,7 +2,7 @@
 // 05~08의 원본은 docs/references/color-kit.md다. 컨텍스트 예산을 아끼려고 표 정렬 공백·팬톤 유사색 열·코드 표시를 뺐다.
 // 본문의 "적용 카테고리" 줄은 연관도 점수(본문에 카테고리 코드 포함)에 쓰이므로 지우지 않는다.
 
-import type { WikiDoc } from '../types/palettekit';
+import type { WikiDoc } from '@/types/palettekit';
 
 const COLOR_RULES = `# 01. 공통 배색 규칙
 

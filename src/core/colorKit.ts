@@ -1,5 +1,5 @@
 // 컬러 키트 기본 색 42개 (docs/references/color-kit.md §4). 기준색 색상 팝업의 프리셋으로 앱에 내장한다.
-import type { HexColor } from '../types/palettekit';
+import type { HexColor } from '@/types/palettekit';
 
 export interface KitColor {
   name: string;

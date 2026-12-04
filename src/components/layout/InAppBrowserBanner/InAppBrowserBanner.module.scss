@@ -1,0 +1,24 @@
+@use '@/styles/mixins' as *;
+
+.banner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: #fff4d6;
+  color: #4d3b00;
+  font-size: 13px;
+}
+
+.close {
+  padding: 3px 10px;
+  border: 1px solid #c9a900;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  @include focus-ring;
+}

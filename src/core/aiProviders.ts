@@ -1,6 +1,6 @@
 // AI 공급사와 고를 수 있는 모델 목록 (.claude/wiki/integrations.md).
 // 모델 ID는 각 공급사 공식 문서에서 확인한 값만 쓴다. 기본값은 공급사별 중간급 모델이다 (docs/architecture/api.md).
-import type { AIProvider } from '../types/palettekit';
+import type { AIProvider } from '@/types/palettekit';
 
 export interface AIModelOption {
   id: string;

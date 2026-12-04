@@ -1,0 +1,19 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.select {
+  @include form-field;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $color-muted;
+  }
+}
+
+.sm {
+  @include form-field-sm;
+}
+
+.md {
+  @include form-field-md;
+}

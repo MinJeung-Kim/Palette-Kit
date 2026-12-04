@@ -5,8 +5,8 @@ import {
   previewMessageSchema,
   type PreviewMessage,
   type PreviewState,
-} from '../core/previewState';
-import { isChannelSupported, openChannel, type TypedChannel } from '../lib/broadcast';
+} from '@/core/previewState';
+import { isChannelSupported, openChannel, type TypedChannel } from '@/lib/broadcast';
 
 /**
  * 작업 공간 쪽: 상태가 바뀔 때마다 프리뷰 새 탭으로 보내고, 새 탭이 인사(hello)하면 현재 상태를 보낸다.

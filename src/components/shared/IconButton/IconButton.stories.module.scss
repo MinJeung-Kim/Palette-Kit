@@ -1,0 +1,20 @@
+@use '@/styles/variables' as *;
+
+// 버튼이 실제로 놓이는 두 영역의 바탕을 흉내 낸다
+.studio,
+.owl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: $space;
+  border-radius: $radius;
+}
+
+.studio {
+  background: $color-panel;
+}
+
+.owl {
+  background: $owl-bg;
+}

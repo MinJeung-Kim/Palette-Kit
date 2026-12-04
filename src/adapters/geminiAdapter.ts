@@ -2,8 +2,8 @@
 // 키는 x-goog-api-key 헤더로만 보낸다. ?key= 쿼리는 주소가 기록·로그에 남으므로 쓰지 않는다.
 import { z } from 'zod';
 
-import { requestJson } from '../lib/http';
-import type { SseEvent } from '../lib/sse';
+import { requestJson } from '@/lib/http';
+import type { SseEvent } from '@/lib/sse';
 import {
   type AIAdapter,
   type AIChatTurn,
