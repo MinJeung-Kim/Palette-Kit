@@ -15,7 +15,7 @@
       <a href="./studio.html">1 스튜디오</a>
       <a href="./folder.html">2 폴더 연결</a>
       <a href="./apikey.html">3 API 키</a>
-      <a href="./ai.html">4 AI 추천</a>
+      <a href="./ai.html">4 AI 채팅</a>
       <a href="./scaffold.html">5 프로젝트 생성</a>
       <span class="sep" aria-hidden="true"></span>
       <a href="./empty.html">빈 상태</a>
@@ -57,10 +57,10 @@
         </div>
       </a>
       <a class="screen-card" href="./ai.html">
-        <div class="thumb ai vt-ai" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">AI + Wiki</span></div>
+        <div class="thumb ai vt-ai" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">AI chat</span></div>
         <div class="body">
-          <h2 class="vtt-ai">4. AI 추천 결과</h2>
-          <p>팔레트와 추천 근거, 참고한 배색 사례, 더 찾아볼 레퍼런스 사이트·검색어.</p>
+          <h2 class="vtt-ai">4. AI 채팅 추천</h2>
+          <p>질문 템플릿 → 자연어 대화(AI가 되묻기) → 팔레트 후보 3개 → 골라서 적용. 후보마다 근거·참고 배색·레퍼런스.</p>
           <span class="meta"><span class="badge p1">P1</span> · 컬러 키트 · 레퍼런스</span>
         </div>
       </a>
@@ -74,13 +74,34 @@
       </a>
     </div>
 
+    <h2 class="group-title">팔레트 공유 링크</h2>
+    <p class="muted small">스튜디오·AI 채팅 화면의 [🔗 공유 링크 복사]로 만드는 주소를 연 상태입니다. 클립보드 복사는 로컬 서버(<code>http://localhost</code>)로 열어야 동작합니다.</p>
+    <div class="screen-grid">
+      <a class="screen-card" href="./studio.html#c=poster&bg=%23F3EAD3&surface=%23FFFBF1&primary=%232449A7&secondary=%23A9C9E4&accent=%23E77B2F&muted=%235E5A52&text=%230F172A&onPrimary=%23FFFFFF&onAccent=%230F172A">
+        <div class="thumb studio" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">share</span></div>
+        <div class="body">
+          <h2>공유 링크로 열기</h2>
+          <p>포스터 카테고리와 공유받은 팔레트가 적용되고, 팔레트 바에 "공유받은 팔레트"가 표시됩니다. 주소에서 해시는 지워집니다.</p>
+          <span class="meta"><span class="badge p1">P1</span> · 서버 없음</span>
+        </div>
+      </a>
+      <a class="screen-card" href="./studio.html#c=poster&bg=red&primary=%232449A7">
+        <div class="thumb error" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">share ✕</span></div>
+        <div class="body">
+          <h2>잘못된 공유 링크</h2>
+          <p>HEX가 아닌 값이 들어 있으면 무시하고 기본 팔레트로 시작하며 안내합니다.</p>
+          <span class="meta"><span class="badge state">상태</span></span>
+        </div>
+      </a>
+    </div>
+
     <h2 class="group-title">상태</h2>
     <div class="screen-grid">
       <a class="screen-card" href="./empty.html">
         <div class="thumb empty vt-empty" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">empty</span></div>
         <div class="body">
           <h2 class="vtt-empty">빈 상태</h2>
-          <p>키 없음, 폴더 미연결, 참고 자료 없음일 때의 안내.</p>
+          <p>키 없음, 폴더 미연결, 참고 자료 없음, 새로고침 후 빈 대화일 때의 안내.</p>
           <span class="meta"><span class="badge state">상태</span></span>
         </div>
       </a>
@@ -88,7 +109,7 @@
         <div class="thumb error vt-error" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">error</span></div>
         <div class="body">
           <h2 class="vtt-error">에러 상태</h2>
-          <p>401·429, 응답 파싱 실패, 폴더 권한, 덮어쓰기 확인, 대비 미달, 경로 차단.</p>
+          <p>401·429, 응답 파싱 실패·중지, 대화 길이 초과, 잘못된 공유 링크, 폴더 권한, 덮어쓰기 확인, 대비 미달, 경로 차단.</p>
           <span class="meta"><span class="badge state">상태</span></span>
         </div>
       </a>

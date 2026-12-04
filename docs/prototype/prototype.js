@@ -25,8 +25,55 @@ const RELOAD_FLASH_MS = 250;
 const DEFAULT_BASE = '#3B82F6';
 const DEFAULT_RULE = 'complementary';
 
-// AI 추천 결과 예시 ("카페, 빈티지")
-const AI_PALETTE = { bg: '#FFF6D6', surface: '#FFFFFF', primary: '#8B6B5A', secondary: '#F6D77A', accent: '#E77B2F', muted: '#6B5B4E' };
+// AI 채팅 시연용 후보 3개 ("성수동 빈티지 베이커리 카페 랜딩페이지, 아침 느낌"). 실제 AI 응답이 아니다.
+const CHAT_CANDIDATES = [
+  {
+    id: 'a', name: '아침 크림 베이커리', summary: '크림 바탕에 모카 브라운, CTA만 오렌지', category: 'landing',
+    palette: { bg: '#FFF6D6', surface: '#FFFFFF', primary: '#8B6B5A', secondary: '#F6D77A', accent: '#E77B2F', muted: '#6B5B4E' },
+    rationale: '아침 손님이 많은 베이커리의 따뜻한 인상을 위해 크림 바탕에 모카 브라운을 주조색으로 두고, 레트로 무드의 오렌지를 CTA 버튼에만 작게 써서 시선을 모았습니다. 베이스 2색 + 포인트 1색 원칙을 따랐습니다.',
+    sources: [['06-industry-palettes.md', '03 베이커리·브런치'], ['07-mood-two-tones.md', '레트로 ① Cream + Orange']],
+    references: [{ name: 'Land-book', host: 'land-book.com', query: 'vintage bakery cafe landing page', reason: '카페·베이커리 랜딩페이지의 히어로 구성과 CTA 위치를 비교해 보세요.' }],
+  },
+  {
+    id: 'b', name: '버터 앤 러스트', summary: '버터 옐로 바탕에 커피 브라운, 붉은 포인트', category: 'landing',
+    palette: { bg: '#FBF1D3', surface: '#FFFDF5', primary: '#4B3621', secondary: '#C9A022', accent: '#C8322B', muted: '#6B5B4E' },
+    rationale: '레트로 투톤 Butter + Rust를 출발점으로, 로스터리 배색의 커피 브라운을 주조색으로 더해 오래된 빵집 간판 같은 인상을 만들었습니다. 1번보다 대비가 강해 로고·간판형 히어로에 어울립니다.',
+    sources: [['07-mood-two-tones.md', '레트로 ⑤ Butter + Rust'], ['06-industry-palettes.md', '04 로스터리']],
+    references: [{ name: 'SAVEE', host: 'savee.com', query: 'vintage bakery poster hand drawn', reason: '손글씨·빈티지 일러스트가 들어간 베이커리 무드보드를 모아 보세요.' }],
+  },
+  {
+    id: 'c', name: '브라운 머스타드 레트로', summary: '크림 바탕에 진한 브라운, 머스타드 포인트', category: 'landing',
+    palette: { bg: '#F3EAD3', surface: '#FFFBF1', primary: '#4B2F22', secondary: '#B8895A', accent: '#C9A022', muted: '#5E5A52' },
+    rationale: '형광색을 피해 달라는 요청에 맞춰 채도를 낮춘 머스타드를 포인트로 쓰고, 진한 브라운으로 무게를 잡았습니다. 가장 차분한 후보입니다.',
+    sources: [['07-mood-two-tones.md', '레트로 ③ Brown + Mustard']],
+    references: [{ name: 'Godly', host: 'godly.design', query: 'retro cafe website warm brown', reason: '따뜻한 톤의 카페 사이트에서 여백과 사진 배치를 참고하세요.' }],
+  },
+];
+
+// 앱이 첫 메시지로 보여 주는 질문 템플릿 (AI 호출 없음)
+const CHAT_TEMPLATE = [
+  '무엇을 만들고 싶으세요? 아래 항목을 참고해 편하게 적어 주세요.',
+  '• 무엇: 랜딩페이지 / 대시보드 / 포스터 / 모바일 앱',
+  '• 어떤 곳·서비스: 예) 성수동 베이커리 카페',
+  '• 느낌: 예) 따뜻한, 빈티지, 아침',
+  '• 꼭 쓰거나 피하고 싶은 색: 예) 브랜드색 #8B6B5A, 형광색은 피하기',
+];
+const CHAT_TEMPLATE_INPUT = '무엇: \n어떤 곳·서비스: \n느낌: \n꼭 쓰거나 피할 색: ';
+const CHAT_MAX_CHARS = 1000;
+const CHAT_REPLY_MS = 1600;
+const CHAT_PROGRESS_MS = 120;
+const CHAT_ERROR_WORD = '에러';
+const CANDIDATE_LETTERS = ['A', 'B', 'C'];
+
+// ai.html이 처음 보여 줄 대화: 템플릿 → 요청 → 되묻기 → 답 → 후보 추천
+const CHAT_DEMO = [
+  { role: 'template' },
+  { role: 'user', text: '성수동에 있는 빈티지 베이커리 카페 홈페이지를 만들고 싶어요' },
+  { role: 'assistant', kind: 'question', text: '좋아요. 분위기를 하나만 더 알려 주세요. 아침의 밝고 따뜻한 느낌인가요, 저녁의 차분한 느낌인가요?' },
+  { role: 'user', text: '아침 느낌으로 따뜻하게요. 형광색은 피해 주세요' },
+  { role: 'assistant', kind: 'recommendation', text: '따뜻한 아침 분위기로 후보 3개를 만들었어요. 밝기와 포인트 색이 서로 다릅니다.', candidates: CHAT_CANDIDATES },
+].map((m, i) => ({ ...m, id: i + 1 }));
+const CHAT_DEMO_RECOMMENDATION_ID = CHAT_DEMO.find((m) => m.kind === 'recommendation').id;
 
 // 색상 팝업에 보여 줄 컬러 키트 기본 색 42개 (docs/references/color-kit.md §4)
 const KIT_COLORS = [
@@ -285,7 +332,10 @@ function initWorkspace() {
   const preview = document.getElementById('preview');
 
   const state = {
-    mode: document.body.dataset.palette === 'ai' ? 'ai' : 'harmony',
+    // AI 후보·공유 링크로 적용한 팔레트. 없으면 기준색·조화 규칙에서 계산한다.
+    applied: document.body.dataset.palette === 'ai'
+      ? { source: 'ai', key: CHAT_DEMO_RECOMMENDATION_ID + ':a', label: CHAT_CANDIDATES[0].name, palette: CHAT_CANDIDATES[0].palette }
+      : null,
     base: DEFAULT_BASE,
     rule: DEFAULT_RULE,
     category: DEFAULT_CATEGORY,
@@ -298,10 +348,8 @@ function initWorkspace() {
     },
   };
 
-  const palette = () => {
-    const p = state.mode === 'ai' ? AI_PALETTE : harmonyPalette(state.base, state.rule);
-    return { ...p, muted: mutedOn(p.bg, p.muted), text: textOn(p.bg), onPrimary: textOn(p.primary), onAccent: textOn(p.accent) };
-  };
+  const palette = () => normalizePalette(state.applied ? state.applied.palette : harmonyPalette(state.base, state.rule));
+  let chat = null;
 
   const tabInfo = (key) => {
     if (key === 'html') return { label: 'preview/' + state.category + '.html', icon: ['html', 'H'] };
@@ -452,8 +500,20 @@ function initWorkspace() {
     });
   };
 
+  // 팔레트 바 맨 앞의 출처 표시: 색채학 조화 / AI 추천 · 이름 / 공유받은 팔레트
+  const renderSource = () => {
+    const chip = document.getElementById('palette-source');
+    if (!chip) return;
+    const source = state.applied ? state.applied.source : 'harmony';
+    chip.dataset.source = source;
+    chip.textContent = source === 'ai' ? 'AI 추천 · ' + state.applied.label : source === 'shared' ? '공유받은 팔레트' : '색채학 조화';
+    const back = document.getElementById('back-to-harmony');
+    if (back) back.hidden = !state.applied;
+  };
+
   const renderAll = () => {
     const p = palette();
+    renderSource();
     renderSwatches(p);
     renderPreview(p);
     renderPane('top', p);
@@ -461,6 +521,7 @@ function initWorkspace() {
     renderTree();
     const copyBtn = document.getElementById('copy-btn');
     if (copyBtn) copyBtn.disabled = state.panes.bottom.active === null;
+    if (chat) chat.render(false);
   };
 
   document.querySelectorAll('[data-category]').forEach((btn) => {
@@ -518,12 +579,14 @@ function initWorkspace() {
   if (harmony) {
     harmony.addEventListener('change', () => withTransition(() => {
       state.rule = harmony.value;
+      state.applied = null;
       renderAll();
     }));
   }
 
   const applyBase = (hex) => {
     state.base = hex.toUpperCase();
+    state.applied = null;
     const input = document.getElementById('base-hex');
     if (input) input.value = state.base;
     const chip = document.getElementById('base-chip');
@@ -547,8 +610,288 @@ function initWorkspace() {
     });
   }
 
+  const backBtn = document.getElementById('back-to-harmony');
+  if (backBtn) {
+    backBtn.addEventListener('click', () => withTransition(() => {
+      state.applied = null;
+      renderAll();
+    }));
+  }
+
+  // 공유 링크: 카테고리와 색 HEX만 주소 해시에 담는다. 대화·근거·키워드는 넣지 않는다.
+  const shareBtn = document.getElementById('share-btn');
+  if (shareBtn) {
+    shareBtn.addEventListener('click', () => {
+      const url = new URL('./studio.html' + previewHash(state.category, palette()), location.href).href;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(url).then(
+          () => toast('공유 링크를 복사했습니다. 카테고리와 색 HEX만 담겨 있습니다.'),
+          () => toast('클립보드에 쓰지 못했습니다 (프로토타입)'),
+        );
+      } else {
+        toast('파일로 열면 복사할 수 없습니다. 로컬 서버로 열어 주세요 (프로토타입)');
+      }
+    });
+  }
+
+  // 공유 링크로 열렸으면 해시를 검증해 적용하고 주소에서 지운다. 처음 열 때만 읽는다.
+  if (location.hash.length > 1) {
+    const shared = readPreviewHash();
+    if (shared) {
+      state.applied = { source: 'shared', key: null, label: '', palette: shared.p };
+      state.category = shared.category;
+      state.history = [shared.category];
+      toast('공유받은 팔레트를 적용했습니다');
+    } else {
+      toast('공유 링크 형식이 올바르지 않아 기본 팔레트로 시작합니다');
+    }
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  chat = initChat({
+    normalize: normalizePalette,
+    appliedKey: () => (state.applied ? state.applied.key : null),
+    apply: (candidate) => withTransition(() => {
+      state.applied = { source: 'ai', key: candidate.key, label: candidate.name, palette: candidate.palette };
+      navigate(candidate.category);
+      renderAll();
+    }),
+    openWiki: (fileName) => {
+      openTab('wiki:' + fileName);
+      renderAll();
+    },
+  });
+
   initColorPicker(applyBase);
   renderAll();
+}
+
+// 텍스트 색은 받은 값을 쓰지 않고 바탕에서 다시 계산한다 (AI 후보·공유 링크도 같다)
+function normalizePalette(p) {
+  return { ...p, muted: mutedOn(p.bg, p.muted), text: textOn(p.bg), onPrimary: textOn(p.primary), onAccent: textOn(p.accent) };
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+// AI 채팅 패널. 실제 AI 호출 없이 정해진 답을 보여 준다. 대화는 메모리에만 있고 새로고침하면 사라진다.
+// 메시지에 '에러'를 넣으면 응답 검증 실패 안내를 볼 수 있다.
+function initChat(hooks) {
+  const log = document.getElementById('chat-log');
+  if (!log) return null;
+  const input = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('chat-send');
+  const stopBtn = document.getElementById('chat-stop');
+  const count = document.getElementById('chat-count');
+  const status = document.getElementById('chat-status');
+
+  const chat = { messages: CHAT_DEMO.slice(), waiting: null, nextId: CHAT_DEMO.length + 1, openDetails: new Set() };
+  const newId = () => chat.nextId++;
+
+  const updateCount = () => {
+    count.textContent = input.value.length + ' / ' + CHAT_MAX_CHARS;
+  };
+
+  const swatchList = (palette) => {
+    const p = hooks.normalize(palette);
+    const list = el('ul', 'cand-swatches');
+    list.setAttribute('aria-label', '팔레트 7색');
+    [['Bg', p.bg], ['Surface', p.surface], ['Primary', p.primary], ['Secondary', p.secondary], ['Accent', p.accent], ['Text', p.text], ['Muted', p.muted]]
+      .forEach(([role, hex]) => {
+        const li = el('li');
+        const chip = el('span', 'chip');
+        chip.style.background = hex;
+        li.append(chip, el('span', 'role', role), el('span', 'hexv', hex));
+        list.append(li);
+      });
+    return list;
+  };
+
+  const candidateCard = (messageId, candidate, index) => {
+    const key = messageId + ':' + candidate.id;
+    const applied = hooks.appliedKey() === key;
+    const card = el('article', 'cand' + (applied ? ' applied' : ''));
+    const title = CANDIDATE_LETTERS[index] + ' · ' + candidate.name;
+    card.setAttribute('aria-label', '후보 ' + title);
+
+    const head = el('header', 'cand-head');
+    head.append(el('strong', '', title));
+    const applyBtn = el('button', 'ws-btn' + (applied ? '' : ' action'), applied ? '적용됨' : '적용');
+    applyBtn.type = 'button';
+    applyBtn.disabled = applied;
+    applyBtn.addEventListener('click', () => hooks.apply({ ...candidate, key }));
+    head.append(applyBtn);
+
+    const details = el('details', 'cand-detail');
+    details.open = chat.openDetails.has(key);
+    details.addEventListener('toggle', () => {
+      if (details.open) chat.openDetails.add(key);
+      else chat.openDetails.delete(key);
+    });
+    details.append(el('summary', '', '근거 보기'), el('h4', '', '추천 근거'), el('p', '', candidate.rationale), el('h4', '', '참고한 배색 사례'));
+    const sources = el('ul');
+    candidate.sources.forEach(([fileName, label]) => {
+      const li = el('li');
+      const link = el('button', 'ws-link', fileName);
+      link.type = 'button';
+      link.addEventListener('click', () => hooks.openWiki(fileName));
+      li.append(link, document.createTextNode(' · ' + label));
+      sources.append(li);
+    });
+    details.append(sources, el('h4', '', '더 찾아볼 레퍼런스'));
+    candidate.references.forEach((ref) => {
+      const box = el('div', 'ref');
+      box.append(el('strong', '', ref.name), document.createTextNode(' · ' + ref.host), el('p', '', ref.reason), el('span', 'q', ref.query));
+      const row = el('div', 'row');
+      const open = el('button', 'ws-link', '사이트 열기 ↗');
+      open.type = 'button';
+      open.addEventListener('click', () => toast('실제 앱에서는 새 탭으로 사이트를 엽니다 (noopener)'));
+      const copy = el('button', 'ws-link', '검색어 복사');
+      copy.type = 'button';
+      copy.addEventListener('click', () => toast('검색어를 복사했습니다 (프로토타입)'));
+      row.append(open, copy);
+      box.append(row);
+      details.append(box);
+    });
+
+    card.append(head, el('p', 'cand-sum', candidate.summary), swatchList(candidate.palette), details);
+    return card;
+  };
+
+  const messageNode = (m) => {
+    if (m.role === 'template') {
+      const box = el('div', 'msg ai template');
+      CHAT_TEMPLATE.forEach((line) => box.append(el('p', '', line)));
+      const fill = el('button', 'ws-link', '템플릿 넣기');
+      fill.type = 'button';
+      fill.addEventListener('click', () => {
+        input.value = CHAT_TEMPLATE_INPUT;
+        updateCount();
+        input.focus();
+      });
+      box.append(fill);
+      return box;
+    }
+    if (m.role === 'user') return el('div', 'msg user', m.text);
+    if (m.role === 'notice') {
+      const box = el('div', 'msg notice' + (m.retry ? ' error' : ''));
+      box.append(el('p', '', m.text));
+      if (m.retry) {
+        const retry = el('button', 'ws-btn', '다시 시도');
+        retry.type = 'button';
+        retry.addEventListener('click', () => {
+          chat.messages = chat.messages.filter((x) => x !== m);
+          startReply(true);
+        });
+        box.append(retry);
+      }
+      return box;
+    }
+    const box = el('div', 'msg ai');
+    if (m.kind === 'question') box.append(el('span', 'msg-tag', '질문'));
+    box.append(el('p', '', m.text));
+    if (m.kind === 'recommendation') {
+      const cards = el('div', 'cand-list');
+      m.candidates.forEach((c, i) => cards.append(candidateCard(m.id, c, i)));
+      box.append(cards);
+    }
+    return box;
+  };
+
+  const pendingText = () => '추천을 만드는 중… (' + chat.waiting.received + '자 수신)';
+
+  const render = (scroll) => {
+    const nodes = chat.messages.map(messageNode);
+    if (chat.waiting) {
+      const pending = el('div', 'msg ai pending', pendingText());
+      pending.id = 'chat-pending';
+      nodes.push(pending);
+    }
+    log.replaceChildren(...nodes);
+    sendBtn.hidden = Boolean(chat.waiting);
+    stopBtn.hidden = !chat.waiting;
+    input.disabled = Boolean(chat.waiting);
+    status.textContent = chat.waiting ? '응답을 기다리는 중' : '';
+    if (scroll) log.scrollTop = log.scrollHeight;
+  };
+
+  const lastUserText = () => {
+    const users = chat.messages.filter((m) => m.role === 'user');
+    return users.length ? users[users.length - 1].text : '';
+  };
+
+  // 되묻기를 한 번도 안 했으면 되묻고, 그다음부터는 후보를 낸다
+  const replyFor = (text, retrying) => {
+    if (!retrying && text.includes(CHAT_ERROR_WORD)) {
+      return { id: newId(), role: 'notice', retry: true, text: '응답을 읽지 못했습니다 (JSON 검증 실패). 같은 대화로 다시 시도할 수 있습니다.' };
+    }
+    const asked = chat.messages.some((m) => m.kind === 'question' || m.kind === 'recommendation');
+    if (!asked) {
+      return { id: newId(), role: 'assistant', kind: 'question', text: '어떤 화면에 쓸 팔레트인가요? 랜딩페이지·대시보드·포스터·모바일 앱 중에서 알려 주세요.' };
+    }
+    return { id: newId(), role: 'assistant', kind: 'recommendation', text: '말씀하신 방향으로 후보를 만들었어요. 마음에 드는 후보를 적용해 보세요.', candidates: CHAT_CANDIDATES };
+  };
+
+  const stopWaiting = () => {
+    window.clearInterval(chat.waiting.timer);
+    window.clearTimeout(chat.waiting.done);
+    chat.waiting = null;
+  };
+
+  const startReply = (retrying) => {
+    const text = lastUserText();
+    chat.waiting = { received: 0 };
+    chat.waiting.timer = window.setInterval(() => {
+      chat.waiting.received += 37;
+      const pending = document.getElementById('chat-pending');
+      if (pending) pending.textContent = pendingText();
+    }, CHAT_PROGRESS_MS);
+    chat.waiting.done = window.setTimeout(() => {
+      stopWaiting();
+      chat.messages.push(replyFor(text, retrying));
+      render(true);
+    }, CHAT_REPLY_MS);
+    render(true);
+  };
+
+  const send = () => {
+    const text = input.value.trim();
+    if (!text || chat.waiting) return;
+    chat.messages.push({ id: newId(), role: 'user', text });
+    input.value = '';
+    updateCount();
+    startReply(false);
+  };
+
+  sendBtn.addEventListener('click', send);
+  stopBtn.addEventListener('click', () => {
+    stopWaiting();
+    chat.messages.push({ id: newId(), role: 'notice', text: '중지했습니다. 보낸 메시지는 남아 있어요.' });
+    render(true);
+    input.focus();
+  });
+  // Enter는 보내기, Shift+Enter는 줄바꿈. 한글 조합 중 Enter는 보내지 않는다.
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    send();
+  });
+  input.addEventListener('input', updateCount);
+  document.getElementById('chat-new').addEventListener('click', () => {
+    if (chat.waiting) stopWaiting();
+    chat.messages = [{ id: newId(), role: 'template' }];
+    chat.openDetails.clear();
+    render(true);
+    toast('대화를 지웠습니다. 대화는 메모리에만 있었습니다.');
+  });
+
+  updateCount();
+  render(true);
+  return { render };
 }
 
 // 기준색 입력란·색 칩을 누르면 여는 색상 팝업. popover 속성으로 바깥 클릭·Esc 닫기를 브라우저에 맡긴다.

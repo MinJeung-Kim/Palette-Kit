@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>4. AI 추천 결과 · PaletteKit 프로토타입</title>
+  <title>4. AI 채팅 추천 · PaletteKit 프로토타입</title>
   <link rel="stylesheet" href="./prototype.css">
   <script src="./prototype.js" defer></script>
 </head>
@@ -15,7 +15,7 @@
       <a href="./studio.html">1 스튜디오</a>
       <a href="./folder.html">2 폴더 연결</a>
       <a href="./apikey.html">3 API 키</a>
-      <a href="./ai.html">4 AI 추천</a>
+      <a href="./ai.html">4 AI 채팅</a>
       <a href="./scaffold.html">5 프로젝트 생성</a>
       <span class="sep" aria-hidden="true"></span>
       <a href="./empty.html">빈 상태</a>
@@ -26,7 +26,7 @@
 
   <div class="app-header">
     <span class="logo" aria-hidden="true">PK</span>
-    <h1 class="title"><strong class="vtt-ai">빈티지 베이커리 카페</strong><span>4. AI + Wiki 추천 결과 (P1) · Claude</span></h1>
+    <h1 class="title"><strong class="vtt-ai">빈티지 베이커리 카페</strong><span>4. AI 채팅 추천 (P1) · Claude</span></h1>
     <div class="ws-seg" role="group" aria-label="디자인 카테고리">
       <button type="button" data-category="landing" aria-pressed="true">랜딩페이지</button>
       <button type="button" data-category="dashboard" aria-pressed="false">대시보드</button>
@@ -41,15 +41,25 @@
   </div>
 
   <div class="palette-bar">
-    <div class="ws-seg" role="group" aria-label="생성 모드">
-      <button type="button" aria-pressed="false">색채학 조화</button>
-      <button type="button" aria-pressed="true">AI + Wiki</button>
-    </div>
-    <label class="ctl">기준색 <input type="text" class="hex" value="#8B6B5A"></label>
-    <label class="ctl">키워드 <input type="text" class="keywords" value="카페, 빈티지"></label>
-    <button type="button" class="ws-btn action" data-toast="다시 추천을 요청합니다 (프로토타입)">✨ 다시 추천</button>
-    <span class="hint">WCAG 보정 통과</span>
-    <ul class="swatch-row" id="swatches" aria-label="추천 팔레트"></ul>
+    <span class="source-chip" id="palette-source" aria-live="polite">색채학 조화</span>
+    <button type="button" class="ws-btn" id="back-to-harmony" hidden>색채학으로 돌아가기</button>
+    <span class="ctl">기준색
+      <span class="base-field">
+        <button type="button" class="base-chip" id="base-chip" aria-label="색상 선택 팝업 열기" aria-haspopup="dialog" aria-expanded="false" aria-controls="color-popover"></button>
+        <input type="text" class="hex" id="base-hex" value="#3B82F6" aria-label="기준색 HEX (누르면 색상 팝업, Alt+↓)" aria-describedby="hex-msg" aria-haspopup="dialog" aria-expanded="false" aria-controls="color-popover">
+      </span>
+    </span>
+    <label class="ctl">조화 규칙
+      <select id="harmony">
+        <option value="complementary">보색 (H+180°)</option>
+        <option value="analogous">유사색 (H±30°)</option>
+        <option value="triadic">3원색 (H+120°, H+240°)</option>
+      </select>
+    </label>
+    <button type="button" class="ws-btn action" id="gen-btn">팔레트 생성</button>
+    <span class="hint" id="hex-msg" aria-live="polite">#RRGGBB 형식</span>
+    <ul class="swatch-row" id="swatches" aria-label="현재 팔레트"></ul>
+    <button type="button" class="ws-btn" id="share-btn" title="카테고리와 색 HEX만 담은 링크를 복사합니다">🔗 공유 링크 복사</button>
   </div>
 
   <div class="workspace">
@@ -76,27 +86,22 @@
           <li><button type="button" data-open="tailwind"><span class="fi css">TW</span>tailwind.css</button></li>
         </ul>
       </section>
-      <section class="side-panel insight active" id="panel-ai" aria-label="AI 추천">
-        <p class="side-head">AI 추천 <span class="tag">Claude</span></p>
-        <h3>추천 근거</h3>
-        <p>아침 손님이 많은 베이커리 카페의 따뜻한 인상을 위해 크림 바탕에 모카 브라운을 주조색으로 두고, 레트로 무드의 오렌지를 CTA 버튼에만 작게 써서 시선을 모았습니다. 베이스 2색 + 포인트 1색 원칙을 따랐습니다.</p>
-        <h3>참고한 배색 사례</h3>
-        <ul>
-          <li><button type="button" class="ws-link" data-open="wiki:06-industry-palettes.md">06-industry-palettes.md</button> · 03 베이커리·브런치</li>
-          <li><button type="button" class="ws-link" data-open="wiki:07-mood-two-tones.md">07-mood-two-tones.md</button> · 레트로 ① Cream + Orange</li>
-        </ul>
-        <h3>더 찾아볼 레퍼런스</h3>
-        <div class="ref">
-          <strong>Land-book</strong> · land-book.com<br>
-          카페·베이커리 랜딩페이지의 히어로 구성과 CTA 위치를 비교해 보세요.<br>
-          <span class="q">vintage bakery cafe landing page</span>
-          <div class="row"><button type="button" class="ws-link" data-toast="실제 앱에서는 새 탭으로 사이트를 엽니다">사이트 열기 ↗</button><button type="button" class="ws-link" data-toast="검색어를 복사했습니다 (프로토타입)">검색어 복사</button></div>
+      <section class="side-panel chat-panel active" id="panel-ai" aria-label="AI 채팅">
+        <div class="chat-head">
+          <p class="side-head">AI 채팅 <span class="tag">Claude</span></p>
+          <button type="button" class="ws-link" id="chat-new">새 대화</button>
         </div>
-        <div class="ref">
-          <strong>SAVEE</strong> · savee.com<br>
-          크림·브라운 톤의 카페 브랜딩 무드보드를 모아 분위기를 넓혀 보세요.<br>
-          <span class="q">cafe branding warm cream</span>
-          <div class="row"><button type="button" class="ws-link" data-toast="실제 앱에서는 새 탭으로 사이트를 엽니다">사이트 열기 ↗</button><button type="button" class="ws-link" data-toast="검색어를 복사했습니다 (프로토타입)">검색어 복사</button></div>
+        <p class="side-note">대화는 이 탭의 메모리에만 있고 새로고침하면 사라집니다. (프로토타입: 메시지에 '에러'를 넣으면 실패 안내를 볼 수 있습니다)</p>
+        <div class="chat-log" id="chat-log" role="log" aria-label="대화"></div>
+        <div class="chat-compose">
+          <label class="sr-only" for="chat-input">메시지</label>
+          <textarea id="chat-input" rows="3" maxlength="1000" placeholder="원하는 느낌을 자연어로 적어 주세요 (Enter 보내기, Shift+Enter 줄바꿈)"></textarea>
+          <div class="chat-actions">
+            <span class="chat-count" id="chat-count"></span>
+            <span class="sr-only" id="chat-status" aria-live="polite"></span>
+            <button type="button" class="ws-btn action" id="chat-send">보내기</button>
+            <button type="button" class="ws-btn" id="chat-stop" hidden>■ 중지</button>
+          </div>
         </div>
       </section>
     </aside>
@@ -164,6 +169,13 @@
       </div>
       <div class="preview-foot"><span id="contrast-msg" aria-live="polite"></span><a href="./scaffold.html">다음: 프로젝트 생성 →</a></div>
     </section>
+  </div>
+  <div class="color-popover" id="color-popover" popover role="dialog" aria-label="기준색 선택">
+    <div class="cp-head"><span class="cp-preview" id="cp-preview"></span><div><strong id="cp-hex">#3B82F6</strong><span class="cp-sub" id="cp-name">직접 입력한 색</span></div></div>
+    <label class="cp-native">시스템 색 선택기로 직접 고르기 <input type="color" id="cp-native" value="#3b82f6"></label>
+    <p class="cp-title">컬러 키트 기본 색 42</p>
+    <div class="cp-grid" id="cp-grid"></div>
+    <div class="cp-foot"><span class="cp-sub">고르면 바로 팔레트에 반영됩니다</span><button type="button" class="ws-btn" id="cp-close">닫기</button></div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
