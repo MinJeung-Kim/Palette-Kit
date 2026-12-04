@@ -1,0 +1,56 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--icon-button-radius);
+  background: transparent;
+  color: var(--icon-button-text);
+  font-size: var(--icon-button-font-size);
+  line-height: 1;
+  cursor: pointer;
+  @include focus-ring;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: var(--icon-button-hover-bg);
+    color: var(--icon-button-hover-text);
+  }
+
+  &:disabled {
+    color: var(--icon-button-disabled-text);
+    cursor: not-allowed;
+  }
+}
+
+.sm {
+  --icon-button-size: 20px;
+  --icon-button-radius: 4px;
+  --icon-button-font-size: 15px;
+}
+
+.md {
+  --icon-button-size: 28px;
+  --icon-button-radius: 6px;
+  --icon-button-font-size: 16px;
+}
+
+.studio {
+  --icon-button-text: #{$color-text};
+  --icon-button-hover-bg: #{$color-panel-2};
+  --icon-button-hover-text: #{$color-text};
+  --icon-button-disabled-text: #{$color-disabled};
+}
+
+.owl {
+  --icon-button-text: #{$owl-muted};
+  --icon-button-hover-bg: #{$owl-selection};
+  --icon-button-hover-text: #{$owl-text-strong};
+  --icon-button-disabled-text: #{$owl-selection};
+}

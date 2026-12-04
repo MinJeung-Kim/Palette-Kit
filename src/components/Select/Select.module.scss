@@ -2,17 +2,18 @@
 @use '../../styles/mixins' as *;
 
 .select {
-  padding: 4px 8px;
-  border: 1px solid $color-border;
-  border-radius: 6px;
-  background: $color-panel;
-  color: $color-text;
-  font: inherit;
-  font-size: 12px;
+  @include form-field;
   cursor: pointer;
-  @include focus-ring;
 
   &:hover {
     border-color: $color-muted;
   }
+}
+
+.sm {
+  @include form-field-sm;
+}
+
+.md {
+  @include form-field-md;
 }

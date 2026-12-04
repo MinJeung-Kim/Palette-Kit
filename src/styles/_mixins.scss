@@ -54,3 +54,23 @@
     color: $owl-text-strong;
   }
 }
+
+// 입력란·선택 상자 공통 모양 (TextInput·Select가 함께 쓴다)
+@mixin form-field {
+  border: 1px solid $color-border;
+  border-radius: 6px;
+  background: $color-bg;
+  color: $color-text;
+  font: inherit;
+  @include focus-ring;
+}
+
+@mixin form-field-sm {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+@mixin form-field-md {
+  padding: 6px 8px;
+  font-size: 13px;
+}
