@@ -32,3 +32,17 @@
 .masked {
   font-family: $font-mono;
 }
+
+.connected,
+.failed {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.connected {
+  color: $color-action;
+}
+
+.failed {
+  color: $color-danger;
+}

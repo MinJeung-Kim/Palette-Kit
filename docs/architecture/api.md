@@ -87,6 +87,17 @@ PaletteKit에는 자체 서버 API가 없다. 이 문서는 **브라우저가 AI
 5. (팔레트 추천) `sources[].file`이 이번 요청의 `<design_wiki>`에 들어간 파일인지, `references[].url`이 `https`이고 호스트가 `<design_wiki>` 본문에 등장한 URL의 호스트 중 하나인지 확인한다. 아니면 그 항목을 버린다.
 6. 실패 시 아래 "에러 응답 형식"에 따라 처리한다.
 
+### 연결 테스트
+키 설정 창의 [연결 테스트]는 선택한 공급사의 모델 조회 API를 부른다. 토큰을 쓰지 않으므로 비용이 없다.
+
+| 공급사 | 요청 |
+| --- | --- |
+| Anthropic | `GET https://api.anthropic.com/v1/models/{model}` (`x-api-key`, `anthropic-version`, 직접 호출 헤더) |
+| OpenAI | `GET https://api.openai.com/v1/models/{model}` (`Authorization: Bearer`) |
+| Google Gemini | `GET https://generativelanguage.googleapis.com/v1beta/models/{model}` (`x-goog-api-key`) |
+
+결과 분류: 2xx 연결됨 / 401 키 오류(Gemini는 400 + `API_KEY_INVALID`) / 403 권한 없음 / 404 모델 없음 / 429 한도 초과 / 5xx 공급사 장애 / 연결 실패·CORS 차단 / 시간 초과(15초). 결과는 메모리에만 두고 저장하지 않는다.
+
 ## 실시간 이벤트
 자체 실시간 서버는 없다. 팔레트 추천과 프로젝트 생성 모두 AI 응답을 **SSE 스트리밍**(`stream: true`)으로 받는다.
 
