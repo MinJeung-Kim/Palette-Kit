@@ -19,6 +19,38 @@
   font-size: 12px;
 }
 
+.source {
+  padding: 4px 10px;
+  border: 1px solid $color-border;
+  border-radius: 999px;
+  background: $color-bg;
+  color: $color-muted;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ai {
+  border-color: $color-focus;
+  color: $color-text;
+}
+
+.shared {
+  border-color: $color-action;
+  color: $color-text;
+}
+
+.button {
+  padding: 5px 10px;
+  border: 1px solid $color-border;
+  border-radius: 6px;
+  background: $color-panel-2;
+  color: $color-text;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  @include focus-ring;
+}
+
 .select {
   padding: 6px 8px;
   border: 1px solid $color-border;
