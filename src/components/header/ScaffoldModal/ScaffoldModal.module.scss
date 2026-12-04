@@ -64,31 +64,11 @@
   list-style: none;
 }
 
-.confirm {
-  display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid $color-danger;
-  border-radius: 6px;
-  font-size: 13px;
-
-  p {
-    margin: 0;
-  }
-}
 
 .progress {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  margin: 0;
   color: $color-muted;
-  font-family: $font-mono;
-  font-size: 12px;
-}
-
-.bar {
-  flex: 1;
-  accent-color: $color-action;
+  font-size: 13px;
 }
 
 .done {

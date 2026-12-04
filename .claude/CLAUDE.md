@@ -26,17 +26,17 @@
 - 도메인 용어, 외부 연동, 반복 실수, 결정 기록, 작업 절차는 `.claude/wiki/`에 있다.
 - 작업 시작 시 `wiki/README.md`의 목차에서 관련 문서만 골라 읽는다. 전부 미리 읽지 않는다.
 - 작업 중 알게 된 비자명한 사실(반복 실수, 숨은 비즈니스 규칙, 설계 결정)은 해당 wiki 문서에 반영하거나 반영을 제안한다.
-- `.claude/wiki/`(하네스 지식 문서)와 제품 기능의 `wiki/`(사용자 로컬 폴더에 시딩되는 디자인 규칙 문서)는 서로 다른 것이다. 혼동하지 않는다.
+- `.claude/wiki/`(하네스 지식 문서)와 제품 기능의 wiki(앱에 내장된 디자인 규칙 문서, `src/core/wikiSeeds.ts`)는 서로 다른 것이다. 혼동하지 않는다.
 
 ## Project Overview
 
-- PaletteKit: UI/UX 디자이너·프론트엔드 개발자용 사내·팀 웹 도구(수십 명). 컬러 팔레트를 조합하면 4종 카테고리(`landing`·`dashboard`·`poster`·`mobile`) 와이어프레임 프리뷰와 CSS·SCSS·Tailwind 코드를 즉시 보여주고, 사용자 로컬 `wiki/`(디자인 규칙·컬러 키트·레퍼런스 사이트)와 AI를 결합해 근거·레퍼런스가 붙은 팔레트 추천과 프로토타입 스타터 킷 생성을 한다.
-- 백엔드 서버·DB가 없는 Zero-Backend 구조다. 브라우저가 연산, 로컬 파일 입출력(File System Access API), AI 호출(BYOK: 사용자 키로 Claude·OpenAI·Gemini 직접 호출)을 모두 담당하고, AWS는 정적 번들 배포만 한다.
+- PaletteKit: UI/UX 디자이너·프론트엔드 개발자용 사내·팀 웹 도구(수십 명). 컬러 팔레트를 조합하면 4종 카테고리(`landing`·`dashboard`·`poster`·`mobile`) 와이어프레임 프리뷰와 CSS·SCSS·Tailwind 코드를 즉시 보여주고, 앱 내장 wiki(디자인 규칙·컬러 키트·레퍼런스 사이트)와 AI를 결합해 근거·레퍼런스가 붙은 팔레트 추천과 프로토타입 스타터 킷(ZIP) 생성을 한다. 사용자 기기의 파일은 읽거나 쓰지 않는다.
+- 백엔드 서버·DB가 없는 Zero-Backend 구조다. 브라우저가 연산, ZIP 내려받기, AI 호출(BYOK: 사용자 키로 Claude·OpenAI·Gemini 직접 호출)을 모두 담당하고, AWS는 정적 번들 배포만 한다.
 
 ## Tech Stack
 
 - 프론트엔드: React 19, TypeScript, Vite, SCSS(CSS Module), Zustand, zod, JSZip — 상세는 `rules/frontend.md`
-- 브라우저 API: File System Access API, Web Crypto API (AES-GCM)
+- 브라우저 API: Web Crypto API (AES-GCM)
 - AI: Anthropic Claude, OpenAI, Google Gemini (BYOK, 브라우저 직접 호출) — `wiki/integrations.md`
 - 배포: AWS S3(Private, OAC) + CloudFront(HTTPS, ACM, CSP) + Route 53, GitHub Actions(AWS OIDC)
 - 백엔드: 없음 — `wiki/decisions/0001-zero-backend-byok.md`

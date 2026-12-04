@@ -12,11 +12,9 @@ interface ChatEntryViewProps {
   /** 응답을 기다리는 중이면 [다시 시도]를 막는다 */
   waiting: boolean;
   appliedKey: string | null;
-  wikiFileNames: readonly string[];
   onInsertTemplate: () => void;
   onRetry: (noticeId: number) => void;
   onApply: (messageId: number, candidate: PaletteCandidate, brief: DesignBrief) => void;
-  onOpenWiki: (fileName: string) => void;
 }
 
 /** 대화 한 줄. AI 글은 React 텍스트 노드로만 그린다. */
@@ -24,11 +22,9 @@ export function ChatEntryView({
   entry,
   waiting,
   appliedKey,
-  wikiFileNames,
   onInsertTemplate,
   onRetry,
   onApply,
-  onOpenWiki,
 }: ChatEntryViewProps) {
   switch (entry.role) {
     case 'template':
@@ -78,8 +74,6 @@ export function ChatEntryView({
                   index={index}
                   applied={appliedKey === `${entry.id}:${candidate.id}`}
                   onApply={() => onApply(entry.id, candidate, reply.brief)}
-                  wikiFileNames={wikiFileNames}
-                  onOpenWiki={onOpenWiki}
                 />
               ))}
             </div>

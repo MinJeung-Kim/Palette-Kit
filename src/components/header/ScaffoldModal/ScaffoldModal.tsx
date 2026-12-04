@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { CATEGORY_LABELS } from '@/core/categories';
 import { STARTER_ZIP_FILE_NAME } from '@/core/templates';
-import type { ScaffoldPhase } from '@/hooks/useProjectScaffold';
 import { useProjectScaffold } from '@/hooks/useProjectScaffold';
 import type { TargetFramework, TargetStyling } from '@/types/palettekit';
 import { Button } from '@/components/shared/Button/Button';
@@ -21,34 +20,20 @@ const STYLING_OPTIONS: { value: TargetStyling; label: string }[] = [
   { value: 'css', label: 'CSS' },
 ];
 
-const ERROR_MESSAGES: Record<Extract<ScaffoldPhase, { step: 'error' }>['reason'], string> = {
-  'no-folder': '폴더를 고르지 않아 만들지 않았습니다. 다시 [생성 시작]을 눌러 폴더를 골라 주세요.',
-  failed: '파일을 쓰지 못했습니다. 폴더 권한을 확인하고 다시 시도해 주세요.',
-};
+const MESSAGES = {
+  guide: `설정 파일·기본 화면·색 토큰 파일과 설치 스크립트(setup.sh·setup.bat)를 ${STARTER_ZIP_FILE_NAME}으로 내려받습니다. 앱은 기기에 파일을 직접 쓰지 않습니다.`,
+  zipping: 'ZIP을 만드는 중입니다…',
+  done: `${STARTER_ZIP_FILE_NAME}을 내려받았습니다. 압축을 풀고 setup.sh(Windows는 setup.bat)를 실행하세요.`,
+  error: 'ZIP을 만들지 못했습니다. 다시 시도해 주세요.',
+} as const;
 
 interface ScaffoldModalProps {
   onClose: () => void;
 }
 
-/** 생성 대상 안내: 연결한 폴더 / 폴더 선택 예정 / ZIP 내려받기 */
-function targetGuide(folderSupported: boolean, folderName: string | null): string {
-  if (!folderSupported) {
-    return `이 브라우저는 폴더에 직접 쓸 수 없어 ${STARTER_ZIP_FILE_NAME}으로 내려받습니다. wiki 기본 문서와 설치 스크립트(setup.sh·setup.bat)가 함께 들어 있습니다.`;
-  }
-  if (folderName) return `연결한 폴더 "${folderName}"에 만듭니다. wiki/ 문서는 건드리지 않습니다.`;
-  return '아직 연결한 폴더가 없습니다. [생성 시작]을 누르면 만들 폴더를 먼저 고릅니다.';
-}
-
-function doneMessage(phase: Extract<ScaffoldPhase, { step: 'done' }>, folderName: string | null) {
-  if (phase.target === 'zip') {
-    return `${STARTER_ZIP_FILE_NAME}을 내려받았습니다. 압축을 풀고 setup.sh(Windows는 setup.bat)를 실행하세요.`;
-  }
-  return `"${folderName ?? '폴더'}"에 파일 ${phase.written}개를 만들었습니다. 그 폴더에서 pnpm install 후 pnpm dev로 실행하세요.`;
-}
-
 /**
- * 프로젝트 생성 창. 지금 팔레트·카테고리로 정적 템플릿과 색 토큰 파일을 만든다.
- * 브라우저 <dialog>로 띄우고 Esc 닫기를 브라우저에 맡긴다. 쓰는 중에는 닫지 않는다.
+ * 프로젝트 생성 창. 지금 팔레트·카테고리로 정적 템플릿과 색 토큰 파일을 만들어 ZIP으로 내려받는다.
+ * 브라우저 <dialog>로 띄우고 Esc 닫기를 브라우저에 맡긴다. ZIP을 만드는 중에는 닫지 않는다.
  */
 export function ScaffoldModal({ onClose }: ScaffoldModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -57,7 +42,7 @@ export function ScaffoldModal({ onClose }: ScaffoldModalProps) {
   const [framework, setFramework] = useState<TargetFramework>('react');
   const [styling, setStyling] = useState<TargetStyling>('scss');
   const { phase } = scaffold;
-  const writing = phase.step === 'writing';
+  const zipping = phase.step === 'zipping';
   const files = scaffold.filesFor({ framework, styling });
 
   useEffect(() => {
@@ -71,11 +56,11 @@ export function ScaffoldModal({ onClose }: ScaffoldModalProps) {
     }
     const handleCancel = (event: Event) => {
       event.preventDefault();
-      if (!writing) onClose();
+      if (!zipping) onClose();
     };
     dialog.addEventListener('cancel', handleCancel);
     return () => dialog.removeEventListener('cancel', handleCancel);
-  }, [onClose, writing]);
+  }, [onClose, zipping]);
 
   return (
     <dialog ref={ref} className={styles.dialog} aria-labelledby={titleId}>
@@ -84,9 +69,7 @@ export function ScaffoldModal({ onClose }: ScaffoldModalProps) {
           프로젝트 생성
         </h2>
         <p className={styles.guide}>
-          지금 팔레트와 카테고리({CATEGORY_LABELS[scaffold.category]})로 설정 파일·기본 화면·색
-          토큰 파일을 만듭니다.{' '}
-          {targetGuide(scaffold.folderSupported, scaffold.folderName)}
+          지금 팔레트와 카테고리({CATEGORY_LABELS[scaffold.category]})로 만듭니다. {MESSAGES.guide}
         </p>
         <div className={styles.fields}>
           <label className={styles.field}>
@@ -114,60 +97,33 @@ export function ScaffoldModal({ onClose }: ScaffoldModalProps) {
           ))}
         </ul>
 
-        {phase.step === 'confirm' && (
-          <div className={styles.confirm} role="alert">
-            <p>이미 있는 파일 {phase.existing.length}개를 새 내용으로 덮어씁니다.</p>
-            <ul className={styles.files} aria-label="덮어쓸 파일">
-              {phase.existing.map((path) => (
-                <li key={path}>{path}</li>
-              ))}
-            </ul>
-            <div className={styles.actions}>
-              <Button size="sm" onClick={scaffold.cancelOverwrite}>
-                취소
-              </Button>
-              <Button variant="danger" size="sm" onClick={() => void scaffold.confirmOverwrite()}>
-                덮어쓰기
-              </Button>
-            </div>
-          </div>
-        )}
-        {writing && (
-          <div className={styles.progress}>
-            <progress
-              aria-label="생성 진행률"
-              max={phase.total}
-              value={phase.done}
-              className={styles.bar}
-            />
-            <span role="status">
-              {phase.done} / {phase.total}
-            </span>
-          </div>
+        {zipping && (
+          <p className={styles.progress} role="status">
+            {MESSAGES.zipping}
+          </p>
         )}
         {phase.step === 'done' && (
           <p className={styles.done} role="status">
-            {doneMessage(phase, scaffold.folderName)}
+            {MESSAGES.done}
           </p>
         )}
         {phase.step === 'error' && (
           <p className={styles.error} role="alert">
-            {ERROR_MESSAGES[phase.reason]}
+            {MESSAGES.error}
           </p>
         )}
 
         <div className={styles.actions}>
-          <Button size="sm" disabled={writing} onClick={onClose}>
+          <Button size="sm" disabled={zipping} onClick={onClose}>
             닫기
           </Button>
           <Button
             variant="primary"
             size="sm"
-            busy={writing}
-            disabled={phase.step === 'confirm'}
+            busy={zipping}
             onClick={() => void scaffold.start({ framework, styling })}
           >
-            {scaffold.folderSupported ? '생성 시작' : 'ZIP 내려받기'}
+            ZIP 내려받기
           </Button>
         </div>
       </div>

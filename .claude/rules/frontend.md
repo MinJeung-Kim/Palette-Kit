@@ -8,13 +8,13 @@
 - 패키지 매니저: pnpm
 - 빌드 도구: Vite (Rolldown 기본 탑재)
 - 렌더링 최적화: React Compiler (`babel-plugin-react-compiler`)
-- 전역 상태: Zustand (팔레트, 카테고리, 생성 모드, 폴더 연결 상태, 키 설정 여부)
+- 전역 상태: Zustand (팔레트, 카테고리, 키 설정 여부, AI 채팅)
 - props-drilling 방지: Context API
 - HTTP: 브라우저 `fetch` (SSE 스트리밍 수신). `src/lib/`의 래퍼로만 호출한다.
 - 스키마 검증: zod (AI 응답 JSON, 팔레트 값, 생성 파일 목록 런타임 검증)
-- 압축 다운로드: JSZip (File System Access API 미지원 브라우저 폴백)
+- 압축 다운로드: JSZip (프로젝트 생성 결과를 ZIP으로 내려받기)
 - 구문 강조: Shiki (`night-owl` 테마, JavaScript 정규식 엔진). `src/lib/syntaxHighlighter.ts`에서만 import하고, 토큰 배열을 React 텍스트 노드로 그린다 (`codeToHtml` 미사용)
-- 브라우저 API: File System Access API (`showDirectoryPicker`), Web Crypto API (AES-GCM), IndexedDB (추출 불가 암호화 키 보관에만), BroadcastChannel (프리뷰 새 탭 동기화), Fullscreen API
+- 브라우저 API: Web Crypto API (AES-GCM), IndexedDB (추출 불가 암호화 키 보관에만), BroadcastChannel (프리뷰 새 탭 동기화), Fullscreen API
 - 스타일: CSS Module, SCSS
 - className 조합: clsx
 - 폰트: Noto Sans Korean, IBM Plex Mono. 폰트 파일을 앱 번들에 넣어 같은 출처에서 제공한다. 외부 폰트 CDN(Google Fonts 등)을 쓰지 않는다.
@@ -46,7 +46,7 @@
 - `src/types/` — 전역 도메인 타입 (`palettekit.ts`: `ColorPalette`, `DesignCategory`, `AIProvider` 등), 스타일 타입 (`style.ts`: `CssVariableStyle`)
 - `src/store/` — Zustand 스토어 (`useStudioStore.ts`)
 - `src/core/` — UI와 무관한 순수 엔진. React를 import하지 않는다.
-  - `colorEngine.ts` 색채학 조화 + WCAG 보정, `codeExporter.ts` CSS/SCSS/Tailwind 변환, `wikiRagEngine.ts` 로컬 `wiki/` 시딩·스캔·컨텍스트 조립, `fsWriter.ts` 파일 쓰기 + ZIP 폴백, `templates.ts` 정적 보일러플레이트, `apiKeyVault.ts` 키 저장소
+  - `colorEngine.ts` 색채학 조화 + WCAG 보정, `codeExporter.ts` CSS/SCSS/Tailwind 변환, `wikiRagEngine.ts` 앱 내장 wiki 컨텍스트 조립(`wikiSeeds.ts` 문서 8종), `templates.ts` 정적 보일러플레이트, `apiKeyVault.ts` 키 저장소
 - `src/adapters/` — AI 공급사 어댑터. `aiAdapter.ts`(공통 인터페이스·안전 JSON 파서)와 공급사별 어댑터(`claudeAdapter.ts`, `openaiAdapter.ts`, `geminiAdapter.ts`)
 - `src/components/` — UI 컴포넌트. 공용 UI와 화면 영역별 묶음 폴더로 나눈다. 화면 배치는 `docs/architecture/system.md`의 "화면 배치"를 따른다
   - `shared/` — 화면 영역을 모르는 공용 UI (`Button`, `IconButton`, `TextInput`, `Select`, `SegmentedControl`, `Splitter`, `TreeFolder`, `FileIcon`). 화면 영역 폴더·`store`·`hooks`·`adapters`·`core`·도메인 타입(`types/palettekit`)을 import하지 않고 필요한 값은 props로 받는다. 스토리도 도메인 데이터 대신 예시 값을 쓴다
@@ -81,11 +81,10 @@
 ## 상태 관리
 - 지역 상태(`useState`)를 우선한다.
 - props-drilling이 3단계 이상이면 Context API를 사용한다.
-- Zustand는 Studio 전역 상태(팔레트, 카테고리, 생성 모드, 폴더 연결 여부, 키 설정 여부, AI 생성 진행 상태)에 사용한다.
+- Zustand는 Studio 전역 상태(팔레트, 카테고리, 키 설정 여부, AI 채팅·생성 진행 상태)에 사용한다.
 - API 키 원문은 Zustand에 넣지 않는다. `apiKeyVault`만 키를 보관하고, 스토어에는 "설정됨" 여부만 둔다.
-- `FileSystemDirectoryHandle`은 직렬화할 수 없으므로 Zustand `persist` 대상에서 제외한다.
 - 파생 가능한 값(예: WCAG 보정 텍스트색, 코드 출력 문자열)은 상태로 저장하지 않고 팔레트에서 계산한다.
-- 브라우저 저장소에는 화면 설정(패널 크기 등)만 저장할 수 있다. 개인정보·`wiki/` 본문·프롬프트는 저장하지 않는다. API 키는 `apiKeyVault`의 규칙만 따른다 (`security.md`).
+- 브라우저 저장소에는 화면 설정(패널 크기 등)만 저장할 수 있다. 개인정보·대화·프롬프트는 저장하지 않는다. API 키는 `apiKeyVault`의 규칙만 따른다 (`security.md`).
 
 ## AI 호출·데이터
 - AI 호출은 `src/adapters/`의 공통 인터페이스로만 한다. 컴포넌트·훅에서 공급사 엔드포인트를 직접 `fetch`하지 않는다.
@@ -93,10 +92,10 @@
 - 모델 ID·엔드포인트·최대 문자 수 같은 값은 상수로 분리한다. 모델 ID를 추측해 쓰지 않고 공식 문서로 확인한다.
 - AI 응답은 스트리밍(SSE)으로 받고 진행 상태를 표시한다.
 - AI 응답은 안전 JSON 파서(첫 `{`부터 마지막 `}`까지 추출)를 거친 뒤 zod 스키마로 검증하고, 타입은 `z.infer`로 추출한다. 검증 실패를 사용자 안내로 처리한다.
-- 로딩·에러(401·429·네트워크·파싱 실패)·빈 상태(키 없음, 폴더 미연결, `wiki/` 없음)를 모두 처리한다. 키·폴더 없이도 색채학 모드는 동작해야 한다.
+- 로딩·에러(401·429·네트워크·파싱 실패)·빈 상태(키 없음)를 모두 처리한다. 키 없이도 색채학 모드는 동작해야 한다.
 - 설정 파일(`package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`)은 `templates.ts`의 정적 템플릿으로 만들고, AI에는 App·`_theme.scss`·핵심 컴포넌트 2~3개만 요청한다 (출력 잘림 방지).
 - AI 추천은 API 키가 있어야 활성화한다. 프로젝트 생성은 키 없이도 할 수 있고, 이때는 AI를 호출하지 않고 정적 템플릿과 색 토큰 파일만 만든다.
-- 인앱 브라우저 감지는 안내 배너 표시에만 쓴다. 기능 지원 여부(File System Access API 등)는 User-Agent가 아니라 기능 감지로 판단한다.
+- 인앱 브라우저 감지는 안내 배너 표시에만 쓴다. 기능 지원 여부는 User-Agent가 아니라 기능 감지로 판단한다.
 
 ## 프리뷰
 - 프리뷰는 앱이 그리는 카테고리 와이어프레임만 보여 준다. AI가 생성한 코드는 프리뷰에서 실행·렌더링하지 않는다 (ADR 0006).
@@ -105,11 +104,10 @@
 - 새 탭 동기화는 `BroadcastChannel`로 한다. 받은 메시지와 새 탭 주소 해시는 신뢰하지 않는 입력이다. 카테고리 열거값·HEX 형식을 검증한 값만 쓴다 (`security.md`).
 - 편집기는 읽기 전용 코드 뷰어다. 코드 편집기 라이브러리를 추가하지 않는다.
 
-## 로컬 파일 입출력
-- File System Access API 호출은 `core/fsWriter.ts`·`core/wikiRagEngine.ts`에서만 한다.
-- `showDirectoryPicker` 지원 여부를 기능 감지로 확인하고, 미지원 브라우저는 JSZip 다운로드로 폴백한다. User-Agent로 판별하지 않는다.
-- 비어 있지 않은 폴더에 쓰기 전에 덮어쓰기 확인을 받는다. 시스템 루트 선택 시 `SecurityError`를 잡아 하위 폴더 선택을 안내한다.
-- 생성 파일 경로 검증 규칙은 `security.md`를 따른다.
+## 사용자 파일
+- 앱은 사용자 기기의 파일·폴더를 읽거나 쓰지 않는다. File System Access API(`showDirectoryPicker` 등)를 쓰지 않는다 (#35).
+- 프로젝트 생성 결과는 JSZip으로 묶어 내려받게만 한다. ZIP에 넣는 파일 경로 검증 규칙은 `security.md`를 따른다.
+- AI 근거 wiki는 앱 내장 문서(`core/wikiSeeds.ts`)만 쓴다. 사용자가 올린 문서를 AI 근거로 쓰지 않는다.
 
 ## 스타일
 - CSS Module + SCSS를 사용한다. 전역 스타일은 `src/styles/`에만 둔다.
@@ -133,7 +131,7 @@
 - RTL은 `getByRole`, `getByLabelText` 등 접근성 기반 쿼리를 우선하고 `data-testid`는 최후 수단으로 쓴다.
 - `core/` 엔진(색 조화, 휘도·대비 계산, 코드 변환, 컨텍스트 조립, JSON 추출)은 순수 함수 단위 테스트로 검증한다.
 - AI 공급사 호출은 `fetch`를 모킹하고, 모킹 응답도 zod 스키마를 통과하도록 작성한다. 비정상 응답(코드 펜스 포함, 잘린 JSON, 401·429)도 테스트한다.
-- File System Access API는 모킹한다. E2E에서 실제 폴더 쓰기는 Chromium 프로젝트에서만 검증하고, Firefox·WebKit은 ZIP 폴백 경로를 검증한다.
+- ZIP 내려받기는 E2E에서 다운로드한 파일을 풀어 내용을 검증한다.
 - UI 변경은 가능하면 브라우저에서 직접 확인하고, 확인하지 못했다면 보고에 명시한다.
 
 ## 포맷

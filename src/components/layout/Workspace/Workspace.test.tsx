@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { INITIAL_STUDIO_STATE, useStudioStore } from '@/store/useStudioStore';
-import { FakeDirectory } from '@/test/fakeFileSystem';
 import { Workspace } from './Workspace';
 
 function previewAddress() {
@@ -167,78 +166,17 @@ describe('Workspace', () => {
   });
 });
 
-describe('Workspace 로컬 폴더 연결', () => {
+describe('Workspace 파일 트리', () => {
   beforeEach(() => {
     useStudioStore.setState(INITIAL_STUDIO_STATE);
   });
 
-  afterEach(() => {
-    window.showDirectoryPicker = undefined;
-  });
-
-  function connectButton() {
-    return screen.getByRole('button', { name: /로컬 폴더 연결/ });
-  }
-
-  it('빈 폴더를 연결하면 기본 wiki 문서 8종을 만들어 트리에 보여 주고, 문서를 위 편집기에서 연다', async () => {
-    const root = new FakeDirectory('my-workspace');
-    window.showDirectoryPicker = vi.fn().mockResolvedValue(root);
+  it('로컬 폴더 연결과 wiki 문서 없이 앱이 만드는 출력 파일만 보여 준다', () => {
     render(<Workspace />);
+    const tree = screen.getByRole('complementary', { name: '파일' });
 
-    await userEvent.click(connectButton());
-
-    expect(await screen.findByText(/기본 문서 8종을 만들었습니다/)).toBeInTheDocument();
-    expect(screen.getByText('📂 my-workspace')).toBeInTheDocument();
-    const wikiList = screen.getByRole('list', { name: 'wiki 문서' });
-    expect(within(wikiList).getAllByRole('button')).toHaveLength(8);
-    expect(root.readFile('wiki/01-color-rules.md')).toContain('60-30-10');
-
-    await userEvent.click(within(wikiList).getByRole('button', { name: /05-poster-palettes\.md/ }));
-
-    expect(screen.getByRole('button', { name: '05-poster-palettes.md 닫기' })).toBeInTheDocument();
-    expect(screen.getByLabelText('위 편집기 코드')).toHaveTextContent('포스터 배색 25가지');
-
-    await userEvent.click(screen.getByRole('button', { name: 'wiki' }));
-    expect(screen.queryByRole('list', { name: 'wiki 문서' })).not.toBeInTheDocument();
-  });
-
-  it('wiki/가 이미 있으면 사용자 문서만 읽고, 연결 해제하면 문서와 탭을 지운다', async () => {
-    const root = new FakeDirectory('team-folder');
-    root.addFile('wiki/brand.md', '# 우리 브랜드 규칙');
-    window.showDirectoryPicker = vi.fn().mockResolvedValue(root);
-    render(<Workspace />);
-
-    await userEvent.click(connectButton());
-    await userEvent.click(await screen.findByRole('button', { name: /brand\.md/ }));
-    expect(screen.getByLabelText('위 편집기 코드')).toHaveTextContent('우리 브랜드 규칙');
-    expect(root.readFile('wiki/01-color-rules.md')).toBeUndefined();
-
-    await userEvent.click(screen.getByRole('button', { name: '연결 해제' }));
-
-    expect(screen.queryByRole('list', { name: 'wiki 문서' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'brand.md 닫기' })).not.toBeInTheDocument();
-    expect(connectButton()).toBeInTheDocument();
-  });
-
-  it('시스템 폴더를 고르면 하위 폴더를 만들어 고르라고 안내한다', async () => {
-    window.showDirectoryPicker = vi
-      .fn()
-      .mockRejectedValue(new DOMException('시스템 폴더', 'SecurityError'));
-    render(<Workspace />);
-
-    await userEvent.click(connectButton());
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '새 하위 폴더를 만들어 선택해 주세요',
-    );
-    expect(connectButton()).toBeEnabled();
-  });
-
-  it('폴더 선택을 지원하지 않는 브라우저면 Chrome·Edge 사용을 안내한다', async () => {
-    render(<Workspace />);
-
-    await userEvent.click(connectButton());
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Chrome이나 Edge에서 열어 주세요');
+    expect(within(tree).queryByRole('button', { name: /로컬 폴더 연결/ })).not.toBeInTheDocument();
+    expect(within(tree).queryByText(/wiki/)).not.toBeInTheDocument();
+    expect(within(tree).getByRole('button', { name: /tokens.css/ })).toBeInTheDocument();
   });
 });

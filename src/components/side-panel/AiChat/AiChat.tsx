@@ -46,11 +46,6 @@ export function AiChat() {
         </button>
       </div>
       <p className={styles.note}>대화는 이 탭의 메모리에만 있고 새로고침하면 사라집니다.</p>
-      {chat.hasKey && !chat.folderConnected && (
-        <p className={styles.note}>
-          폴더를 연결하면 wiki 근거가 붙습니다. 지금은 일반 색채 원칙으로 추천합니다.
-        </p>
-      )}
       <ol ref={logRef} className={styles.log} role="log" aria-label="대화">
         {chat.entries.map((entry) => (
           <ChatEntryView
@@ -58,11 +53,9 @@ export function AiChat() {
             entry={entry}
             waiting={chat.waiting}
             appliedKey={chat.appliedKey}
-            wikiFileNames={chat.wikiFileNames}
             onInsertTemplate={insertTemplate}
             onRetry={chat.retry}
             onApply={chat.apply}
-            onOpenWiki={chat.openWiki}
           />
         ))}
       </ol>

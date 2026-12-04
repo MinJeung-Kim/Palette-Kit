@@ -5,7 +5,7 @@
 ## 환경
 | 환경 | 용도 | 차이점 |
 | --- | --- | --- |
-| local | 개발 | `pnpm dev`. `localhost`는 Secure Context로 취급되어 File System Access API·Web Crypto API가 동작한다 |
+| local | 개발 | `pnpm dev`. `localhost`는 Secure Context로 취급되어 Web Crypto API가 동작한다 |
 | dev | 통합 테스트 | `미정` (설계에 없음) |
 | prod | 운영 | S3 + CloudFront, HTTPS(ACM), CSP 응답 헤더 적용 |
 
@@ -41,7 +41,7 @@ flowchart LR
 
 ## 네트워크·보안
 - 도메인: Route 53 (도메인 이름 `미정`)
-- TLS: ACM 무료 인증서, CloudFront에서 HTTPS 강제. File System Access API·Web Crypto API가 Secure Context에서만 동작하므로 HTTP 접근을 허용하지 않는다.
+- TLS: ACM 무료 인증서, CloudFront에서 HTTPS 강제. Web Crypto API가 Secure Context에서만 동작하므로 HTTP 접근을 허용하지 않는다.
 - 접근 제어: S3 퍼블릭 액세스 전면 차단, CloudFront OAC로만 읽기 허용. 사내·팀 도구지만 CloudFront URL 자체의 접근 제한은 `미정`이다 (아래 질문).
 - 외부 링크: 추천 결과의 레퍼런스 사이트는 `<a target="_blank" rel="noopener noreferrer">`로만 연다. 앱이 그 사이트에 요청을 보내지 않으므로 CSP `connect-src`에 추가하지 않는다.
 - SPA 라우팅: CloudFront 사용자 정의 오류 응답으로 `403`·`404`를 `/index.html` + `200`으로 반환.

@@ -1,4 +1,4 @@
-// 로컬 폴더를 처음 연결할 때 wiki/에 만드는 기본 문서 8종 (docs/architecture/data.md "시딩 기본 Wiki 문서").
+// 앱에 들어 있는 기본 wiki 문서 8종. AI 추천의 근거로만 쓰고 화면에는 보여 주지 않는다 (docs/architecture/data.md "앱 내장 Wiki 문서").
 // 05~08의 원본은 docs/references/color-kit.md다. 컨텍스트 예산을 아끼려고 표 정렬 공백·팬톤 유사색 열·코드 표시를 뺐다.
 // 본문의 "적용 카테고리" 줄은 연관도 점수(본문에 카테고리 코드 포함)에 쓰이므로 지우지 않는다.
 

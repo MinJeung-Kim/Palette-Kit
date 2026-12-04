@@ -5,7 +5,6 @@ import { create } from 'zustand';
 
 import type { AIErrorKind, ConnectionStatus } from '@/adapters/aiAdapter';
 import type { ChatReply } from '@/adapters/chatReply';
-import type { FsDirectoryHandle } from '@/core/fsWriter';
 import type {
   AIProvider,
   ColorPalette,
@@ -14,7 +13,6 @@ import type {
   HexColor,
   PreviewDevice,
   StyleFormat,
-  WikiDoc,
 } from '@/types/palettekit';
 
 export const DEFAULT_BASE_COLOR: HexColor = '#3B82F6';
@@ -50,7 +48,7 @@ export type NewChatEntry = ChatEntry extends infer Entry
     : never
   : never;
 
-/** AI 채팅 대화. 메모리에만 두고 새로고침·[새 대화]·폴더 연결 해제 시 지운다. */
+/** AI 채팅 대화. 메모리에만 두고 새로고침·[새 대화] 시 지운다. */
 export interface ChatState {
   entries: ChatEntry[];
   /** 응답을 기다리는 동안 받은 글자 수. 기다리지 않으면 null */
@@ -64,36 +62,8 @@ export const INITIAL_CHAT: ChatState = {
   nextId: 1,
 };
 
-const WIKI_TAB_PREFIX = 'wiki/';
-
-/** 위 편집기에서 연 wiki 문서 탭 */
-export type WikiTab = `wiki/${string}`;
-
-/** 위 편집기 탭: 현재 카테고리의 와이어프레임 HTML과 연결한 폴더의 wiki 문서 */
-export type TopEditorTab = 'html' | WikiTab;
-
-export function wikiTab(fileName: string): WikiTab {
-  return `${WIKI_TAB_PREFIX}${fileName}`;
-}
-
-/** wiki 문서 탭이면 파일명을, 아니면 null을 돌려준다 */
-export function wikiFileNameOf(tab: TopEditorTab): string | null {
-  return tab.startsWith(WIKI_TAB_PREFIX) ? tab.slice(WIKI_TAB_PREFIX.length) : null;
-}
-
-/**
- * 폴더 연결 결과 안내 코드. 문구는 화면에서 고른다.
- * seeded·loaded·empty는 연결 성공, 나머지는 실패 사유다.
- */
-export type FolderMessage =
-  'seeded' | 'loaded' | 'empty' | 'unsupported' | 'blocked' | 'denied' | 'failed';
-
-/** 연결한 로컬 폴더. 핸들은 직렬화할 수 없고 저장하지도 않는다 (새로고침하면 다시 연결). */
-export interface ConnectedFolder {
-  /** 화면 표시용 폴더명. 전체 경로는 알 수 없고 쓰지도 않는다. */
-  name: string;
-  handle: FsDirectoryHandle;
-}
+/** 위 편집기 탭: 현재 카테고리의 와이어프레임 HTML */
+export type TopEditorTab = 'html';
 
 /**
  * 저장된 API 키의 화면 표시 정보. 키 원문은 apiKeyVault에만 있고 스토어에는 두지 않는다.
@@ -134,11 +104,6 @@ interface StudioState {
   bottomPane: EditorPane<StyleFormat>;
   /** 마지막으로 파일을 열거나 클릭한 편집기 칸 */
   focusedPane: EditorPaneId;
-  folder: ConnectedFolder | null;
-  /** 연결한 폴더의 wiki/*.md 본문. 메모리에만 두고 연결 해제 시 지운다. */
-  wikiDocs: WikiDoc[];
-  folderBusy: boolean;
-  folderMessage: FolderMessage | null;
   /** API 키 설정 여부와 표시 정보. null이면 키 없음 */
   apiKey: ApiKeyStatus | null;
   keyDialogOpen: boolean;
@@ -170,12 +135,6 @@ interface StudioActions {
   openStyleTab: (format: StyleFormat) => void;
   closeStyleTab: (format: StyleFormat) => void;
   focusPane: (pane: EditorPaneId) => void;
-  startFolderConnect: () => void;
-  finishFolderConnect: (folder: ConnectedFolder, docs: WikiDoc[], message: FolderMessage) => void;
-  /** 연결 실패. 사용자가 선택 창을 닫았으면 message 없이 끝낸다. */
-  failFolderConnect: (message: FolderMessage | null) => void;
-  /** 연결 해제: 폴더 핸들·wiki 본문·AI 대화를 메모리에서 지우고 wiki 탭을 닫는다 */
-  disconnectFolder: () => void;
   setApiKeyStatus: (status: ApiKeyStatus | null) => void;
   setKeyDialogOpen: (open: boolean) => void;
   setConnectionCheck: (check: ConnectionCheck | null) => void;
@@ -193,10 +152,6 @@ export const INITIAL_STUDIO_STATE: StudioState = {
   topPane: { tabs: ['html'], active: 'html' },
   bottomPane: { tabs: ['css', 'scss', 'tailwind'], active: 'css' },
   focusedPane: 'top',
-  folder: null,
-  wikiDocs: [],
-  folderBusy: false,
-  folderMessage: null,
   apiKey: null,
   keyDialogOpen: false,
   connectionCheck: null,
@@ -214,13 +169,6 @@ function closeTab<T extends string>(pane: EditorPane<T>, tab: T): EditorPane<T> 
   if (index === -1) return pane;
   const tabs = pane.tabs.filter((t) => t !== tab);
   const active = pane.active === tab ? (tabs[index] ?? tabs[index - 1] ?? null) : pane.active;
-  return { tabs, active };
-}
-
-function closeWikiTabs(pane: EditorPane<TopEditorTab>): EditorPane<TopEditorTab> {
-  const tabs = pane.tabs.filter((tab) => wikiFileNameOf(tab) === null);
-  const active =
-    pane.active !== null && tabs.includes(pane.active) ? pane.active : (tabs[0] ?? null);
   return { tabs, active };
 }
 
@@ -286,26 +234,6 @@ export const useStudioStore = create<StudioStore>()((set) => ({
     set((state) => ({ bottomPane: openTab(state.bottomPane, format), focusedPane: 'bottom' })),
   closeStyleTab: (format) => set((state) => ({ bottomPane: closeTab(state.bottomPane, format) })),
   focusPane: (focusedPane) => set({ focusedPane }),
-  startFolderConnect: () => set({ folderBusy: true, folderMessage: null }),
-  finishFolderConnect: (folder, wikiDocs, folderMessage) =>
-    set((state) => ({
-      folder,
-      wikiDocs,
-      folderMessage,
-      folderBusy: false,
-      topPane: closeWikiTabs(state.topPane),
-    })),
-  failFolderConnect: (folderMessage) => set({ folderBusy: false, folderMessage }),
-  disconnectFolder: () =>
-    set((state) => ({
-      folder: null,
-      wikiDocs: [],
-      folderMessage: null,
-      folderBusy: false,
-      topPane: closeWikiTabs(state.topPane),
-      // 대화에는 wiki를 근거로 한 응답이 들어 있으므로 함께 지운다 (.claude/rules/privacy.md)
-      chat: INITIAL_CHAT,
-    })),
   setApiKeyStatus: (apiKey) => set({ apiKey }),
   setKeyDialogOpen: (keyDialogOpen) => set({ keyDialogOpen }),
   setConnectionCheck: (connectionCheck) => set({ connectionCheck }),

@@ -15,15 +15,14 @@ flowchart TB
     Store[Zustand 스토어]
     Color[colorEngine<br/>조화 규칙 · WCAG 보정]
     Exporter[codeExporter<br/>CSS · SCSS · Tailwind]
-    Wiki[wikiRagEngine<br/>시딩 · 스캔 · 컨텍스트 조립]
-    FS[fsWriter<br/>File System Access · ZIP 폴백]
+    Wiki[wikiRagEngine<br/>앱 내장 wiki · 컨텍스트 조립]
+    Zip[templates · ZIP<br/>프로젝트 내려받기]
     Vault[apiKeyVault<br/>sessionStorage · AES-GCM]
     AI[AI 어댑터<br/>Claude · OpenAI · Gemini]
   end
 
   subgraph Local["사용자 로컬 PC"]
-    WikiDir[wiki/*.md<br/>디자인 규칙]
-    OutDir[생성 프로젝트<br/>src/ 등]
+    Download[내려받은 ZIP<br/>사용자가 직접 풂]
   end
 
   subgraph LLM["사용자 선택 AI 공급사"]
@@ -33,10 +32,10 @@ flowchart TB
   end
 
   CF -- "1. 정적 번들 로드" --> UI
-  Wiki -- "2. wiki 읽기 · 시딩" --> WikiDir
+  Wiki -- "2. design_wiki 블록" --> AI
   AI -- "3. 컨텍스트 + 프롬프트" --> LLM
   LLM -- "4. JSON 팔레트 · 코드 (SSE)" --> AI
-  FS -- "5. 생성 파일 쓰기" --> OutDir
+  Zip -- "5. ZIP 내려받기" --> Download
   Vault --> AI
 ```
 
@@ -44,15 +43,14 @@ flowchart TB
 | 구성 요소 | 역할 | 기술 |
 | --- | --- | --- |
 | UI 컴포넌트 | 편집기형 작업 공간(아래 "화면 배치"): 앱 헤더, 팔레트 바(공유 링크 복사 포함), 레일·사이드바(파일 트리 / AI 채팅), HTML·스타일 편집기, 프리뷰, 모달, 인앱 브라우저 안내 배너 | React, CSS Module + SCSS |
-| 스토어 | 기준색·조화 규칙, 적용한 팔레트(AI 후보·공유 링크), 카테고리, 폴더 연결 상태, 키 설정 여부, AI 채팅 대화·진행 상태, 생성 진행 상태 | Zustand |
+| 스토어 | 기준색·조화 규칙, 적용한 팔레트(AI 후보·공유 링크), 카테고리, 키 설정 여부, AI 채팅 대화·진행 상태, 생성 진행 상태 | Zustand |
 | 채팅 프롬프트 조립 | 시스템 프롬프트, 대화 내역(검증된 값 재직렬화), `<design_wiki>`·`<studio>` 블록, 되묻기 상한 표시(`<must_recommend/>`)를 공급사 중립 메시지 목록으로 조립 | TypeScript (순수 함수, `core/`) |
 | 공유 링크 | 카테고리·팔레트 7색을 주소 해시로 만들고 읽기 (프리뷰 새 탭과 같은 해시 형식·검증, `core/previewState.ts` 재사용) | TypeScript (순수 함수, zod) |
 | colorEngine | HSL 조화 규칙으로 팔레트 산출(`generateMathPalette`), 상대 휘도 계산, 텍스트 색 WCAG 보정(`enforceContrast`: 흰색·`#0F172A` 중 큰 쪽 → 미달이면 `#000000`, `textMuted`는 명도 조정. `data.md`) | TypeScript (순수 함수) |
 | codeExporter | 팔레트를 CSS Variables / SCSS Tokens / Tailwind config 문자열로 변환 | TypeScript (순수 함수) |
-| wikiRagEngine | `wiki/` 기본 문서 8종 시딩(`seedDefaultWiki`), `.md` 스캔, 카테고리·키워드 연관도 정렬, 문자 수 예산 내 `<design_wiki>` 조립(`buildWikiContext`), 컨텍스트에 들어간 파일명·레퍼런스 호스트 목록 반환 | File System Access API |
+| wikiRagEngine | 앱 내장 wiki 문서 8종(`wikiSeeds.ts`)을 카테고리·키워드 연관도로 정렬하고 문자 수 예산 내 `<design_wiki>` 조립(`buildWikiContext`), 컨텍스트에 들어간 파일명·레퍼런스 호스트 목록 반환. 사용자 파일은 읽거나 쓰지 않는다 | TypeScript (순수 함수) |
 | 추천 검증 | AI 후보마다 `sources`·`references`를 이번 컨텍스트의 파일명·호스트 목록과 대조해 걸러냄 | TypeScript (순수 함수, `core/`) |
-| fsWriter | 디렉토리 재귀 생성·파일 쓰기, 경로 검증, 미지원 브라우저 ZIP 폴백 | File System Access API, JSZip |
-| templates | `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html` 정적 보일러플레이트, ZIP용 `setup.sh`/`setup.bat` | TypeScript |
+| templates | `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html` 정적 보일러플레이트, ZIP용 `setup.sh`/`setup.bat`. 프로젝트는 ZIP으로만 내려받는다 (#30) | TypeScript, JSZip |
 | apiKeyVault | 키 저장(기본 sessionStorage, "내 기기 기억" 시 AES-GCM 암호문을 localStorage에, 추출 불가 암호화 키를 IndexedDB에)·조회·즉시 삭제 (`data.md` "API 키 보관") | Web Storage, Web Crypto API, IndexedDB |
 | AI 어댑터 | 공급사별 호출을 공통 인터페이스로 통일, SSE 스트리밍 수신, 안전 JSON 추출 | fetch, zod |
 | 정적 호스팅 | 번들 배포, HTTPS, CSP 헤더, SPA 라우팅 | S3, CloudFront, ACM, Route 53 |
@@ -68,21 +66,19 @@ CodePen 편집기형 작업 공간이다. 제어 항목은 좁은 세로 패널 
 ├────┬──────────────┬─────────────────────────────┬─────────────────────────────┤
 │레일│ 사이드바     │ HTML 편집기                 │ 프리뷰 (브라우저형)         │
 │Files│ 파일 트리    │ preview/<카테고리>.html     │ Preview: /<카테고리>        │
-│ AI │  wiki/ 8종   │ 또는 트리에서 연 wiki 문서  │ --pk-* 변수로 실시간 반영   │
-│    │  src/        ├─────────────────────────────┤ [카테고리 ▾] [화면 폭 ▾]    │
-│    │  출력 파일   │ 스타일 편집기               │                             │
+│ AI │  출력 파일   │                             │ --pk-* 변수로 실시간 반영   │
+│    │              ├─────────────────────────────┤ [카테고리 ▾] [화면 폭 ▾]    │
+│    │              │ 스타일 편집기               │                             │
 │    │ ── 또는 ──   │ [tokens.css|_palette.scss|  │                             │
 │    │ AI 채팅      │  tailwind.config.js] · 복사 │ 본문 대비 n:1 · WCAG        │
 │    │  대화·후보   │                             │                             │
 │    │  [입력란]    │                             │                             │
-│    │ ──────────── │                             │                             │
-│    │ [폴더 연결]  │                             │                             │
 └────┴──────────────┴─────────────────────────────┴─────────────────────────────┘
 ```
 
-- 팔레트 바: 생성 모드 전환은 없다. 맨 앞의 출처 표시는 지금 팔레트가 어디서 왔는지 보여 준다: "색채학 조화" / "AI 추천 · <후보 이름>" / "공유받은 팔레트". AI 추천·공유 팔레트일 때는 [색채학으로 돌아가기]가 함께 보이고, 기준색·조화 규칙을 바꿔도 색채학 팔레트로 돌아간다. [🔗 공유 링크 복사]는 늘 보이며 키·폴더 없이 동작한다.
+- 팔레트 바: 생성 모드 전환은 없다. 맨 앞의 출처 표시는 지금 팔레트가 어디서 왔는지 보여 준다: "색채학 조화" / "AI 추천 · <후보 이름>" / "공유받은 팔레트". AI 추천·공유 팔레트일 때는 [색채학으로 돌아가기]가 함께 보이고, 기준색·조화 규칙을 바꿔도 색채학 팔레트로 돌아간다. [🔗 공유 링크 복사]는 늘 보이며 키 없이 동작한다.
 
-- 기준색 선택: 팔레트 바의 기준색 입력란이나 옆 색 칩을 누르면(키보드는 Alt+↓) 색상 팝업이 열린다. 팝업에는 현재 색 미리보기·HEX, 시스템 색 선택기, 컬러 키트 기본 색 42개 그리드가 있고, 고르면 바로 팔레트·프리뷰·코드에 반영된다. 바깥 클릭·Esc로 닫힌다 (브라우저 `popover`). 기본 색 42개는 앱에 내장하므로 키·폴더 없이(P0) 쓸 수 있다.
+- 기준색 선택: 팔레트 바의 기준색 입력란이나 옆 색 칩을 누르면(키보드는 Alt+↓) 색상 팝업이 열린다. 팝업에는 현재 색 미리보기·HEX, 시스템 색 선택기, 컬러 키트 기본 색 42개 그리드가 있고, 고르면 바로 팔레트·프리뷰·코드에 반영된다. 바깥 클릭·Esc로 닫힌다 (브라우저 `popover`). 기본 색 42개는 앱에 내장하므로 키 없이(P0) 쓸 수 있다.
 - 프리뷰는 브라우저처럼 동작한다 (앱이 그리는 와이어프레임만 보여 준다. AI 생성 코드는 실행하지 않는다).
   - 주소 표시줄(`Preview: /<카테고리>`), 뒤로·앞으로(카테고리 이동 기록), 새로고침(프리뷰만 다시 그림)
   - 카테고리 선택: 주소 표시줄 오른쪽 선택 상자(랜딩페이지·대시보드·포스터·모바일 앱). 새 탭 프리뷰는 작업 공간의 카테고리를 따라가므로 이 선택 상자가 없다
@@ -91,13 +87,12 @@ CodePen 편집기형 작업 공간이다. 제어 항목은 좁은 세로 패널 
   - 전체 화면 (Fullscreen API)
   - CodePen처럼 AI가 만든 프로젝트 코드를 실행하는 프리뷰(별도 출처 샌드박스, 브라우저 빌드)는 이번 범위가 아니다. 필요해지면 보안 규칙 변경을 포함해 별도 이슈·ADR로 설계한다.
 - 레일: 사이드바를 "파일"과 "AI 채팅"으로 전환한다. 펼쳐진 사이드바의 버튼을 한 번 더 누르면 사이드바를 접어 레일만 남기고(사이드바 분할 바도 숨김), 다시 누르면 편다. 접힘 상태는 저장하지 않는다.
-- 폴더 연결: 사이드바 하단에 고정한다. 연결 전에는 [로컬 폴더 연결] 버튼, 연결 후에는 폴더명(경로 아님)과 [연결 해제]를 보여 준다. 파일 트리가 길어져도 트리만 스크롤된다.
-- 파일 트리: 연결한 폴더의 `wiki/`·`src/`와 앱이 만드는 출력 파일(카테고리 HTML, 스타일 3종)을 보여 준다. 파일을 누르면 편집기에서 연다 (wiki 문서·HTML은 위, 스타일 파일은 아래). VS Code 탐색기처럼 폴더(`wiki`, `preview`)는 펼침 화살표·폴더 아이콘이 붙은 노드로 보이고, 누르면 하위 파일을 접고 편다. 하위 파일은 한 단계 들여 쓰고 들여쓰기 안내선을 긋는다.
+- 파일 트리: 앱이 만드는 출력 파일(카테고리 HTML, 스타일 3종)을 보여 준다. 파일을 누르면 편집기에서 연다 (HTML은 위, 스타일 파일은 아래). VS Code 탐색기처럼 폴더(`preview`)는 펼침 화살표·폴더 아이콘이 붙은 노드로 보이고, 누르면 하위 파일을 접고 편다. 하위 파일은 한 단계 들여 쓰고 들여쓰기 안내선을 긋는다. 로컬 폴더 연결은 없고, 앱 내장 wiki는 트리에 보이지 않는다 (#35).
 - 편집기: 읽기 전용 코드 뷰어다 (확정). 코드 편집과 프리뷰 반영은 하지 않는다. 편집 기능은 편집기 라이브러리 추가와 사용자 코드 실행 금지 규칙 충돌 때문에 범위에서 뺐다.
-- 편집기 탭: 파일을 열면 탭이 생기고, 탭 이름 오른쪽 X(또는 가운데 버튼 클릭)로 닫는다. 위 편집기는 HTML·wiki 문서를 여러 탭으로 연다. 활성 탭을 닫으면 오른쪽(없으면 왼쪽) 탭이 활성화되고, 모두 닫으면 "열린 파일이 없습니다" 안내를 보여 준다. 아래 편집기가 비면 복사 버튼을 비활성화한다.
-- AI 채팅 패널: 위에서부터 패널 머리(공급사·모델, [새 대화]), 상태 안내(키 없음 / 폴더 미연결), 대화 목록, 입력란.
+- 편집기 탭: 파일을 열면 탭이 생기고, 탭 이름 오른쪽 X(또는 가운데 버튼 클릭)로 닫는다. 위 편집기는 카테고리 HTML을 연다. 활성 탭을 닫으면 오른쪽(없으면 왼쪽) 탭이 활성화되고, 모두 닫으면 "열린 파일이 없습니다" 안내를 보여 준다. 아래 편집기가 비면 복사 버튼을 비활성화한다.
+- AI 채팅 패널: 위에서부터 패널 머리(공급사·모델, [새 대화]), 상태 안내(키 없음), 대화 목록, 입력란.
   - 대화 목록은 `role="log"`로 새 메시지를 보조 기술에 알린다. 첫 메시지는 앱의 질문 템플릿이고 [템플릿 넣기] 버튼이 붙는다.
-  - 후보 추천 메시지는 후보 카드 2~3장을 세로로 쌓는다. 카드: 이름, 한 줄 요약, 스와치 7색(색 칩 + 역할·HEX 글자), [적용], [근거 보기] 펼침(추천 근거, 참고한 배색 사례 — 누르면 해당 wiki 문서를 위 편집기에서 연다, 레퍼런스 사이트 링크·검색어 복사). 적용한 카드에는 "적용됨"을 표시한다.
+  - 후보 추천 메시지는 후보 카드 2~3장을 세로로 쌓는다. 카드: 이름, 한 줄 요약, 스와치 7색(색 칩 + 역할·HEX 글자), [적용], [근거 보기] 펼침(추천 근거, 참고한 배색 사례 — 앱 내장 wiki 문서 이름과 사례 이름을 글로만 보여 준다, 레퍼런스 사이트 링크·검색어 복사). 적용한 카드에는 "적용됨"을 표시한다.
   - 입력란: 여러 줄 입력. Enter 보내기, Shift+Enter 줄바꿈 (한글 조합 중 Enter는 보내지 않는다). 응답을 기다리는 동안 [보내기] 대신 [중지]를 보여 준다. 남은 글자 수를 표시한다.
   - 에러는 대화 안에 안내 메시지로 넣고 [다시 시도]를 붙인다. 401은 키 설정 창도 연다.
   - 레일을 오가거나 사이드바를 접어도 대화는 유지한다 (DOM에서 빼지 않고 숨긴다).
@@ -106,9 +101,9 @@ CodePen 편집기형 작업 공간이다. 제어 항목은 좁은 세로 패널 
 - 화면 사이 이동과 카테고리·사이드바 전환에는 View Transition을 쓰고, 동작 줄이기 설정을 따른다.
 
 ## 모듈 경계
-- `core/`(colorEngine, codeExporter, wikiRagEngine, fsWriter, templates, apiKeyVault)는 React를 모르는 순수 모듈이다.
+- `core/`(colorEngine, codeExporter, wikiRagEngine, templates, apiKeyVault)는 React를 모르는 순수 모듈이다.
 - `adapters/`는 AI 공급사 호출만 담당한다. 공급사 엔드포인트·헤더·응답 형식 차이는 어댑터 밖으로 새지 않는다.
-- `core`와 `adapters`는 서로 직접 의존하지 않는다. "Wiki 컨텍스트 조립 → AI 호출 → 응답 검증 → 파일 쓰기" 흐름은 `hooks/`에서 조합한다.
+- `core`와 `adapters`는 서로 직접 의존하지 않는다. "Wiki 컨텍스트 조립 → AI 호출 → 응답 검증 → ZIP 만들기" 흐름은 `hooks/`에서 조합한다.
 - 의존 방향: `components` → `hooks` → `store`·`core`·`adapters` → `lib`·`types`.
 - `components/shared/`는 화면 영역 폴더·스토어·훅·어댑터·엔진·도메인 타입을 import하지 않는다. 필요한 값은 props로 받는다 (ESLint로 강제).
 - 폴더 밖 import는 `@/` 별칭(`src/`)을 쓰고 `../`를 쓰지 않는다 (ESLint로 강제).
@@ -130,9 +125,9 @@ palettekit/
     │   └── useStudioStore.ts      # Zustand 상태
     ├── core/
     │   ├── colorEngine.ts         # 색채학 알고리즘 + WCAG 보정
-    │   ├── wikiRagEngine.ts       # wiki/ 시딩·스캔·컨텍스트 조립
+    │   ├── wikiRagEngine.ts       # 앱 내장 wiki 컨텍스트 조립
+    │   ├── wikiSeeds.ts           # 앱 내장 wiki 문서 8종 (화면에 보이지 않음)
     │   ├── codeExporter.ts        # CSS / SCSS / Tailwind 변환
-    │   ├── fsWriter.ts            # File System Access 쓰기 + ZIP 폴백
     │   ├── templates.ts           # 정적 보일러플레이트
     │   ├── apiKeyVault.ts         # 키 저장소
     │   ├── chatPrompt.ts          # AI 채팅 메시지 목록 조립
@@ -151,7 +146,7 @@ palettekit/
     │   ├── layout/                # 앱 골격: Workspace(영역 배치·분할 바), InAppBrowserBanner
     │   ├── header/                # AppHeader, API 키 상태·설정 창·연결 테스트, ScaffoldModal(프로젝트 생성)
     │   ├── palette/               # PaletteBar, 기준색 입력·색상 팝업, 스와치, 공유 링크 복사
-    │   ├── side-panel/            # 아이콘 레일·사이드바, 파일 트리(wiki·출력 파일), 폴더 연결,
+    │   ├── side-panel/            # 아이콘 레일·사이드바, 파일 트리(출력 파일),
     │   │                          #   AiChat(대화 목록·입력란), CandidateCard(후보 카드)
     │   ├── editor/                # CodeEditors(위·아래 편집기), EditorPane(탭), CodeView, 파일 정보
     │   └── preview/               # 브라우저형 프리뷰: 패널·도구 막대, PreviewStage(4종 와이어프레임,
@@ -162,37 +157,18 @@ palettekit/
         └── global.scss
 ```
 
-사용자 로컬 작업 폴더 (앱 저장소가 아님):
-```text
-my-palettekit-workspace/
-├── wiki/        # 디자인 규칙 문서 (최초 연결 시 기본 8종 시딩, 사용자 편집 가능)
-└── src/         # 생성된 프로토타입 코드
-```
-
 ## 주요 요청 흐름
 
-### 1. 로컬 폴더 연결과 Wiki 시딩
+### 1. 앱 내장 Wiki 컨텍스트
 ```mermaid
 sequenceDiagram
-  actor U as 사용자
-  participant UI as Header
+  participant H as AI 채팅 훅
+  participant S as wikiSeeds (앱 번들)
   participant W as wikiRagEngine
-  participant FS as 로컬 폴더
-  U->>UI: [로컬 폴더 연결] 클릭
-  UI->>FS: showDirectoryPicker({ mode: 'readwrite' })
-  alt 미지원 브라우저
-    UI-->>U: ZIP 폴백 모드 안내
-  else SecurityError (시스템 루트 등)
-    UI-->>U: "새 하위 폴더를 만들어 선택해 주세요"
-  else 성공
-    FS-->>UI: DirectoryHandle
-    UI->>W: 시딩 확인(handle)
-    W->>FS: getDirectoryHandle('wiki')
-    alt wiki/ 없음
-      W->>FS: wiki/ 생성 + 기본 문서 8종 쓰기
-    end
-    UI-->>U: 연결됨 표시
-  end
+  Note over S: 앱에 들어 있는 문서 8종. 사용자 기기의 파일은 읽지 않는다
+  H->>S: DEFAULT_WIKI_DOCS
+  H->>W: buildWikiContext(문서, 카테고리, brief 키워드)
+  W-->>H: design_wiki 블록 + 포함 파일명 + 레퍼런스 호스트 목록
 ```
 
 ### 2. AI 채팅 팔레트 추천
@@ -208,7 +184,7 @@ sequenceDiagram
   participant C as colorEngine
   Note over U,H: 첫 메시지는 앱의 질문 템플릿 (AI 호출 없음)
   U->>H: 자연어 메시지 보내기
-  H->>W: buildWikiContext(wikiDocs, category, brief 키워드)
+  H->>W: buildWikiContext(앱 내장 wiki, category, brief 키워드)
   W-->>H: design_wiki 블록 + 포함 파일명 + 레퍼런스 호스트 목록
   H->>Q: 대화 내역 + design_wiki + studio(카테고리·팔레트) + 되묻기 횟수
   Q-->>H: 시스템 프롬프트 + 메시지 목록
@@ -264,7 +240,7 @@ sequenceDiagram
   end
 ```
 
-### 4. 프로토타입 프로젝트 생성
+### 4. 프로토타입 프로젝트 생성 (ZIP 내려받기)
 ```mermaid
 sequenceDiagram
   actor U as 사용자
@@ -272,34 +248,26 @@ sequenceDiagram
   participant H as 스캐폴딩 훅
   participant T as templates
   participant A as AI 어댑터
-  participant F as fsWriter
-  participant FS as 로컬 폴더
-  Note over U,M: 키·폴더 없이도 연다. 키가 없으면 AI 요청 없이 정적 템플릿·색 토큰만 쓴다
-  U->>M: 프레임워크·스타일 선택 후 [로컬 폴더에 생성]
+  participant Z as ZIP 래퍼
+  Note over U,M: 키 없이도 연다. 키가 없으면 AI 요청 없이 정적 템플릿·색 토큰만 담는다
+  U->>M: 프레임워크·스타일 선택 후 [ZIP 내려받기]
   M->>H: ProjectScaffoldSpec
-  H->>F: 쓰려는 파일 중 이미 있는 파일 확인
-  alt 이미 있는 파일이 있음
-    F-->>U: 덮어쓸 파일 목록과 함께 확인
-  end
   H->>T: 정적 템플릿 파일 목록
-  H->>A: App · _theme.scss · 컴포넌트 2~3개 생성 요청 (stream)
-  A-->>H: 진행률 / files[]
-  H->>F: 경로 검증 후 쓰기(템플릿 + AI 파일)
-  alt File System Access 지원
-    F->>FS: 디렉토리 재귀 생성 + 파일 쓰기
-  else 미지원
-    F-->>U: ZIP(프로젝트 + wiki/ + setup 스크립트) 다운로드
+  opt 키가 있으면 (#31)
+    H->>A: App · 테마 파일 · 컴포넌트 2~3개 생성 요청 (stream)
+    A-->>H: 진행률 / files[] (경로 검증)
   end
+  H->>Z: 템플릿 + AI 파일 + setup 스크립트
+  Z-->>U: palettekit-starter.zip 내려받기
   H-->>U: 완료 · rationale 표시
 ```
 
 ## 결정 메모
-- 연결한 폴더는 새로고침하면 다시 연결한다 (한 번 클릭). 폴더 핸들을 IndexedDB에 저장하지 않는다.
+- 로컬 폴더 연결을 없앴다. 앱은 사용자 기기의 파일·폴더를 읽거나 쓰지 않는다 (File System Access API 미사용). AI 근거는 앱에 들어 있는 wiki 문서 8종뿐이고 화면에는 보여 주지 않는다 (#35, ADR 0005).
 - AI 채팅도 프로젝트 생성과 같은 SSE 스트리밍으로 받는다.
 - 생성 모드(색채학 / AI + Wiki) 전환을 없앴다. 색채학 조화가 늘 기본이고, AI 후보나 공유 링크를 적용하면 그 팔레트가 우선한다. 기준색·조화 규칙을 바꾸면 색채학 팔레트로 돌아간다. 적용한 팔레트는 기준색에서 계산할 수 없으므로 스토어에 저장한다.
 - 팀 공유는 서버 없이 주소 해시 링크로만 한다 (ADR 0001 유지). 로그인·팀 라이브러리·실시간 공동 편집이 필요해지면 ADR 0001을 다시 검토한다.
 - 공유 링크는 작업 공간 주소(`/#...`)에 프리뷰 새 탭과 같은 해시 형식을 쓴다. 페이지를 처음 열 때만 읽고 `hashchange`는 듣지 않는다. 새 탭으로 열리므로 받는 쪽에 덮어쓸 작업이 없다.
-- 프로젝트 생성의 덮어쓰기 확인은 "폴더가 비어 있는지"가 아니라 "쓰려는 파일이 이미 있는지"로 한다. 연결한 폴더에는 늘 `wiki/`가 있어 비어 있지 않고, `wiki/`는 쓰기 범위 밖이라 덮어쓰이지 않는다. 겹치는 파일이 없으면 확인 없이 쓴다 (#30).
 - `AIAdapter` 함수 형태 등 구현 세부는 `api.md`의 "구현 시 정할 항목"에서 정한다.
 
 ## 미정·확인 필요

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ColorPalette, ProjectScaffoldSpec } from '@/types/palettekit';
 import { exportPalette } from './codeExporter';
-import { parseRelativePath } from './fsWriter';
+import { parseRelativePath } from './pathGuard';
 import {
   buildScaffoldFiles,
   buildZipFiles,
@@ -14,7 +14,6 @@ import {
   ZIP_ROOT_FILES,
   ZIP_ROOTS,
 } from './templates';
-import { DEFAULT_WIKI_DOCS } from './wikiSeeds';
 
 const PALETTE: ColorPalette = {
   background: '#FFF6D6',
@@ -126,7 +125,7 @@ describe('buildScaffoldFiles', () => {
 });
 
 describe('buildZipFiles', () => {
-  it('프로젝트 파일에 기본 wiki 문서와 정적 설치 스크립트를 더한다', () => {
+  it('프로젝트 파일에 정적 설치 스크립트만 더하고 앱 내장 wiki는 넣지 않는다', () => {
     const project = buildScaffoldFiles(
       { category: 'landing', framework: 'react', styling: 'scss' },
       PALETTE,
@@ -135,9 +134,7 @@ describe('buildZipFiles', () => {
     const paths = files.map((f) => f.path);
 
     expect(paths).toEqual(expect.arrayContaining(project.map((f) => f.path)));
-    expect(paths).toEqual(
-      expect.arrayContaining(DEFAULT_WIKI_DOCS.map((doc) => `wiki/${doc.fileName}`)),
-    );
+    expect(paths.filter((path) => path.startsWith('wiki/'))).toEqual([]);
     expect(files.find((f) => f.path === 'setup.sh')).toMatchObject({ executable: true });
     expect(files.find((f) => f.path === 'setup.bat')?.content).toContain('\r\n');
     for (const path of paths) {

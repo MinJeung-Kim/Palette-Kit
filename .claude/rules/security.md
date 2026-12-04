@@ -37,19 +37,18 @@ PaletteKit은 서버가 없으므로 모든 방어는 브라우저 코드와 배
 
 ## 프리뷰 새 탭
 - 프리뷰 새 탭의 주소 해시와 `BroadcastChannel` 메시지는 신뢰하지 않는 입력이다. 카테고리 열거값과 HEX 형식을 검증한 값만 쓰고, 그 밖의 필드는 무시한다.
-- 새 탭으로 넘기는 값은 카테고리와 색 HEX뿐이다. 키·키워드·프롬프트·`wiki/` 본문을 넘기지 않는다.
+- 새 탭으로 넘기는 값은 카테고리와 색 HEX뿐이다. 키·키워드·프롬프트·대화를 넘기지 않는다.
 
-## 로컬 파일 쓰기
-- AI가 준 `files[].path`는 쓰기 전에 검증한다: 상대 경로만 허용, `..`·절대 경로·드라이브 문자·빈 세그먼트 거부, 허용된 출력 루트(`src/` 등) 밖 경로 거부.
-- 사용자 `wiki/` 문서를 AI 응답으로 덮어쓰지 않는다. `wiki/` 쓰기는 최초 시딩(파일이 없을 때)에만 한다.
-- 기존 파일 덮어쓰기는 사용자 확인 후에만 한다.
-- ZIP 폴백의 `setup.sh`/`setup.bat`은 정적 템플릿으로만 만든다. AI 출력을 스크립트에 넣지 않는다.
+## 생성 파일 (ZIP)
+- 앱은 사용자 기기의 파일·폴더를 읽거나 쓰지 않는다. 생성 결과는 ZIP으로 내려받게만 한다 (#35).
+- AI가 준 `files[].path`는 ZIP에 넣기 전에 검증한다: 상대 경로만 허용, `..`·절대 경로·드라이브 문자·빈 세그먼트 거부, 허용된 출력 루트(`src/` 등) 밖 경로 거부.
+- ZIP의 `setup.sh`/`setup.bat`은 정적 템플릿으로만 만든다. AI 출력을 스크립트에 넣지 않는다.
 
 ## 배포 (AWS)
 - S3 버킷은 퍼블릭 액세스를 차단하고 CloudFront OAC로만 접근하게 한다.
 - CloudFront 응답 헤더에 `docs/architecture/infrastructure.md`의 CSP를 그대로 적용한다. 핵심: `script-src 'self'`(인라인·`eval`·외부 스크립트 금지), `connect-src`는 `'self'`와 AI 공급사 엔드포인트(`https://api.anthropic.com`, `https://api.openai.com`, `https://generativelanguage.googleapis.com`)만, `require-trusted-types-for 'script'`. 새 외부 도메인이나 `'unsafe-inline'`·`'unsafe-eval'`을 추가하려면 확인을 요청한다.
 - 보안 응답 헤더(`Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, `Permissions-Policy`)를 함께 적용한다.
-- File System Access API와 Web Crypto API는 Secure Context(HTTPS)에서만 동작하므로 HTTP 배포를 만들지 않는다.
+- Web Crypto API는 Secure Context(HTTPS)에서만 동작하므로 HTTP 배포를 만들지 않는다.
 - 배포는 GitHub OIDC로 배포 전용 IAM 역할을 위임받아 한다. 장기 AWS 액세스 키를 만들지 않는다. 역할 신뢰 조건은 이 저장소의 `main` 브랜치로 제한하고, 권한은 대상 버킷과 CloudFront 무효화로 최소화한다 (ADR 0004).
 - 워크플로 파일·로그에 배포 설정 값을 출력하지 않는다.
 - 웹 폰트는 앱 번들에 넣어 같은 출처에서 제공한다. 외부 폰트 CDN을 쓰지 않으므로 CSP에 폰트 도메인을 추가하지 않는다.

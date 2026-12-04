@@ -9,7 +9,6 @@ import type {
 } from '@/types/palettekit';
 import { CATEGORY_LABELS } from './categories';
 import { exportPalette } from './codeExporter';
-import { DEFAULT_WIKI_DOCS } from './wikiSeeds';
 
 export const TARGET_FRAMEWORKS = ['react', 'vue', 'vanilla'] as const satisfies readonly TargetFramework[];
 export const TARGET_STYLINGS = ['scss', 'tailwind', 'css'] as const satisfies readonly TargetStyling[];
@@ -18,7 +17,7 @@ export const TARGET_STYLINGS = ['scss', 'tailwind', 'css'] as const satisfies re
 export const STARTER_PROJECT_NAME = 'palettekit-starter';
 export const STARTER_ZIP_FILE_NAME = `${STARTER_PROJECT_NAME}.zip`;
 
-/** 프로젝트 파일을 쓸 수 있는 하위 폴더 (.claude/rules/security.md "로컬 파일 쓰기") */
+/** 프로젝트 파일을 둘 수 있는 하위 폴더 (.claude/rules/security.md "생성 파일 (ZIP)") */
 export const SCAFFOLD_ROOTS = ['src'] as const;
 /** 프로젝트 루트에 바로 쓰는 정적 파일 */
 export const SCAFFOLD_ROOT_FILES = [
@@ -29,11 +28,10 @@ export const SCAFFOLD_ROOT_FILES = [
   '.gitignore',
 ] as const;
 
-const WIKI_DIR = 'wiki';
 const SETUP_SH = 'setup.sh';
 const SETUP_BAT = 'setup.bat';
-/** ZIP에 담을 수 있는 경로: 프로젝트 파일 + wiki 문서 + 설치 스크립트 */
-export const ZIP_ROOTS = [...SCAFFOLD_ROOTS, WIKI_DIR] as const;
+/** ZIP에 담을 수 있는 경로: 프로젝트 파일 + 설치 스크립트 */
+export const ZIP_ROOTS = SCAFFOLD_ROOTS;
 export const ZIP_ROOT_FILES = [...SCAFFOLD_ROOT_FILES, SETUP_SH, SETUP_BAT] as const;
 
 // 생성 프로젝트의 의존성 버전. 이 앱이 쓰는 버전과 맞추고, 없는 패키지는 npm 최신 안정판을 쓴다.
@@ -480,11 +478,10 @@ const SETUP_BAT_CONTENT = [
   '',
 ].join('\r\n');
 
-/** ZIP 폴백 파일 목록: 프로젝트 + 기본 wiki 문서 + 설치 스크립트 */
+/** ZIP 파일 목록: 프로젝트 + 설치 스크립트. 앱 내장 wiki는 넣지 않는다 (ADR 0008). */
 export function buildZipFiles(projectFiles: readonly GeneratedFile[]): GeneratedFile[] {
   return [
     ...projectFiles,
-    ...DEFAULT_WIKI_DOCS.map((doc) => ({ path: `${WIKI_DIR}/${doc.fileName}`, content: doc.content })),
     { path: SETUP_SH, content: SETUP_SH_CONTENT, executable: true },
     { path: SETUP_BAT, content: SETUP_BAT_CONTENT },
   ];

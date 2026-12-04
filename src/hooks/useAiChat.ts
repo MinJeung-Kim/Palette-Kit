@@ -1,4 +1,4 @@
-// AI 채팅 흐름: wiki 컨텍스트 조립 → 프롬프트 → 어댑터 스트리밍 → 응답 검증 → wiki 근거 대조
+// AI 채팅 흐름: 앱 내장 wiki 컨텍스트 조립 → 프롬프트 → 어댑터 스트리밍 → 응답 검증 → wiki 근거 대조
 // (docs/architecture/system.md 흐름 2). core와 adapters는 서로 모르므로 여기서 엮는다.
 import { useEffect, useRef } from 'react';
 
@@ -20,13 +20,14 @@ import {
 import { enforceContrast } from '@/core/colorEngine';
 import { filterCitations, type WikiCitationScope } from '@/core/recommendationFilter';
 import { buildWikiContext } from '@/core/wikiRagEngine';
+import { DEFAULT_WIKI_DOCS } from '@/core/wikiSeeds';
 import {
   chatPromptTurns,
   chatQuestionStreak,
   chatUserTurns,
   latestBrief,
 } from '@/store/chatSelectors';
-import { type ChatEntry, useStudioStore, wikiTab } from '@/store/useStudioStore';
+import { type ChatEntry, useStudioStore } from '@/store/useStudioStore';
 import { paletteOf } from './usePalette';
 
 /** 진행 중 요청을 끊은 이유. user만 대화에 "중지했습니다"를 남긴다. */
@@ -57,8 +58,6 @@ function sanitizeReply(reply: ChatReply, scope: WikiCitationScope): ChatReply {
 export function useAiChat() {
   const chat = useStudioStore((s) => s.chat);
   const hasKey = useStudioStore((s) => s.apiKey !== null);
-  const folderConnected = useStudioStore((s) => s.folder !== null);
-  const wikiDocs = useStudioStore((s) => s.wikiDocs);
   const appliedKey = useStudioStore((s) => s.appliedPalette?.candidateKey ?? null);
   const pendingRef = useRef<PendingRequest | null>(null);
 
@@ -74,7 +73,7 @@ export function useAiChat() {
     if (!hasKey) cancel('key');
   }, [hasKey]);
 
-  // 폴더 연결 해제·[새 대화]로 대화가 지워지면 진행 중 요청도 끊는다
+  // [새 대화]로 대화가 지워지면 진행 중 요청도 끊는다
   useEffect(() => {
     const pending = pendingRef.current;
     if (pending?.userEntry && !chat.entries.includes(pending.userEntry)) cancel('reset');
@@ -102,7 +101,8 @@ export function useAiChat() {
     }
 
     const brief = latestBrief(entries);
-    const wiki = buildWikiContext(store.wikiDocs, {
+    // AI 근거는 늘 앱에 들어 있는 wiki 문서다 (사용자가 올린 문서는 쓰지 않는다)
+    const wiki = buildWikiContext(DEFAULT_WIKI_DOCS, {
       category: brief?.category ?? store.category,
       keywords: briefKeywords(brief),
     });
@@ -182,15 +182,11 @@ export function useAiChat() {
     );
   };
 
-  const openWiki = (fileName: string) => useStudioStore.getState().openTopTab(wikiTab(fileName));
-
   return {
     entries: chat.entries,
     waiting,
     receivedChars: chat.receivedChars,
     hasKey,
-    folderConnected,
-    wikiFileNames: wikiDocs.map((doc) => doc.fileName),
     appliedKey,
     turnLimitReached,
     send,
@@ -198,7 +194,6 @@ export function useAiChat() {
     retry,
     newChat,
     apply,
-    openWiki,
     openKeyDialog: () => useStudioStore.getState().setKeyDialogOpen(true),
   };
 }
