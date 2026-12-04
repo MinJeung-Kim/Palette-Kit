@@ -1,6 +1,7 @@
 import type { KeyboardEvent, Ref } from 'react';
 
 import { CHAT_MESSAGE_MAX_CHARS } from '../../core/chatPrompt';
+import { Button } from '../Button/Button';
 import styles from './AiChat.module.scss';
 
 interface ChatComposerProps {
@@ -54,18 +55,19 @@ export function ChatComposer({
           {draft.length} / {CHAT_MESSAGE_MAX_CHARS}
         </span>
         {waiting ? (
-          <button type="button" className={styles.button} onClick={onStop}>
+          <Button tone="owl" size="sm" onClick={onStop}>
             ■ 중지
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
-            className={styles.sendButton}
+          <Button
+            variant="primary"
+            tone="owl"
+            size="sm"
             disabled={disabled || draft.trim() === ''}
             onClick={send}
           >
             보내기
-          </button>
+          </Button>
         )}
       </div>
     </div>

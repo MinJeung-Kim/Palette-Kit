@@ -2,6 +2,7 @@ import clsx from 'clsx';
 
 import type { DesignBrief, PaletteCandidate } from '../../adapters/chatReply';
 import type { ChatEntry } from '../../store/useStudioStore';
+import { Button } from '../Button/Button';
 import { CandidateCard } from '../CandidateCard/CandidateCard';
 import styles from './AiChat.module.scss';
 import { CHAT_NOTICE_MESSAGES, CHAT_TEMPLATE_LINES } from './chatNoticeMessages';
@@ -50,14 +51,15 @@ export function ChatEntryView({
         >
           <p>{CHAT_NOTICE_MESSAGES[entry.kind]}</p>
           {entry.retryable && (
-            <button
-              type="button"
-              className={styles.button}
+            <Button
+              tone="owl"
+              size="sm"
+              className={styles.retry}
               disabled={waiting}
               onClick={() => onRetry(entry.id)}
             >
               다시 시도
-            </button>
+            </Button>
           )}
         </li>
       );

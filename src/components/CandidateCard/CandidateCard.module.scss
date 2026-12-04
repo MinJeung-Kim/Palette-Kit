@@ -25,30 +25,6 @@
   font-size: 13px;
 }
 
-.apply {
-  flex: none;
-  padding: 3px 10px;
-  border: 1px solid $owl-border;
-  border-radius: 6px;
-  background: $owl-tab-active;
-  color: $owl-text;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  @include focus-ring;
-
-  &:disabled {
-    cursor: default;
-  }
-}
-
-.primary {
-  border-color: transparent;
-  background: $color-action;
-  color: $color-action-text;
-  font-weight: 700;
-}
-
 .summary {
   margin: 4px 0 6px;
   color: $owl-muted;

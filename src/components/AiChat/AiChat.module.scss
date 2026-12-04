@@ -163,32 +163,7 @@
   font-size: 11px;
 }
 
-.button,
-.sendButton {
-  padding: 5px 12px;
-  border: 1px solid $owl-border;
-  border-radius: 6px;
-  background: $owl-button-bg;
-  color: $owl-button-text;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  @include focus-ring;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
-.sendButton {
-  border-color: transparent;
-  background: $color-action;
-  color: $color-action-text;
-  font-weight: 700;
-}
-
-.message .button {
+.retry {
   margin-top: 6px;
 }
 

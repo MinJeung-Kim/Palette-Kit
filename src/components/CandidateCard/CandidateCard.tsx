@@ -2,6 +2,7 @@ import clsx from 'clsx';
 
 import type { PaletteCandidate } from '../../adapters/chatReply';
 import { copyText } from '../../lib/clipboard';
+import { Button } from '../Button/Button';
 import { SwatchList } from '../SwatchList/SwatchList';
 import styles from './CandidateCard.module.scss';
 
@@ -36,14 +37,15 @@ export function CandidateCard({
     <article className={clsx(styles.card, applied && styles.applied)} aria-label={`후보 ${title}`}>
       <header className={styles.head}>
         <h3 className={styles.title}>{title}</h3>
-        <button
-          type="button"
-          className={clsx(styles.apply, !applied && styles.primary)}
+        <Button
+          variant={applied ? 'outline' : 'primary'}
+          tone="owl"
+          size="sm"
           disabled={applied}
           onClick={onApply}
         >
           {applied ? '적용됨' : '적용'}
-        </button>
+        </Button>
       </header>
       <p className={styles.summary}>{candidate.summary}</p>
       <SwatchList palette={candidate.palette} label={`${candidate.name} 팔레트`} variant="compact" />

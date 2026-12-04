@@ -4,6 +4,7 @@ import { PROVIDER_LABELS } from '../../core/aiProviders';
 import { CHAT_MAX_USER_TURNS } from '../../core/chatPrompt';
 import { useAiChat } from '../../hooks/useAiChat';
 import { useStudioStore } from '../../store/useStudioStore';
+import { Button } from '../Button/Button';
 import styles from './AiChat.module.scss';
 import { CHAT_TEMPLATE_DRAFT } from './chatNoticeMessages';
 import { ChatComposer } from './ChatComposer';
@@ -92,9 +93,9 @@ export function AiChat() {
             API 키를 설정하면 만들고 싶은 것을 대화로 알려 주고 팔레트 후보 2~3개를 받을 수
             있습니다. 색채학 조화는 키 없이 그대로 쓸 수 있습니다.
           </p>
-          <button type="button" className={styles.button} onClick={chat.openKeyDialog}>
+          <Button tone="owl" size="sm" onClick={chat.openKeyDialog}>
             🔑 API 키 설정
-          </button>
+          </Button>
         </div>
       )}
     </div>
