@@ -1,5 +1,4 @@
 @use '../../styles/variables' as *;
-@use '../../styles/mixins' as *;
 
 .bar {
   display: flex;
@@ -17,15 +16,4 @@
   gap: 8px;
   color: $color-muted;
   font-size: 12px;
-}
-
-.select {
-  padding: 6px 8px;
-  border: 1px solid $color-border;
-  border-radius: 6px;
-  background: $color-bg;
-  color: $color-text;
-  font: inherit;
-  font-size: 13px;
-  @include focus-ring;
 }

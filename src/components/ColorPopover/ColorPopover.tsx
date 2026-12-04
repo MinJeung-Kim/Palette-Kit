@@ -3,6 +3,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { toHexColor } from '../../core/colorEngine';
 import { findKitColor, KIT_BASE_COLORS } from '../../core/colorKit';
 import type { HexColor } from '../../types/palettekit';
+import { Button } from '../Button/Button';
 import type { CssVariableStyle } from '../PreviewStage/previewVariables';
 import styles from './ColorPopover.module.scss';
 
@@ -98,9 +99,9 @@ export function ColorPopover({ id, value, anchorRef, onPick, onClose }: ColorPop
       </div>
       <div className={styles.foot}>
         <span className={styles.sub}>고르면 바로 팔레트에 반영됩니다</span>
-        <button type="button" className={styles.close} onClick={onClose}>
+        <Button size="sm" onClick={onClose}>
           닫기
-        </button>
+        </Button>
       </div>
     </div>
   );

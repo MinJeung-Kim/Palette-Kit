@@ -1,0 +1,22 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.input {
+  @include form-field;
+
+  &[aria-invalid='true'] {
+    border-color: $color-danger;
+  }
+}
+
+.sm {
+  @include form-field-sm;
+}
+
+.md {
+  @include form-field-md;
+}
+
+.mono {
+  font-family: $font-mono;
+}

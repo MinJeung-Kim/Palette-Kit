@@ -58,26 +58,7 @@
 }
 
 .tabClose {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
   margin: 0 8px 0 2px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: $owl-muted;
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-  @include focus-ring;
-
-  &:hover,
-  &:focus-visible {
-    background: $owl-selection;
-    color: $owl-text-strong;
-  }
 }
 
 .empty {

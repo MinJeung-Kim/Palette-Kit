@@ -1,3 +1,5 @@
+import clsx from 'clsx';
+
 import styles from './Select.module.scss';
 
 export interface SelectOption<T extends string> {
@@ -11,13 +13,21 @@ interface SelectProps<T extends string> {
   options: readonly SelectOption<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** sm은 좁은 도구 막대, md는 폼·팔레트 바 */
+  size?: 'sm' | 'md';
 }
 
 /** 하나만 고르는 선택 상자. 좁은 도구 막대에서 버튼 묶음 대신 쓴다. */
-export function Select<T extends string>({ label, options, value, onChange }: SelectProps<T>) {
+export function Select<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  size = 'md',
+}: SelectProps<T>) {
   return (
     <select
-      className={styles.select}
+      className={clsx(styles.select, styles[size])}
       aria-label={label}
       value={value}
       onChange={(event) => {

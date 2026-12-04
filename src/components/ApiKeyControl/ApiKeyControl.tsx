@@ -1,6 +1,7 @@
 import { PROVIDER_LABELS } from '../../core/aiProviders';
 import { useApiKey } from '../../hooks/useApiKey';
 import { ApiKeyDialog } from '../ApiKeyDialog/ApiKeyDialog';
+import { Button } from '../Button/Button';
 import { CONNECTION_MESSAGES, connectionBadge } from '../ConnectionTest/connectionMessages';
 import styles from './ApiKeyControl.module.scss';
 
@@ -23,20 +24,19 @@ export function ApiKeyControl() {
   return (
     <div className={styles.control}>
       {status === null ? (
-        <button type="button" className={styles.button} onClick={openDialog}>
+        <Button size="sm" onClick={openDialog}>
           🔑 API 키 설정
-        </button>
+        </Button>
       ) : (
         <>
-          <button
-            type="button"
-            className={styles.button}
+          <Button
+            size="sm"
             aria-label={`API 키 설정 열기 (${PROVIDER_LABELS[status.provider]} ${status.masked})`}
             onClick={openDialog}
           >
             🔑 {PROVIDER_LABELS[status.provider]} ·{' '}
             <span className={styles.masked}>{status.masked}</span>
-          </button>
+          </Button>
           {savedKeyConnection && (
             <span
               className={
@@ -47,9 +47,9 @@ export function ApiKeyControl() {
               ● {connectionBadge(savedKeyConnection)}
             </span>
           )}
-          <button type="button" className={styles.danger} onClick={() => void clear()}>
+          <Button variant="danger" size="sm" onClick={() => void clear()}>
             키 즉시 삭제
-          </button>
+          </Button>
         </>
       )}
       {dialogOpen && (
