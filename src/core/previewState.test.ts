@@ -7,6 +7,8 @@ import {
   previewStateFromHash,
   previewStateToHash,
   previewWindowUrl,
+  readSharedHash,
+  shareLinkUrl,
 } from './previewState';
 
 const PALETTE: ColorPalette = {
@@ -77,5 +79,48 @@ describe('프리뷰 화면 주소', () => {
   it('새 탭 주소는 쿼리와 상태 해시로 이루어진다', () => {
     const url = previewWindowUrl({ category: 'mobile', palette: PALETTE });
     expect(url.startsWith('?view=preview#c=mobile&')).toBe(true);
+  });
+});
+
+describe('팔레트 공유 링크', () => {
+  it('링크는 작업 공간 주소 뒤에 카테고리·색 해시만 붙이고 쿼리는 넣지 않는다', () => {
+    const url = shareLinkUrl('https://palettekit.example.com', '/', {
+      category: 'poster',
+      palette: PALETTE,
+    });
+    expect(url).toBe(
+      'https://palettekit.example.com/#c=poster&background=%23F5F7FA&surface=%23FAFBFC' +
+        '&primary=%233B82F6&secondary=%239DC0FA&accent=%23F6AE3B' +
+        '&textPrimary=%230F172A&textMuted=%235B617B',
+    );
+  });
+
+  it('복사한 링크의 해시를 읽으면 같은 카테고리·팔레트다', () => {
+    const state = { category: 'dashboard' as const, palette: PALETTE };
+    const url = new URL(shareLinkUrl('https://palettekit.example.com', '/', state));
+    expect(readSharedHash(url.hash)).toEqual({ kind: 'valid', state });
+  });
+
+  it('해시가 없거나 #만 있으면 공유 링크가 아니다', () => {
+    expect(readSharedHash('')).toEqual({ kind: 'none' });
+    expect(readSharedHash('#')).toEqual({ kind: 'none' });
+  });
+
+  it('잘못된 HEX·카테고리·빠진 색이 있으면 invalid다', () => {
+    const hash = previewStateToHash({ category: 'landing', palette: PALETTE });
+    expect(readSharedHash(hash.replace('accent=%23F6AE3B', 'accent=%23F6AE3'))).toEqual({
+      kind: 'invalid',
+    });
+    expect(readSharedHash(hash.replace('c=landing', 'c=Landing'))).toEqual({ kind: 'invalid' });
+    expect(readSharedHash(hash.replace('&textMuted=%235B617B', ''))).toEqual({ kind: 'invalid' });
+    expect(readSharedHash('#top')).toEqual({ kind: 'invalid' });
+  });
+
+  it('추가 필드는 버리고 카테고리·색만 읽는다', () => {
+    const hash = `${previewStateToHash({ category: 'mobile', palette: PALETTE })}&prompt=secret&key=sk-test-0000`;
+    expect(readSharedHash(hash)).toEqual({
+      kind: 'valid',
+      state: { category: 'mobile', palette: PALETTE },
+    });
   });
 });

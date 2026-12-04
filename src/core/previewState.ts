@@ -72,3 +72,20 @@ export function isPreviewView(search: string): boolean {
 export function previewWindowUrl(state: PreviewState): string {
   return `?${PREVIEW_VIEW_PARAM}=${PREVIEW_VIEW_VALUE}${previewStateToHash(state)}`;
 }
+
+/** 작업 공간 주소에 공유 해시를 붙인 링크. 쿼리(`?view=preview` 등)는 넣지 않는다. */
+export function shareLinkUrl(origin: string, pathname: string, state: PreviewState): string {
+  return `${origin}${pathname}${previewStateToHash(state)}`;
+}
+
+export type SharedHashResult =
+  | { kind: 'none' }
+  | { kind: 'invalid' }
+  | { kind: 'valid'; state: PreviewState };
+
+/** 페이지를 열 때의 주소 해시를 공유 링크로 읽는다. 해시가 없으면 none, 형식이 맞지 않으면 invalid */
+export function readSharedHash(hash: string): SharedHashResult {
+  if (hash.replace(/^#/, '') === '') return { kind: 'none' };
+  const state = previewStateFromHash(hash);
+  return state ? { kind: 'valid', state } : { kind: 'invalid' };
+}
