@@ -7,6 +7,8 @@ export interface ZipEntry {
   content: string;
   /** 실행 권한(755)을 줄 파일 */
   executable?: boolean;
+  /** content가 base64로 인코딩된 바이너리(이미지 등)면 true */
+  base64?: boolean;
 }
 
 const EXECUTABLE_MODE = 0o755;
@@ -18,6 +20,7 @@ export async function createZipBlob(entries: readonly ZipEntry[]): Promise<Blob>
   for (const entry of entries) {
     zip.file(entry.path, entry.content, {
       unixPermissions: entry.executable ? EXECUTABLE_MODE : FILE_MODE,
+      base64: entry.base64 ?? false,
     });
   }
   return zip.generateAsync({ type: 'blob', platform: 'UNIX' });
