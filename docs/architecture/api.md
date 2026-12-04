@@ -174,7 +174,8 @@ AI 응답 한 번은 **되묻기**(`question`) 또는 **후보 추천**(`recomme
 
 ## 구현 시 정할 항목 (PR에서 확인)
 설계 단계에서 정하지 않고, 구현하면서 정한 뒤 PR에서 확인받는다.
-- `AIAdapter` 공통 인터페이스의 함수 형태, 내부 에러 종류 이름, 생성 진행률 이벤트 형식 (Step 3)
+- `AIAdapter` 공통 인터페이스: `checkConnection(credentials)`(#19)과 `streamChat(credentials, { system, messages, maxOutputTokens, timeoutMs, signal, onProgress })`(#16)으로 정했다. `streamChat`은 응답 텍스트 또는 내부 에러 종류(`invalid-key`·`forbidden`·`model-not-found`·`rate-limited`·`unavailable`·`network`·`timeout`·`aborted`·`truncated`·`unknown`)를 돌려준다. 응답 JSON 검증(`parseChatReply`)은 `parse-failed`·`invalid-response`로 실패를 알린다.
+- 생성 진행률 이벤트 형식 (Step 4)
 - 공급사별 기본 모델: 각 공급사의 중간급 모델을 기본으로 두고 사용자가 바꿀 수 있게 한다. 모델 ID는 구현할 때 공식 문서로 확인한다 (`../../.claude/wiki/integrations.md`).
 - 시작값: AI 채팅은 최대 출력 약 4천 토큰(후보 3개 기준)·타임아웃 60초, 프로젝트 생성은 약 1만 6천 토큰·120초. 써 보면서 조정한다.
 - AI 채팅 응답의 글자 길이 상한(`message`·`name`·`summary`·`rationale`) (#17)
