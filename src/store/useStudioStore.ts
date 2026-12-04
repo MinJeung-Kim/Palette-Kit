@@ -2,6 +2,7 @@
 // 팔레트 색·코드 문자열 같은 파생 값은 저장하지 않고 기준색·규칙에서 계산한다 (hooks/usePalette).
 import { create } from 'zustand';
 
+import type { ConnectionStatus } from '../adapters/aiAdapter';
 import type { FsDirectoryHandle } from '../core/fsWriter';
 import type {
   AIProvider,
@@ -57,6 +58,14 @@ export interface ApiKeyStatus {
   remember: boolean;
 }
 
+/** 마지막 연결 테스트 결과. 어떤 키·모델을 확인했는지 마스킹 값으로 구분한다. 저장하지 않는다. */
+export interface ConnectionCheck {
+  provider: AIProvider;
+  model: string;
+  masked: string;
+  status: ConnectionStatus;
+}
+
 /** 가운데 편집기 칸. 활성 표시는 마지막으로 사용한 칸에만 한다. */
 export type EditorPaneId = 'top' | 'bottom';
 
@@ -85,6 +94,7 @@ interface StudioState {
   /** API 키 설정 여부와 표시 정보. null이면 키 없음 */
   apiKey: ApiKeyStatus | null;
   keyDialogOpen: boolean;
+  connectionCheck: ConnectionCheck | null;
 }
 
 interface StudioActions {
@@ -108,6 +118,7 @@ interface StudioActions {
   disconnectFolder: () => void;
   setApiKeyStatus: (status: ApiKeyStatus | null) => void;
   setKeyDialogOpen: (open: boolean) => void;
+  setConnectionCheck: (check: ConnectionCheck | null) => void;
 }
 
 export type StudioStore = StudioState & StudioActions;
@@ -128,6 +139,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
   folderMessage: null,
   apiKey: null,
   keyDialogOpen: false,
+  connectionCheck: null,
 };
 
 function openTab<T extends string>(pane: EditorPane<T>, tab: T): EditorPane<T> {
@@ -207,4 +219,5 @@ export const useStudioStore = create<StudioStore>()((set) => ({
     })),
   setApiKeyStatus: (apiKey) => set({ apiKey }),
   setKeyDialogOpen: (keyDialogOpen) => set({ keyDialogOpen }),
+  setConnectionCheck: (connectionCheck) => set({ connectionCheck }),
 }));
