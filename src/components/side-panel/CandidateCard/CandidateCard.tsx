@@ -14,22 +14,18 @@ interface CandidateCardProps {
   index: number;
   applied: boolean;
   onApply: () => void;
-  /** 연결한 폴더에 있는 wiki 파일명. 있는 파일만 편집기에서 열 수 있다. */
-  wikiFileNames: readonly string[];
-  onOpenWiki: (fileName: string) => void;
 }
 
 /**
- * AI 팔레트 후보 한 개. AI 글은 React 텍스트로만 그리고, 레퍼런스는 wiki에 있는 https 사이트만 온다
- * (useAiChat에서 거름). 링크는 새 탭에서 opener·referrer 없이 연다.
+ * AI 팔레트 후보 한 개. AI 글은 React 텍스트로만 그린다.
+ * 참고 배색은 앱 내장 wiki 문서 이름만, 레퍼런스는 wiki에 있는 https 사이트만 온다 (useAiChat에서 거름).
+ * wiki는 화면에 보이지 않으므로 참고 배색은 출처 문구로만 보여 준다. 링크는 새 탭에서 opener·referrer 없이 연다.
  */
 export function CandidateCard({
   candidate,
   index,
   applied,
   onApply,
-  wikiFileNames,
-  onOpenWiki,
 }: CandidateCardProps) {
   const title = `${CANDIDATE_LETTERS[index] ?? String(index + 1)} · ${candidate.name}`;
 
@@ -63,17 +59,7 @@ export function CandidateCard({
             <ul className={styles.sources}>
               {candidate.sources.map((source) => (
                 <li key={`${source.file}-${source.label}`}>
-                  {wikiFileNames.includes(source.file) ? (
-                    <button
-                      type="button"
-                      className={styles.link}
-                      onClick={() => onOpenWiki(source.file)}
-                    >
-                      {source.file}
-                    </button>
-                  ) : (
-                    <span className={styles.file}>{source.file}</span>
-                  )}
+                  <span className={styles.file}>{source.file}</span>
                   {` · ${source.label}`}
                 </li>
               ))}

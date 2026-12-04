@@ -1,12 +1,6 @@
-// 로컬 wiki/ 문서의 시딩·스캔과 AI 요청용 <design_wiki> 블록 조립 (docs/architecture/data.md).
-// 점수 계산·조립은 순수 함수이고, 폴더 읽기·쓰기는 fsWriter의 핸들 인터페이스로만 한다.
+// 앱 내장 wiki 문서로 AI 요청용 <design_wiki> 블록을 조립한다 (docs/architecture/data.md).
+// 모두 순수 함수다. 사용자 파일은 읽거나 쓰지 않는다.
 import type { DesignCategory, WikiDoc } from '@/types/palettekit';
-import { findDirectory, type FsDirectoryHandle, writeTextFile } from './fsWriter';
-import { DEFAULT_WIKI_DOCS } from './wikiSeeds';
-
-/** 사용자 작업 폴더 안의 디자인 규칙 문서 폴더 */
-export const WIKI_DIR_NAME = 'wiki';
-const WIKI_DOC_EXTENSION = '.md';
 
 /** 모든 공급사·모델 공통 컨텍스트 예산 (블록 전체 문자 수) */
 export const WIKI_CONTEXT_MAX_CHARS = 24_000;
@@ -122,32 +116,3 @@ export function buildWikiContext(
   };
 }
 
-/**
- * `wiki/` 폴더가 없을 때만 만들고 기본 문서 8종을 쓴다. 이미 있으면 사용자 문서를 건드리지 않는다.
- * 시딩했으면 true를 돌려준다.
- */
-export async function seedDefaultWiki(root: FsDirectoryHandle): Promise<boolean> {
-  if (await findDirectory(root, WIKI_DIR_NAME)) return false;
-  for (const doc of DEFAULT_WIKI_DOCS) {
-    await writeTextFile(root, `${WIKI_DIR_NAME}/${doc.fileName}`, doc.content, [WIKI_DIR_NAME]);
-  }
-  return true;
-}
-
-function isWikiDocName(name: string): boolean {
-  return name.toLowerCase().endsWith(WIKI_DOC_EXTENSION);
-}
-
-/** `wiki/` 바로 아래의 `.md` 문서를 읽어 파일명 순으로 돌려준다. 하위 폴더는 읽지 않는다. */
-export async function scanWikiDocs(root: FsDirectoryHandle): Promise<WikiDoc[]> {
-  const dir = await findDirectory(root, WIKI_DIR_NAME);
-  if (!dir) return [];
-
-  const docs: WikiDoc[] = [];
-  for await (const entry of dir.values()) {
-    if (entry.kind !== 'file' || !isWikiDocName(entry.name)) continue;
-    const file = await (await dir.getFileHandle(entry.name)).getFile();
-    docs.push({ fileName: entry.name, content: await file.text() });
-  }
-  return docs.sort((a, b) => (a.fileName < b.fileName ? -1 : a.fileName > b.fileName ? 1 : 0));
-}

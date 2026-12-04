@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { FakeDirectory } from '@/test/fakeFileSystem';
 import type { WikiDoc } from '@/types/palettekit';
 import {
   buildWikiContext,
   extractHttpsHosts,
   rankWikiDocs,
-  scanWikiDocs,
   scoreWikiDoc,
-  seedDefaultWiki,
   WIKI_CONTEXT_MAX_CHARS,
 } from './wikiRagEngine';
 import { DEFAULT_WIKI_DOCS } from './wikiSeeds';
@@ -137,47 +134,14 @@ describe('buildWikiContext', () => {
   });
 });
 
-describe('seedDefaultWiki', () => {
-  it('wiki/ 폴더가 없으면 만들고 기본 문서 8종을 쓴다', async () => {
-    const root = new FakeDirectory('workspace');
+describe('앱 내장 wiki 컨텍스트', () => {
+  it('내장 문서 8종으로 블록을 만들면 카테고리 문서가 앞에 오고 레퍼런스 호스트를 함께 돌려준다', () => {
+    const context = buildWikiContext(DEFAULT_WIKI_DOCS, { category: 'poster' });
 
-    await expect(seedDefaultWiki(root)).resolves.toBe(true);
-
-    expect([...(root.directories.get('wiki')?.files.keys() ?? [])]).toEqual(
-      DEFAULT_WIKI_DOCS.map((d) => d.fileName),
-    );
-    expect(root.readFile('wiki/05-poster-palettes.md')).toBe(
-      DEFAULT_WIKI_DOCS.find((d) => d.fileName === '05-poster-palettes.md')?.content,
-    );
-  });
-
-  it('wiki/ 폴더가 이미 있으면 사용자 문서를 건드리지 않고 아무것도 쓰지 않는다', async () => {
-    const root = new FakeDirectory('workspace');
-    root.addFile('wiki/brand.md', '우리 브랜드 규칙');
-
-    await expect(seedDefaultWiki(root)).resolves.toBe(false);
-
-    expect([...(root.directories.get('wiki')?.files.keys() ?? [])]).toEqual(['brand.md']);
-    expect(root.readFile('wiki/brand.md')).toBe('우리 브랜드 규칙');
-  });
-});
-
-describe('scanWikiDocs', () => {
-  it('wiki/ 바로 아래의 .md 문서만 파일명 순으로 읽는다', async () => {
-    const root = new FakeDirectory('workspace');
-    root.addFile('wiki/b-rules.md', 'B');
-    root.addFile('wiki/A-Notes.MD', 'A');
-    root.addFile('wiki/image.png', 'binary');
-    root.addFile('wiki/drafts/c.md', 'C');
-    root.addFile('README.md', 'wiki 밖');
-
-    await expect(scanWikiDocs(root)).resolves.toEqual([
-      { fileName: 'A-Notes.MD', content: 'A' },
-      { fileName: 'b-rules.md', content: 'B' },
-    ]);
-  });
-
-  it('wiki/ 폴더가 없으면 빈 목록이다', async () => {
-    await expect(scanWikiDocs(new FakeDirectory('workspace'))).resolves.toEqual([]);
+    expect(DEFAULT_WIKI_DOCS).toHaveLength(8);
+    expect(context.files[0]).toBe('04-poster-typography.md');
+    expect(context.files).toContain('08-design-references.md');
+    expect(context.referenceHosts).toContain('land-book.com');
+    expect(context.block?.length ?? 0).toBeLessThanOrEqual(WIKI_CONTEXT_MAX_CHARS);
   });
 });

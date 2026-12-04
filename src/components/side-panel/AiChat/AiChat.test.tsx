@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiKeyVault } from '@/core/apiKeyVault';
 import { INITIAL_STUDIO_STATE, useStudioStore } from '@/store/useStudioStore';
-import { FakeDirectory } from '@/test/fakeFileSystem';
 import { Workspace } from '@/components/layout/Workspace/Workspace';
 
 // 테스트 전용 가짜 키·가짜 AI 응답 (.claude/rules/privacy.md). 실제 공급사는 호출하지 않는다.
@@ -170,23 +169,14 @@ describe('AI 채팅', () => {
       expect(body).not.toContain('무엇을 만들고 싶으세요');
     });
 
-    it('wiki에 없는 참고 배색·레퍼런스는 버리고, 참고 배색을 누르면 wiki 문서를 연다', async () => {
-      useStudioStore.setState({
-        folder: { name: 'workspace', handle: new FakeDirectory('workspace') },
-        wikiDocs: [
-          {
-            fileName: '06-industry-palettes.md',
-            content: '# 업종별 3색\n- 03 베이커리\n- 참고: https://land-book.com/',
-          },
-        ],
-      });
+    it('앱 내장 wiki를 근거로 보내고, wiki에 없는 참고 배색·레퍼런스는 버리며 참고 배색은 글로만 보여 준다', async () => {
       const reference = (name: string, url: string) => ({
         name,
         url,
         query: 'vintage bakery cafe landing page',
         reason: `${name}에서 히어로 구성을 보세요.`,
       });
-      mockReplies({
+      const fetchMock = mockReplies({
         ...RECOMMENDATION,
         candidates: [
           candidate('a', '아침 크림 베이커리', '#FFF6D6', {
@@ -215,10 +205,13 @@ describe('AI 채팅', () => {
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 
-      await userEvent.click(within(card).getByRole('button', { name: '06-industry-palettes.md' }));
+      expect(within(card).getByText('06-industry-palettes.md')).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: '06-industry-palettes.md 닫기' }),
-      ).toBeInTheDocument();
+        within(card).queryByRole('button', { name: '06-industry-palettes.md' }),
+      ).not.toBeInTheDocument();
+      // 폴더 연결 없이도 앱 내장 wiki가 근거로 들어간다
+      expect(sentBody(fetchMock, 0)).toContain('<design_wiki>');
+      expect(sentBody(fetchMock, 0)).toContain('06-industry-palettes.md');
     });
 
     it('AI 글은 텍스트로만 그린다', async () => {

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { exportPalette } from '@/core/codeExporter';
 import { usePalette } from '@/hooks/usePalette';
 import { copyText } from '@/lib/clipboard';
-import { type TopEditorTab, useStudioStore, wikiFileNameOf } from '@/store/useStudioStore';
+import { type TopEditorTab, useStudioStore } from '@/store/useStudioStore';
 import { Button } from '@/components/shared/Button/Button';
 import { EditorPane, type EditorTab } from '@/components/editor/EditorPane/EditorPane';
 import { STYLE_FILE_KINDS, styleFileLabel, topEditorFile } from '@/components/editor/outputFiles';
@@ -31,12 +31,11 @@ export interface PaneResize {
   onReset: () => void;
 }
 
-/** 가운데 편집기: 위는 카테고리 HTML·wiki 문서, 아래는 스타일 코드. 둘 다 읽기 전용이다. */
+/** 가운데 편집기: 위는 카테고리 HTML, 아래는 스타일 코드. 둘 다 읽기 전용이다. */
 export function CodeEditors({ resize }: { resize: PaneResize }) {
   const palette = usePalette();
   const category = useStudioStore((s) => s.category);
   const topPane = useStudioStore((s) => s.topPane);
-  const wikiDocs = useStudioStore((s) => s.wikiDocs);
   const bottomPane = useStudioStore((s) => s.bottomPane);
   const openTopTab = useStudioStore((s) => s.openTopTab);
   const closeTopTab = useStudioStore((s) => s.closeTopTab);
@@ -49,14 +48,13 @@ export function CodeEditors({ resize }: { resize: PaneResize }) {
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
-  const topTabs: EditorTab<TopEditorTab>[] = topPane.tabs.map((key) => {
-    const { label, kind } = topEditorFile(key, category, wikiDocs, bottomPane.active);
-    return { key, label, kind };
-  });
-  const topContent = topPane.active
-    ? topEditorFile(topPane.active, category, wikiDocs, bottomPane.active).content
-    : '';
-  const topIsWiki = topPane.active !== null && wikiFileNameOf(topPane.active) !== null;
+  const topFile = topEditorFile(category, bottomPane.active);
+  const topTabs: EditorTab<TopEditorTab>[] = topPane.tabs.map((key) => ({
+    key,
+    label: topFile.label,
+    kind: topFile.kind,
+  }));
+  const topContent = topPane.active ? topFile.content : '';
   const bottomTabs = bottomPane.tabs.map((format) => ({
     key: format,
     label: styleFileLabel(format),
@@ -85,14 +83,8 @@ export function CodeEditors({ resize }: { resize: PaneResize }) {
         onSelect={openTopTab}
         onClose={closeTopTab}
         content={topContent}
-        emptyMessage="열린 파일이 없습니다. 왼쪽 파일 트리에서 HTML이나 wiki 문서를 여세요."
-        footer={
-          <span>
-            {topIsWiki
-              ? 'wiki 문서 · 내용은 로컬 편집기에서 고칩니다'
-              : '카테고리 와이어프레임 구조'}
-          </span>
-        }
+        emptyMessage="열린 파일이 없습니다. 왼쪽 파일 트리에서 HTML을 여세요."
+        footer={<span>카테고리 와이어프레임 구조</span>}
       />
       <Splitter
         orientation="horizontal"

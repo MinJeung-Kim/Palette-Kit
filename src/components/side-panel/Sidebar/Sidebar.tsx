@@ -5,10 +5,8 @@ import { PREVIEW_DIR, wireframeBaseName } from '@/core/wireframeSource';
 import { currentFileOf, useStudioStore } from '@/store/useStudioStore';
 import { AiChat } from '@/components/side-panel/AiChat/AiChat';
 import { FileIcon } from '@/components/shared/FileIcon/FileIcon';
-import { FolderConnection } from '@/components/side-panel/FolderConnection/FolderConnection';
 import { STYLE_FILE_KINDS, styleFileLabel } from '@/components/editor/outputFiles';
 import { TreeFolder } from '@/components/shared/TreeFolder/TreeFolder';
-import { WikiFiles } from '@/components/side-panel/WikiFiles/WikiFiles';
 import styles from './Sidebar.module.scss';
 
 type SidebarPanel = 'files' | 'ai';
@@ -32,7 +30,6 @@ interface SidebarProps {
 export function Sidebar({ expanded, onExpandedChange }: SidebarProps) {
   const baseId = useId();
   const [panel, setPanel] = useState<SidebarPanel>('files');
-  const connected = useStudioStore((s) => s.folder !== null);
   const category = useStudioStore((s) => s.category);
   const currentFile = useStudioStore(currentFileOf);
   const openTopTab = useStudioStore((s) => s.openTopTab);
@@ -78,10 +75,7 @@ export function Sidebar({ expanded, onExpandedChange }: SidebarProps) {
         hidden={!expanded || panel !== 'files'}
       >
         <div className={styles.content}>
-          <p className={styles.head}>
-            파일 <span className={styles.tag}>{connected ? '폴더 연결됨' : '폴더 미연결'}</span>
-          </p>
-          <WikiFiles />
+          <p className={styles.head}>파일</p>
           <p className={styles.group}>출력 (가상 파일)</p>
           <ul className={styles.tree}>
             <TreeFolder name={PREVIEW_DIR}>
@@ -111,9 +105,6 @@ export function Sidebar({ expanded, onExpandedChange }: SidebarProps) {
               </li>
             ))}
           </ul>
-        </div>
-        <div className={styles.foot}>
-          <FolderConnection />
         </div>
       </aside>
       <aside
