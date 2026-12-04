@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6. 메모리 작업 공간 · PaletteKit 프로토타입</title>
+  <link rel="stylesheet" href="./prototype.css">
+  <script src="./workspace.js" defer></script>
+</head>
+<body class="ws-page">
+  <div class="banner">프로토타입입니다. 모든 데이터는 가짜이며 메모리에만 있습니다. 새로고침하면 처음 상태로 돌아갑니다.</div>
+  <header class="site-header">
+    <a class="brand" href="./index.html">PaletteKit 프로토타입</a>
+    <nav aria-label="화면 이동">
+      <a href="./studio.html">1 스튜디오</a>
+      <a href="./apikey.html">3 API 키</a>
+      <a href="./ai.html">4 AI 채팅</a>
+      <a href="./scaffold.html">5 프로젝트 생성</a>
+      <a href="./workspace.html" aria-current="page">6 작업 공간</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="./empty.html">빈 상태</a>
+      <a href="./error.html">에러</a>
+      <a href="./browser.html">브라우저 안내</a>
+    </nav>
+  </header>
+
+  <div class="app-header">
+    <span class="logo" aria-hidden="true">PK</span>
+    <h1 class="title"><strong>PaletteKit</strong><span>6. 메모리 작업 공간 (#33 파일 트리 · #34 편집)</span></h1>
+    <span class="spacer"></span>
+    <button type="button" class="ws-btn" id="wsp-palette">🎨 팔레트 바꾸기 (시연)</button>
+  </div>
+
+  <div class="wsp-layout">
+    <nav class="ws-rail" aria-label="사이드바 전환">
+      <button type="button" aria-pressed="true"><span class="ico" aria-hidden="true">🗂</span>Files</button>
+      <button type="button" aria-pressed="false" disabled><span class="ico" aria-hidden="true">✨</span>AI</button>
+    </nav>
+
+    <aside class="wsp-sidebar" aria-label="파일">
+      <p class="side-head">파일</p>
+      <div class="wsp-toolbar" role="toolbar" aria-label="작업 공간">
+        <button type="button" class="wsp-icon" id="wsp-upload" title="업로드 (텍스트·이미지, 파일당 5MB)">⬆ 업로드</button>
+        <button type="button" class="wsp-icon" id="wsp-new-file" title="새 파일">📄＋</button>
+        <button type="button" class="wsp-icon" id="wsp-new-folder" title="새 폴더">📁＋</button>
+        <button type="button" class="wsp-icon" id="wsp-reset" title="처음 상태로">↺</button>
+        <button type="button" class="wsp-icon" id="wsp-zip" title="작업 공간 ZIP">⬇ ZIP</button>
+        <input type="file" id="wsp-upload-input" multiple hidden accept=".html,.css,.scss,.js,.ts,.json,.md,.svg,.txt,.png,.jpg,.jpeg,.webp,.gif">
+      </div>
+      <label class="wsp-search">
+        <span class="sr-only">파일 이름 검색</span>
+        <input type="search" id="wsp-search" placeholder="파일 이름 검색" autocomplete="off">
+      </label>
+      <p class="wsp-status" id="wsp-status" role="status"></p>
+      <div class="wsp-scroll">
+        <ul class="wsp-tree" id="wsp-tree" aria-label="작업 공간 파일"></ul>
+      </div>
+    </aside>
+
+    <section class="wsp-editor" aria-label="코드 편집기">
+      <div class="wsp-tabs" id="wsp-tabs" role="group" aria-label="열린 파일"></div>
+      <textarea class="wsp-code" id="wsp-code" aria-label="편집기" spellcheck="false" hidden></textarea>
+      <div class="wsp-image" id="wsp-image" hidden><img id="wsp-img" alt=""></div>
+      <div class="wsp-guide" id="wsp-empty">
+        <h2>해 볼 것</h2>
+        <ul>
+          <li>트리에서 <code>tokens.css</code>를 열어 고쳐 보기 → 탭·트리에 ● 표시, [원래대로] 버튼</li>
+          <li>오른쪽 위 [🎨 팔레트 바꾸기] → 고치지 않은 출력 파일만 새 색으로 바뀜</li>
+          <li>파일·폴더 우클릭 또는 <kbd>Shift</kbd>+<kbd>F10</kbd> → [이름 변경]·[삭제], <kbd>F2</kbd>·<kbd>Delete</kbd></li>
+          <li>[📄＋]·[📁＋]로 고른 폴더 안에 만들기 (<kbd>Enter</kbd> 만들기, <kbd>Esc</kbd> 취소), 같은 이름·<code>a?b</code>로 오류 보기</li>
+          <li>[⬆ 업로드]로 텍스트·이미지 올리기 (이미지는 그림으로 보임)</li>
+          <li>검색란에 <code>css</code> 입력, [↺] 처음 상태로, [⬇ ZIP] 내려받기</li>
+        </ul>
+      </div>
+      <div class="wsp-foot"><span id="wsp-foot-left">메모리에만 있습니다 · 새로고침하면 처음 상태</span><span>편집 결과의 프리뷰 실행은 실행형 프리뷰(별도 이슈)</span></div>
+    </section>
+  </div>
+
+  <div class="wsp-menu" id="wsp-menu" role="menu" aria-label="파일 메뉴" hidden>
+    <button type="button" role="menuitem" data-action="rename">이름 변경 <kbd>F2</kbd></button>
+    <button type="button" role="menuitem" data-action="delete">삭제 <kbd>Delete</kbd></button>
+  </div>
+
+  <dialog class="wsp-dialog" id="wsp-confirm" aria-labelledby="wsp-confirm-title">
+    <h2 id="wsp-confirm-title"></h2>
+    <p id="wsp-confirm-body"></p>
+    <div class="wsp-dialog-actions">
+      <button type="button" class="ws-btn" id="wsp-confirm-cancel">취소</button>
+      <button type="button" class="ws-btn danger" id="wsp-confirm-ok">확인</button>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
