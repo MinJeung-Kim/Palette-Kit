@@ -129,7 +129,9 @@ export function buildWikiContext(
 export async function seedDefaultWiki(root: FsDirectoryHandle): Promise<boolean> {
   if (await findDirectory(root, WIKI_DIR_NAME)) return false;
   for (const doc of DEFAULT_WIKI_DOCS) {
-    await writeTextFile(root, `${WIKI_DIR_NAME}/${doc.fileName}`, doc.content, [WIKI_DIR_NAME]);
+    await writeTextFile(root, `${WIKI_DIR_NAME}/${doc.fileName}`, doc.content, {
+      roots: [WIKI_DIR_NAME],
+    });
   }
   return true;
 }

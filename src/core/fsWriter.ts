@@ -41,6 +41,12 @@ export type PickDirectoryResult =
 
 export type WriteResult = 'written' | 'skipped';
 
+/** 쓸 수 있는 경로 범위: 허용된 하위 폴더와, 루트에 바로 둘 수 있는 파일 이름 */
+export interface WriteScope {
+  roots: readonly string[];
+  rootFiles?: readonly string[];
+}
+
 const PATH_SEPARATOR = '/';
 const FORBIDDEN_SEGMENTS = new Set(['', '.', '..']);
 // 드라이브 문자(C:)·역슬래시 경로와 OS가 파일명에 허용하지 않는 문자를 거부한다
@@ -49,6 +55,11 @@ const FIRST_PRINTABLE_CHAR_CODE = 0x20;
 
 function isDomError(error: unknown, name: string): boolean {
   return error instanceof DOMException && error.name === name;
+}
+
+/** 로컬 폴더 직접 쓰기 지원 여부. User-Agent가 아니라 API 존재 여부로 판단한다. */
+export function isDirectoryPickerSupported(): boolean {
+  return typeof window.showDirectoryPicker === 'function';
 }
 
 /**
@@ -78,14 +89,29 @@ function isSafeSegment(segment: string): boolean {
 
 /**
  * 쓰기 경로 검증 (.claude/rules/security.md "로컬 파일 쓰기").
- * `/`로 나눈 상대 경로만 허용하고, 첫 세그먼트가 허용된 출력 루트여야 한다.
+ * `/`로 나눈 상대 경로만 허용한다. 첫 세그먼트가 허용된 출력 루트이거나,
+ * 세그먼트가 하나뿐이면 루트에 둘 수 있는 파일 이름(rootFiles)이어야 한다.
  * 통과하면 세그먼트 배열, 아니면 null을 돌려준다.
  */
-export function parseRelativePath(path: string, allowedRoots: readonly string[]): string[] | null {
+export function parseRelativePath(
+  path: string,
+  allowedRoots: readonly string[],
+  rootFiles: readonly string[] = [],
+): string[] | null {
   const segments = path.split(PATH_SEPARATOR);
   const [root] = segments;
-  if (segments.length < 2 || root === undefined || !allowedRoots.includes(root)) return null;
+  if (root === undefined) return null;
+  const allowed =
+    segments.length === 1 ? rootFiles.includes(root) : allowedRoots.includes(root);
+  if (!allowed) return null;
   return segments.every(isSafeSegment) ? segments : null;
+}
+
+/** 범위 검증을 통과한 경로의 세그먼트. 통과하지 못하면 오류를 던진다. */
+function requireSegments(path: string, scope: WriteScope): string[] {
+  const segments = parseRelativePath(path, scope.roots, scope.rootFiles);
+  if (!segments) throw new Error('허용되지 않은 파일 경로입니다');
+  return segments;
 }
 
 /** 하위 폴더가 있으면 핸들을, 없으면 null을 돌려준다 */
@@ -112,24 +138,57 @@ async function fileExists(dir: FsDirectoryHandle, name: string): Promise<boolean
 }
 
 /**
+ * 상대 경로의 파일이 이미 있으면 true. 중간 폴더가 없으면 false다 (폴더를 만들지 않는다).
+ */
+async function pathExists(root: FsDirectoryHandle, segments: readonly string[]): Promise<boolean> {
+  let dir: FsDirectoryHandle | null = root;
+  for (const segment of segments.slice(0, -1)) {
+    dir = await findDirectory(dir, segment);
+    if (!dir) return false;
+  }
+  const fileName = segments.at(-1);
+  return fileName !== undefined && (await fileExists(dir, fileName));
+}
+
+/** 쓰려는 경로 중 이미 있는 파일 경로만 돌려준다 (덮어쓰기 확인용) */
+export async function findExistingFiles(
+  root: FsDirectoryHandle,
+  paths: readonly string[],
+  scope: WriteScope,
+): Promise<string[]> {
+  const existing: string[] = [];
+  for (const path of paths) {
+    if (await pathExists(root, requireSegments(path, scope))) existing.push(path);
+  }
+  return existing;
+}
+
+export interface WriteOptions {
+  /** 사용자가 덮어쓰기를 확인했을 때만 true */
+  overwrite?: boolean;
+}
+
+/**
  * 상대 경로에 텍스트 파일을 쓴다. 중간 폴더는 만든다.
- * 같은 파일이 있으면 덮어쓰지 않고 skipped를 돌려준다 (덮어쓰기는 사용자 확인 후 별도 흐름).
+ * 같은 파일이 있으면 overwrite가 아닌 한 덮어쓰지 않고 skipped를 돌려준다.
+ * 덮어쓰기는 사용자 확인을 받은 흐름에서만 켠다 (.claude/rules/security.md).
  */
 export async function writeTextFile(
   root: FsDirectoryHandle,
   path: string,
   content: string,
-  allowedRoots: readonly string[],
+  scope: WriteScope,
+  options: WriteOptions = {},
 ): Promise<WriteResult> {
-  const segments = parseRelativePath(path, allowedRoots);
-  const fileName = segments?.at(-1);
-  if (!segments || fileName === undefined) throw new Error('허용되지 않은 파일 경로입니다');
+  const segments = requireSegments(path, scope);
+  const fileName = segments.at(-1);
+  if (fileName === undefined) throw new Error('허용되지 않은 파일 경로입니다');
 
   let dir = root;
   for (const segment of segments.slice(0, -1)) {
     dir = await dir.getDirectoryHandle(segment, { create: true });
   }
-  if (await fileExists(dir, fileName)) return 'skipped';
+  if (!options.overwrite && (await fileExists(dir, fileName))) return 'skipped';
 
   const file = await dir.getFileHandle(fileName, { create: true });
   const writable = await file.createWritable();

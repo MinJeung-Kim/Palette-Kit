@@ -1,8 +1,14 @@
+import { useState } from 'react';
+
 import { ApiKeyControl } from '@/components/header/ApiKeyControl/ApiKeyControl';
+import { ScaffoldModal } from '@/components/header/ScaffoldModal/ScaffoldModal';
+import { Button } from '@/components/shared/Button/Button';
 import styles from './AppHeader.module.scss';
 
-/** 앱 헤더: 로고, 제목, API 키 상태 */
+/** 앱 헤더: 로고, 제목, 프로젝트 생성, API 키 상태. 프로젝트 생성은 키·폴더 없이도 연다. */
 export function AppHeader() {
+  const [scaffoldOpen, setScaffoldOpen] = useState(false);
+
   return (
     <header className={styles.header}>
       <span className={styles.logo} aria-hidden="true">
@@ -14,8 +20,12 @@ export function AppHeader() {
       </div>
       <span className={styles.spacer} />
       <div className={styles.status}>
+        <Button variant="primary" size="sm" onClick={() => setScaffoldOpen(true)}>
+          🚀 프로젝트 생성
+        </Button>
         <ApiKeyControl />
       </div>
+      {scaffoldOpen && <ScaffoldModal onClose={() => setScaffoldOpen(false)} />}
     </header>
   );
 }
