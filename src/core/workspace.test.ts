@@ -5,20 +5,19 @@ import { exportPalette } from './codeExporter';
 import {
   addFile,
   addFolder,
+  checkEntryName,
   childrenOf,
   countInside,
   deleteEntry,
   editFile,
-  editorPaneOf,
   fileContent,
   findFile,
   generatedPath,
+  initialTabs,
   initialWorkspace,
   isEdited,
-  isRevertible,
   matchingPaths,
   renameEntry,
-  revertFile,
   uploadKindOf,
   validateName,
   type ContentContext,
@@ -45,7 +44,7 @@ function unwrap(result: ReturnType<typeof addFile>): Workspace {
 }
 
 describe('처음 작업 공간', () => {
-  it('카테고리 HTML 4개, 레이아웃 스타일, 스타일 파일 4개가 출력 파일로 들어 있다', () => {
+  it('카테고리 HTML 4개, 레이아웃 스타일, tokens.css는 출력 파일이고 script.js는 빈 사용자 파일이다', () => {
     const ws = initialWorkspace();
     expect(ws.files.map((f) => f.path)).toEqual([
       'preview/landing.html',
@@ -54,12 +53,23 @@ describe('처음 작업 공간', () => {
       'preview/mobile.html',
       'preview/wireframe.css',
       'tokens.css',
-      '_palette.scss',
-      'tailwind.css',
-      'tailwind.config.js',
+      'script.js',
     ]);
     expect(ws.folders).toEqual(['preview']);
-    expect(ws.files.every((f) => f.content === null && f.origin !== null)).toBe(true);
+    const outputs = ws.files.filter((f) => f.path !== 'script.js');
+    expect(outputs.every((f) => f.content === null && f.origin !== null)).toBe(true);
+    const script = findFile(ws, 'script.js');
+    expect(script?.origin).toBeNull();
+    expect(script && fileContent(script, CONTEXT)).toBe('');
+    expect(script && isEdited(script)).toBe(false);
+  });
+
+  it('처음 편집기는 HTML / script.js / tokens.css·wireframe.css 세 칸이다', () => {
+    expect(initialTabs('dashboard')).toEqual([
+      ['preview/dashboard.html'],
+      ['script.js'],
+      ['tokens.css', 'preview/wireframe.css'],
+    ]);
   });
 
   it('고치지 않은 출력 파일 내용은 지금 팔레트로 계산한다', () => {
@@ -72,9 +82,7 @@ describe('처음 작업 공간', () => {
   it('폴더가 먼저, 그다음 파일이 이름순이다', () => {
     expect(childrenOf(initialWorkspace(), '').map((e) => e.name)).toEqual([
       'preview',
-      '_palette.scss',
-      'tailwind.config.js',
-      'tailwind.css',
+      'script.js',
       'tokens.css',
     ]);
   });
@@ -97,6 +105,19 @@ describe('이름 검증', () => {
   it('보통 파일 이름은 통과한다', () => {
     expect(validateName('notes.md')).toBeNull();
     expect(validateName('.gitignore')).toBeNull();
+  });
+
+  it('입력 중인 이름이 같은 폴더에 이미 있으면 duplicate다', () => {
+    const workspace = initialWorkspace();
+    expect(checkEntryName(workspace, '', 'preview')).toBe('duplicate');
+    expect(checkEntryName(workspace, 'preview', 'landing.html')).toBe('duplicate');
+    expect(checkEntryName(workspace, '', 'notes.md')).toBeNull();
+  });
+
+  it('이름 변경 중 원래 이름 그대로면 오류가 아니다', () => {
+    const workspace = initialWorkspace();
+    expect(checkEntryName(workspace, '', 'tokens.css', 'tokens.css')).toBeNull();
+    expect(checkEntryName(workspace, '', 'script.js', 'tokens.css')).toBe('duplicate');
   });
 });
 
@@ -175,7 +196,7 @@ describe('추가·이름 변경·삭제', () => {
   });
 
   it('이미 있는 이름으로는 바꾸지 않는다', () => {
-    expect(renameEntry(initialWorkspace(), 'tokens.css', 'tailwind.css')).toEqual({
+    expect(renameEntry(initialWorkspace(), 'tokens.css', 'script.js')).toEqual({
       ok: false,
       error: 'duplicate',
     });
@@ -196,7 +217,7 @@ describe('추가·이름 변경·삭제', () => {
   });
 });
 
-describe('검색·업로드 형식·편집기 칸', () => {
+describe('검색·업로드 형식', () => {
   it('이름 검색은 대소문자 없이 일치하는 파일과 그 상위 폴더만 남긴다', () => {
     expect([...(matchingPaths(initialWorkspace(), 'POSTER') ?? [])].sort()).toEqual([
       'preview',
@@ -212,26 +233,10 @@ describe('검색·업로드 형식·편집기 칸', () => {
     expect(uploadKindOf('app.exe')).toBeNull();
     expect(uploadKindOf('Makefile')).toBeNull();
   });
-
-  it('스타일 파일은 아래, 나머지는 위 편집기에서 연다', () => {
-    const file = (path: string) => ({
-      path,
-      kind: 'text' as const,
-      origin: null,
-      content: '',
-      edited: false,
-    });
-    expect(editorPaneOf(file('a.css'))).toBe('bottom');
-    expect(editorPaneOf(file('a.scss'))).toBe('bottom');
-    expect(editorPaneOf(file('a.md'))).toBe('top');
-    const config = findFile(initialWorkspace(), 'tailwind.config.js');
-    if (!config) throw new Error('config 없음');
-    expect(editorPaneOf(config)).toBe('bottom');
-  });
 });
 
 describe('편집', () => {
-  it('출력 파일을 고치면 팔레트가 바뀌어도 고친 내용을 쓰고, 원래대로 돌리면 다시 계산한다', () => {
+  it('출력 파일을 고치면 팔레트가 바뀌어도 고친 내용을 쓴다', () => {
     const edited = unwrap(editFile(initialWorkspace(), 'tokens.css', '/* 고침 */'));
     const tokens = findFile(edited, 'tokens.css');
     if (!tokens) throw new Error('tokens.css 없음');
@@ -241,22 +246,14 @@ describe('편집', () => {
     };
     expect(fileContent(tokens, otherPalette)).toBe('/* 고침 */');
     expect(isEdited(tokens)).toBe(true);
-    expect(isRevertible(tokens)).toBe(true);
-
-    const reverted = findFile(unwrap(revertFile(edited, 'tokens.css')), 'tokens.css');
-    if (!reverted) throw new Error('tokens.css 없음');
-    expect(fileContent(reverted, otherPalette)).toBe(exportPalette(otherPalette.palette, 'css'));
-    expect(isEdited(reverted)).toBe(false);
   });
 
-  it('새 파일을 고치면 고침 표시가 붙지만 원래대로 돌릴 대상은 아니다', () => {
+  it('새 파일을 고치면 고침 표시가 붙는다', () => {
     const ws = unwrap(addFile(initialWorkspace(), '', 'note.md', TEXT));
     const file = findFile(unwrap(editFile(ws, 'note.md', '# 메모')), 'note.md');
     if (!file) throw new Error('note.md 없음');
     expect(file.content).toBe('# 메모');
     expect(isEdited(file)).toBe(true);
-    expect(isRevertible(file)).toBe(false);
-    expect(revertFile(ws, 'note.md')).toEqual({ ok: false, error: 'not-editable' });
   });
 
   it('이미지·없는 파일은 고칠 수 없고, 전체 용량을 넘기면 거부한다', () => {

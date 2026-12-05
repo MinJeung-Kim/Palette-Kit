@@ -1,11 +1,6 @@
-import {
-  CATEGORY_LABELS,
-  DESIGN_CATEGORIES,
-  DEVICE_LABELS,
-  PREVIEW_DEVICES,
-} from '@/core/categories';
-import type { DesignCategory, PreviewDevice } from '@/types/palettekit';
-import { Button } from '@/components/shared/Button/Button';
+import { DEVICE_LABELS, PREVIEW_DEVICES } from '@/core/categories';
+import type { PreviewDevice } from '@/types/palettekit';
+import { Icon } from '@/components/shared/Icon/Icon';
 import { IconButton } from '@/components/shared/IconButton/IconButton';
 import { Select } from '@/components/shared/Select/Select';
 import styles from './PreviewToolbar.module.scss';
@@ -18,13 +13,12 @@ interface HistoryControls {
   onReload: () => void;
 }
 
-/** 작업 공간에서만: 자동 갱신 켜기·끄기와 [▶ 실행] */
-interface RunControls {
-  autoRefresh: boolean;
-  onAutoRefreshChange: (enabled: boolean) => void;
-  /** 자동 갱신을 끈 동안 실행하지 않은 변경이 있으면 true */
-  pending: boolean;
-  onRun: () => void;
+/** 작업 공간에서만: 콘솔 열기·닫기. 경고·오류 수를 아이콘에 붙인다 */
+interface ConsoleToggle {
+  open: boolean;
+  /** 경고·오류 수 (0이면 표시하지 않는다) */
+  count: number;
+  onToggle: () => void;
 }
 
 interface PreviewToolbarProps {
@@ -32,28 +26,29 @@ interface PreviewToolbarProps {
   address: string;
   device: PreviewDevice;
   onDeviceChange: (device: PreviewDevice) => void;
-  /** 작업 공간에서만: 카테고리 전환. 새 탭은 작업 공간을 따라가므로 생략한다 */
-  categorySelect?: { value: DesignCategory; onChange: (category: DesignCategory) => void };
   /** 작업 공간에서만: 뒤로·앞으로·새로고침 */
   history?: HistoryControls;
-  run?: RunControls;
+  consoleToggle?: ConsoleToggle;
   /** 작업 공간에서만: 새 탭으로 열기 */
   onOpenWindow?: () => void;
   /** 전체 화면을 지원하지 않으면 생략한다 */
   onFullscreen?: () => void;
 }
 
-const CATEGORY_OPTIONS = DESIGN_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }));
 const DEVICE_OPTIONS = PREVIEW_DEVICES.map((d) => ({ value: d, label: DEVICE_LABELS[d] }));
+
+function consoleLabel({ open, count }: ConsoleToggle): string {
+  const action = open ? '콘솔 닫기' : '콘솔 열기';
+  return count > 0 ? `${action} (경고·오류 ${count}개)` : action;
+}
 
 /** 브라우저 모양의 프리뷰 도구 막대 */
 export function PreviewToolbar({
   address,
   device,
   onDeviceChange,
-  categorySelect,
   history,
-  run,
+  consoleToggle,
   onOpenWindow,
   onFullscreen,
 }: PreviewToolbarProps) {
@@ -62,28 +57,19 @@ export function PreviewToolbar({
       {history && (
         <>
           <IconButton label="뒤로" disabled={!history.canGoBack} onClick={history.onBack}>
-            ‹
+            <Icon name="chevronLeft" />
           </IconButton>
           <IconButton label="앞으로" disabled={!history.canGoForward} onClick={history.onForward}>
-            ›
+            <Icon name="chevronRight" />
           </IconButton>
           <IconButton label="새로고침" hint="처음부터 다시 실행" onClick={history.onReload}>
-            ↻
+            <Icon name="refresh" />
           </IconButton>
         </>
       )}
       <output className={styles.url} aria-label="프리뷰 주소">
         /{address}
       </output>
-      {categorySelect && (
-        <Select
-          label="디자인 카테고리"
-          size="sm"
-          options={CATEGORY_OPTIONS}
-          value={categorySelect.value}
-          onChange={categorySelect.onChange}
-        />
-      )}
       <Select
         label="화면 폭"
         size="sm"
@@ -91,31 +77,17 @@ export function PreviewToolbar({
         value={device}
         onChange={onDeviceChange}
       />
-      {run && (
-        <>
-          <label className={styles.toggle}>
-            <input
-              type="checkbox"
-              checked={run.autoRefresh}
-              onChange={(event) => run.onAutoRefreshChange(event.target.checked)}
-            />
-            자동 갱신
-          </label>
-          <Button
-            size="sm"
-            tone="studio"
-            title="Ctrl+Enter"
-            aria-label={run.pending ? '실행 (바뀐 내용 있음)' : '실행'}
-            onClick={run.onRun}
-          >
-            ▶ 실행
-            {run.pending && (
-              <span className={styles.pending} aria-hidden="true">
-                ●
-              </span>
-            )}
-          </Button>
-        </>
+      {consoleToggle && (
+        <span className={styles.badgeHost}>
+          <IconButton label={consoleLabel(consoleToggle)} onClick={consoleToggle.onToggle}>
+            <Icon name="terminal" />
+          </IconButton>
+          {consoleToggle.count > 0 && (
+            <span className={styles.badge} aria-hidden="true">
+              {consoleToggle.count}
+            </span>
+          )}
+        </span>
       )}
       {onOpenWindow && (
         <IconButton
@@ -123,11 +95,11 @@ export function PreviewToolbar({
           hint="새 탭으로 열기 (실시간 연동)"
           onClick={onOpenWindow}
         >
-          ↗
+          <Icon name="externalLink" />
         </IconButton>
       )}
       <IconButton label="전체 화면" disabled={!onFullscreen} onClick={onFullscreen}>
-        ⛶
+        <Icon name="maximize" />
       </IconButton>
     </div>
   );

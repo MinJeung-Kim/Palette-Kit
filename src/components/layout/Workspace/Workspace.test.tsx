@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,9 +9,9 @@ function previewAddress() {
   return screen.getByRole('status', { name: '프리뷰 주소' });
 }
 
-/** 편집기 입력란의 지금 내용 */
-function editorCode(pane: '위' | '아래'): string {
-  const input = screen.getByLabelText(`${pane} 편집기 코드`);
+/** n번째 편집기 칸(화면 순서)의 입력란 내용. 처음에는 1 HTML, 2 script.js, 3 스타일 */
+function editorCode(pane: 1 | 2 | 3): string {
+  const input = screen.getByLabelText(`편집기 ${pane} 코드`);
   if (!(input instanceof HTMLTextAreaElement)) throw new Error('편집기 입력란이 아님');
   return input.value;
 }
@@ -36,49 +36,98 @@ describe('Workspace', () => {
     expect(previewAddress()).toHaveTextContent('/preview/landing.html');
   });
 
-  it('카테고리를 바꾸면 프리뷰 주소와 HTML 탭 이름이 바뀌고, 뒤로·앞으로로 오간다', async () => {
+  it('파일 트리에서 HTML을 열면 프리뷰 주소가 바뀌고, 뒤로·앞으로로 오간다', async () => {
     render(<Workspace />);
-    const categories = screen.getByRole('combobox', { name: '디자인 카테고리' });
+    const tree = screen.getByRole('complementary', { name: '파일' });
 
-    await userEvent.selectOptions(categories, '대시보드');
-    await userEvent.selectOptions(categories, '포스터');
+    await userEvent.click(within(tree).getByRole('button', { name: 'dashboard.html' }));
+    await userEvent.click(within(tree).getByRole('button', { name: 'poster.html' }));
     expect(previewAddress()).toHaveTextContent('/preview/poster.html');
-    expect(screen.getAllByText('preview/poster.html').length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole('button', { name: '뒤로' }));
     expect(previewAddress()).toHaveTextContent('/preview/dashboard.html');
-    expect(categories).toHaveValue('dashboard');
 
     await userEvent.click(screen.getByRole('button', { name: '앞으로' }));
     expect(previewAddress()).toHaveTextContent('/preview/poster.html');
   });
 
-  it('스타일 탭을 모두 닫으면 안내와 함께 복사 버튼이 비활성화되고, 파일 트리로 다시 연다', async () => {
+  it('카테고리 선택·자동 갱신·코드 복사·원래대로·기준색 입력은 없다', () => {
     render(<Workspace />);
 
-    for (const name of [
-      'tokens.css 닫기',
-      'preview/wireframe.css 닫기',
-      '_palette.scss 닫기',
-      'tailwind.css 닫기',
-    ]) {
+    expect(screen.queryByRole('combobox', { name: '디자인 카테고리' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: '자동 갱신' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /코드 복사/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '원래대로' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: '기준색' })).not.toBeInTheDocument();
+  });
+
+  it('아래 칸의 탭을 모두 닫으면 그 칸이 사라지고, 파일 트리로 연 파일은 남은 칸에 열린다', async () => {
+    render(<Workspace />);
+
+    for (const name of ['tokens.css 닫기', 'preview/wireframe.css 닫기']) {
       await userEvent.click(screen.getByRole('button', { name }));
     }
-    expect(screen.getByText(/열린 스타일 파일이 없습니다/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '📋 코드 복사' })).toBeDisabled();
+    expect(screen.queryByRole('group', { name: '편집기 3' })).not.toBeInTheDocument();
 
     const tree = screen.getByRole('complementary', { name: '파일' });
-    await userEvent.click(within(tree).getByRole('button', { name: /tailwind\.config\.js/ }));
+    await userEvent.click(within(tree).getByRole('button', { name: /^tokens\.css$/ }));
 
-    expect(screen.getByRole('button', { name: 'tailwind.config.js 닫기' })).toBeInTheDocument();
-    expect(editorCode('아래')).toContain('export default {');
+    const pane = screen.getByRole('group', { name: '편집기 1' });
+    expect(within(pane).getByRole('button', { name: 'tokens.css 닫기' })).toBeInTheDocument();
+    expect(editorCode(1)).toContain('--pk-primary:');
+  });
+
+  it('탭 메뉴(Shift+F10)로 오른쪽에 새 칸을 나누고, 다음 칸으로 옮긴다', async () => {
+    const user = userEvent.setup();
+    render(<Workspace />);
+    const bottom = screen.getByRole('group', { name: '편집기 3' });
+    const LAYOUT_TAB = 'preview/wireframe.css';
+
+    within(bottom).getByRole('button', { name: LAYOUT_TAB }).focus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    await user.click(screen.getByRole('menuitem', { name: '오른쪽으로 분할' }));
+
+    const fourth = screen.getByRole('group', { name: '편집기 4' });
+    expect(within(fourth).getByRole('button', { name: LAYOUT_TAB })).toBeInTheDocument();
+    expect(within(bottom).queryByRole('button', { name: LAYOUT_TAB })).not.toBeInTheDocument();
+
+    within(fourth).getByRole('button', { name: LAYOUT_TAB }).focus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    await user.click(screen.getByRole('menuitem', { name: '다음 칸으로 이동' }));
+    // 원래 칸이 비어 닫히고, 다음 칸(처음으로 돌아가 편집기 1)에 탭이 옮겨진다
+    expect(screen.queryByRole('group', { name: '편집기 4' })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: '편집기 1' })).getByRole('button', {
+        name: LAYOUT_TAB,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('탭을 끌어 다른 칸의 탭 줄에 놓으면 그 칸으로 옮긴다', () => {
+    render(<Workspace />);
+    const top = screen.getByRole('group', { name: '편집기 1' });
+    const bottom = screen.getByRole('group', { name: '편집기 3' });
+    const dragged = within(bottom).getByRole('button', {
+      name: 'preview/wireframe.css',
+    }).parentElement;
+    if (!dragged) throw new Error('탭이 없음');
+    const dataTransfer = { setData: vi.fn(), effectAllowed: '', dropEffect: '' };
+
+    fireEvent.dragStart(dragged, { dataTransfer });
+    fireEvent.dragOver(top, { dataTransfer, clientX: 0 });
+    fireEvent.drop(top, { dataTransfer, clientX: 0 });
+
+    expect(within(top).getByRole('button', { name: 'preview/wireframe.css' })).toBeInTheDocument();
+    expect(
+      within(bottom).queryByRole('button', { name: 'preview/wireframe.css' }),
+    ).not.toBeInTheDocument();
   });
 
   it('파일 트리는 마지막으로 연 파일 하나만 현재 파일로 표시한다', async () => {
     render(<Workspace />);
     const tree = screen.getByRole('complementary', { name: '파일' });
     const html = within(tree).getByRole('button', { name: /^landing\.html$/ });
-    const scss = within(tree).getByRole('button', { name: /_palette\.scss/ });
+    const tokens = within(tree).getByRole('button', { name: /^tokens\.css$/ });
     const current = () =>
       within(tree)
         .getAllByRole('button')
@@ -86,85 +135,73 @@ describe('Workspace', () => {
 
     expect(current()).toEqual([html]);
 
-    await userEvent.click(scss);
-    expect(current()).toEqual([scss]);
+    await userEvent.click(tokens);
+    expect(current()).toEqual([tokens]);
 
-    await userEvent.click(screen.getByLabelText('위 편집기 코드'));
+    await userEvent.click(screen.getByLabelText('편집기 1 코드'));
     expect(current()).toEqual([html]);
   });
 
-  it('아래 편집기에서 다른 스타일 파일을 골라도 위 HTML은 실행되는 CSS를 그대로 연결한다', async () => {
+  it('처음에는 위 HTML, 가운데 빈 script.js, 아래 스타일 칸이 열리고 HTML이 셋을 연결한다', async () => {
     render(<Workspace />);
-    const styleTabs = screen.getByRole('group', { name: '아래 편집기' });
-    await userEvent.click(within(styleTabs).getByRole('button', { name: /^tailwind\.css$/ }));
+    const scriptTabs = screen.getByRole('group', { name: '편집기 2' });
+    expect(within(scriptTabs).getByRole('button', { name: 'script.js' })).toBeInTheDocument();
+    expect(editorCode(2)).toBe('');
 
-    expect(editorCode('위')).toContain('href="../tokens.css"');
-    expect(editorCode('위')).toContain('href="wireframe.css"');
+    const styleTabs = screen.getByRole('group', { name: '편집기 3' });
+    await userEvent.click(within(styleTabs).getByRole('button', { name: 'preview/wireframe.css' }));
+
+    expect(editorCode(1)).toContain('href="../tokens.css"');
+    expect(editorCode(1)).toContain('href="wireframe.css"');
+    expect(editorCode(1)).toContain('src="../script.js"');
   });
 
-  it('코드 복사를 누르면 클립보드에 쓰고 결과를 알린다', async () => {
+  it('조화 규칙을 바꾸면 스와치와 프리뷰가 실행하는 tokens.css가 함께 바뀐다', async () => {
+    render(<Workspace />);
+    const before = editorCode(3);
+
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: '조화 규칙' }),
+      '3원색 (H+120°, H+240°)',
+    );
+
+    expect(editorCode(3)).not.toBe(before);
+    const secondary = /--pk-secondary: (#[0-9A-F]{6});/i.exec(editorCode(3))?.[1] ?? '';
+    expect(screen.getByRole('list', { name: '현재 팔레트' })).toHaveTextContent(secondary);
+  });
+
+  it('출력 파일을 고치면 점 표시가 붙고, 팔레트를 바꿔도 고친 내용을 유지한다', async () => {
     const user = userEvent.setup();
-    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
     render(<Workspace />);
-
-    await user.click(screen.getByRole('button', { name: '📋 코드 복사' }));
-
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('--pk-primary: #3B82F6;'));
-    expect(await screen.findByText('복사했습니다')).toBeInTheDocument();
-  });
-
-  it('기준색을 바꾸면 스와치와 프리뷰가 실행하는 tokens.css가 함께 바뀐다', async () => {
-    render(<Workspace />);
-    const input = screen.getByRole('textbox', { name: '기준색' });
-
-    await userEvent.clear(input);
-    await userEvent.type(input, '#2D3A6F{Enter}');
-
-    expect(screen.getByRole('list', { name: '현재 팔레트' })).toHaveTextContent('Primary#2D3A6F');
-    expect(editorCode('아래')).toContain('--pk-primary: #2D3A6F;');
-  });
-
-  it('출력 파일을 고치면 ●가 붙고 팔레트를 바꿔도 유지되며, 원래대로 누르면 다시 팔레트를 따른다', async () => {
-    const user = userEvent.setup();
-    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
-    render(<Workspace />);
-    const styleTabs = screen.getByRole('group', { name: '아래 편집기' });
+    const styleTabs = screen.getByRole('group', { name: '편집기 3' });
     const tree = screen.getByRole('complementary', { name: '파일' });
 
-    await user.clear(screen.getByLabelText('아래 편집기 코드'));
-    await user.type(screen.getByLabelText('아래 편집기 코드'), '/* 내 토큰 */');
+    await user.clear(screen.getByLabelText('편집기 3 코드'));
+    await user.type(screen.getByLabelText('편집기 3 코드'), '/* 내 토큰 */');
 
     expect(
       within(styleTabs).getByRole('button', { name: 'tokens.css (고침)' }),
     ).toBeInTheDocument();
     expect(within(tree).getByRole('button', { name: 'tokens.css (고침)' })).toBeInTheDocument();
 
-    const baseColor = screen.getByRole('textbox', { name: '기준색' });
-    await user.clear(baseColor);
-    await user.type(baseColor, '#2D3A6F{Enter}');
-    expect(editorCode('아래')).toBe('/* 내 토큰 */');
-
-    await user.click(screen.getByRole('button', { name: '📋 코드 복사' }));
-    expect(writeText).toHaveBeenCalledWith('/* 내 토큰 */');
-
-    await user.click(screen.getByRole('button', { name: '원래대로' }));
-    expect(editorCode('아래')).toContain('--pk-primary: #2D3A6F;');
-    expect(within(styleTabs).getByRole('button', { name: 'tokens.css' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '원래대로' })).not.toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: '조화 규칙' }),
+      '3원색 (H+120°, H+240°)',
+    );
+    expect(editorCode(3)).toBe('/* 내 토큰 */');
   });
 
-  it('새로 만든 파일은 고치면 ●만 붙고 원래대로 버튼은 없다', async () => {
+  it('새로 만든 파일도 고치면 점 표시가 붙는다', async () => {
     const user = userEvent.setup();
     render(<Workspace />);
     const tree = screen.getByRole('complementary', { name: '파일' });
 
     await user.click(within(tree).getByRole('button', { name: '새 파일' }));
     await user.keyboard('note.md{Enter}');
-    await user.type(screen.getByLabelText('위 편집기 코드'), '# 메모');
+    await user.type(screen.getByLabelText('편집기 1 코드'), '# 메모');
 
-    expect(editorCode('위')).toBe('# 메모');
+    expect(editorCode(1)).toBe('# 메모');
     expect(within(tree).getByRole('button', { name: 'note.md (고침)' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '원래대로' })).not.toBeInTheDocument();
   });
 
   it('분할 바를 키보드로 조절하면 크기를 화면 설정으로 저장한다', async () => {

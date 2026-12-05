@@ -10,7 +10,9 @@ export const CONSOLE_MAX_ENTRIES = 200;
 export type ConsoleEntry =
   | { id: number; source: 'run'; level: ConsoleLevel; text: string }
   | { id: number; source: 'issue'; issue: RunIssue }
-  | { id: number; source: 'navigate'; href: string; reason: 'external' | 'missing' };
+  | { id: number; source: 'navigate'; href: string; reason: 'external' | 'missing' }
+  /** 콘솔 입력줄에 적어 실행한 코드 */
+  | { id: number; source: 'input'; code: string };
 
 /** id를 뺀 콘솔 줄 (유니온의 각 모양에서 id만 뺀다) */
 export type NewConsoleEntry = ConsoleEntry extends infer E

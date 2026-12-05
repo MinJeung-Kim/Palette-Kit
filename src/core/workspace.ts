@@ -2,10 +2,11 @@
 // 모두 순수 함수다. 사용자 기기의 파일은 읽거나 쓰지 않고, 브라우저 저장소에도 두지 않는다.
 // 출력 파일(origin이 있는 파일)은 고치기 전까지 내용(content)을 두지 않고 팔레트·카테고리에서 계산한다.
 import type { ColorPalette, DesignCategory, StyleFormat } from '@/types/palettekit';
-import { DESIGN_CATEGORIES, STYLE_FILE_NAMES, STYLE_FORMATS } from './categories';
+import { DESIGN_CATEGORIES, STYLE_FILE_NAMES } from './categories';
 import { exportPalette } from './codeExporter';
 import {
   PREVIEW_DIR,
+  SCRIPT_FILE_PATH,
   WIREFRAME_CSS,
   WIREFRAME_CSS_PATH,
   wireframeFileName,
@@ -18,13 +19,6 @@ export const WORKSPACE_LIMITS = {
   maxTotalBytes: 50 * 1024 * 1024,
   maxUploadBytes: 5 * 1024 * 1024,
 } as const;
-
-/** 처음 열어 두는 아래 편집기 스타일 파일 (v3 config는 트리에서 열 수 있다) */
-const DEFAULT_OPEN_STYLE_FORMATS = [
-  'css',
-  'scss',
-  'tailwind',
-] as const satisfies readonly StyleFormat[];
 
 export const TEXT_EXTENSIONS = [
   'html',
@@ -96,18 +90,15 @@ const FORBIDDEN_NAME_CHARS = /[\\/:*?"<>|]/;
 const FIRST_PRINTABLE_CHAR_CODE = 0x20;
 const MAX_NAME_LENGTH = 255;
 
+/**
+ * 처음 작업 공간: 카테고리 HTML, 레이아웃(wireframe.css), 색 변수(tokens.css), 빈 script.js.
+ * SCSS·Tailwind 출력은 프로젝트 생성에서 스타일링을 골라 ZIP으로 받으므로 처음 파일에 넣지 않는다.
+ */
 export function initialWorkspace(): Workspace {
   const html: WorkspaceFile[] = DESIGN_CATEGORIES.map((category) => ({
     path: wireframeFileName(category),
     kind: 'text',
     origin: { kind: 'html', category },
-    content: null,
-    edited: false,
-  }));
-  const style: WorkspaceFile[] = STYLE_FORMATS.map((format) => ({
-    path: STYLE_FILE_NAMES[format],
-    kind: 'text',
-    origin: { kind: 'style', format },
     content: null,
     edited: false,
   }));
@@ -118,21 +109,31 @@ export function initialWorkspace(): Workspace {
     content: null,
     edited: false,
   };
-  return { files: [...html, layout, ...style], folders: [PREVIEW_DIR] };
+  const tokens: WorkspaceFile = {
+    path: STYLE_FILE_NAMES.css,
+    kind: 'text',
+    origin: { kind: 'style', format: 'css' },
+    content: null,
+    edited: false,
+  };
+  // 팔레트에서 계산하는 출력 파일이 아니라 사용자가 채우는 파일이다
+  const script: WorkspaceFile = {
+    path: SCRIPT_FILE_PATH,
+    kind: 'text',
+    origin: null,
+    content: '',
+    edited: false,
+  };
+  return { files: [...html, layout, tokens, script], folders: [PREVIEW_DIR] };
 }
 
-/** 처음 열어 둘 편집기 탭 */
-export function initialTabs(category: DesignCategory): { top: string[]; bottom: string[] } {
-  return {
-    top: [wireframeFileName(category)],
-    bottom: [
-      STYLE_FILE_NAMES.css,
-      WIREFRAME_CSS_PATH,
-      ...DEFAULT_OPEN_STYLE_FORMATS.filter((format) => format !== 'css').map(
-        (format) => STYLE_FILE_NAMES[format],
-      ),
-    ],
-  };
+/** 처음 열어 둘 편집기 칸(위에서 아래로)과 칸마다의 탭: HTML / 스크립트 / 스타일 */
+export function initialTabs(category: DesignCategory): string[][] {
+  return [
+    [wireframeFileName(category)],
+    [SCRIPT_FILE_PATH],
+    [STYLE_FILE_NAMES.css, WIREFRAME_CSS_PATH],
+  ];
 }
 
 export function parentPath(path: string): string {
@@ -172,11 +173,6 @@ function exists(workspace: Workspace, path: string): boolean {
 /** 편집기에서 고친 파일이면 true */
 export function isEdited(file: WorkspaceFile): boolean {
   return file.edited;
-}
-
-/** [원래대로]로 계산 값에 되돌릴 수 있는 파일 (고친 출력 파일) */
-export function isRevertible(file: WorkspaceFile): boolean {
-  return file.origin !== null && file.content !== null;
 }
 
 /** 파일 내용: 고치지 않은 출력 파일은 팔레트·카테고리에서 계산한다 */
@@ -235,6 +231,20 @@ function checkTarget(workspace: Workspace, parent: string, name: string): Worksp
   if (parent !== '' && !isFolder(workspace, parent)) return 'not-found';
   if (exists(workspace, joinPath(parent, name.trim()))) return 'duplicate';
   return null;
+}
+
+/**
+ * 입력 중인 이름을 미리 검증한다 (트리 이름 입력란).
+ * 이름 변경(ownPath)이면 원래 이름 그대로는 오류가 아니다.
+ */
+export function checkEntryName(
+  workspace: Workspace,
+  parent: string,
+  name: string,
+  ownPath: string | null = null,
+): WorkspaceError | null {
+  if (ownPath !== null && joinPath(parent, name.trim()) === ownPath) return null;
+  return checkTarget(workspace, parent, name);
 }
 
 export function addFolder(workspace: Workspace, parent: string, name: string): WorkspaceResult {
@@ -296,23 +306,6 @@ export function editFile(workspace: Workspace, path: string, content: string): W
     return { ok: false, error: 'workspace-full' };
   }
   return { ok: true, path, workspace: nextWorkspace };
-}
-
-/** 고친 출력 파일을 버리고 다시 팔레트·카테고리 계산 값을 따르게 한다 */
-export function revertFile(workspace: Workspace, path: string): WorkspaceResult {
-  const target = findFile(workspace, path);
-  if (!target) return { ok: false, error: 'not-found' };
-  if (target.origin === null) return { ok: false, error: 'not-editable' };
-  return {
-    ok: true,
-    path,
-    workspace: {
-      ...workspace,
-      files: workspace.files.map((file) =>
-        file.path === path ? { ...file, content: null, edited: false } : file,
-      ),
-    },
-  };
 }
 
 /** 같은 폴더 안에서 이름을 바꾼다. 폴더면 안의 항목 경로도 함께 바꾼다 */
@@ -419,14 +412,4 @@ export function workspaceZipEntries(
     }
     return { path: file.path, content, base64: false };
   });
-}
-
-export type EditorPaneId = 'top' | 'bottom';
-
-const BOTTOM_PANE_EXTENSIONS = ['css', 'scss'];
-
-/** 파일을 열 편집기 칸: 스타일 파일(출력 스타일·css·scss)은 아래, 나머지는 위 */
-export function editorPaneOf(file: WorkspaceFile): EditorPaneId {
-  if (file.origin?.kind === 'style' || file.origin?.kind === 'layout') return 'bottom';
-  return BOTTOM_PANE_EXTENSIONS.includes(extensionOf(file.path)) ? 'bottom' : 'top';
 }

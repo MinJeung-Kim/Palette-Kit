@@ -19,12 +19,18 @@ export function entryText(entry: ConsoleEntry): string {
       return entry.reason === 'external'
         ? `외부 링크는 프리뷰에서 열지 않습니다: ${entry.href}`
         : `작업 공간에 없는 페이지입니다: ${entry.href}`;
+    case 'input':
+      return entry.code;
   }
 }
 
-export function entryLevel(entry: ConsoleEntry): 'log' | 'info' | 'warn' | 'error' {
-  return entry.source === 'run' ? entry.level : 'warn';
+export type EntryLevel = 'input' | 'log' | 'info' | 'warn' | 'error';
+
+export function entryLevel(entry: ConsoleEntry): EntryLevel {
+  if (entry.source === 'run') return entry.level;
+  return entry.source === 'input' ? 'input' : 'warn';
 }
 
-export const CONSOLE_HELP =
-  '실행 코드는 API 키·앱 화면·외부 네트워크에 닿지 못합니다. 무한 루프로 화면이 멈추면 [자동 갱신]을 끄고 고친 뒤 실행하세요.';
+/** 입력줄 안내. 코드는 프리뷰 샌드박스 안에서만 실행된다 */
+export const CONSOLE_INPUT_HINT =
+  'JS를 입력하고 Enter로 실행합니다 (프리뷰 안에서만 실행, ↑·↓로 이전 입력). 실행 코드는 API 키·앱 화면·외부 네트워크에 닿지 못합니다.';

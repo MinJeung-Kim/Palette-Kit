@@ -5,6 +5,7 @@ import { copyText } from '@/lib/clipboard';
 import { Button } from '@/components/shared/Button/Button';
 import { SwatchList } from '@/components/palette/SwatchList/SwatchList';
 import styles from './CandidateCard.module.scss';
+import { Icon } from '@/components/shared/Icon/Icon';
 
 const CANDIDATE_LETTERS = ['A', 'B', 'C'] as const;
 
@@ -81,7 +82,7 @@ export function CandidateCard({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    사이트 열기 ↗
+                    사이트 열기 <Icon name="externalLink" size={12} />
                   </a>
                   <button
                     type="button"

@@ -1,0 +1,40 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+// 메뉴 위치는 연 탭 아래로, 인라인 CSS 변수(--menu-x/y)로만 받는다
+.menu {
+  position: fixed;
+  top: var(--menu-y);
+  left: var(--menu-x);
+  z-index: 20;
+  display: grid;
+  min-width: 180px;
+  padding: 4px;
+  border: 1px solid $owl-border;
+  border-radius: 6px;
+  background: $owl-tab-active;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+}
+
+.item {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: $owl-text;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  @include focus-ring;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: $owl-list-active;
+  }
+
+  &:disabled {
+    color: $owl-muted;
+    cursor: default;
+  }
+}

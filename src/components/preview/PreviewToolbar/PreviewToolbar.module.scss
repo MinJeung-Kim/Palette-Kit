@@ -25,20 +25,24 @@
   text-overflow: ellipsis;
 }
 
-.toggle {
+.badgeHost {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  cursor: pointer;
-
-  input {
-    accent-color: $color-action;
-  }
 }
 
-.pending {
-  margin-left: 4px;
-  color: #ffcb8b;
+// 콘솔 경고·오류 수. 흰 글자와 4.5:1 이상인 빨강
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #c62828;
+  color: #fff;
   font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
 }

@@ -61,7 +61,7 @@ test.describe('API 키 연결 테스트', () => {
     await expect(dialog.getByRole('alert')).toHaveText(/API 키가 올바르지 않습니다/);
 
     await dialog.getByRole('button', { name: '저장' }).click();
-    await expect(page.getByText('● 연결 실패')).toBeVisible();
+    await expect(page.getByText('연결 실패', { exact: true })).toBeVisible();
   });
 
   test('공급사에 닿지 못하면 네트워크 확인을 안내한다', async ({ page }) => {

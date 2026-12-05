@@ -21,8 +21,9 @@ function tree() {
   return within(filesPanel()).getByRole('list', { name: '작업 공간 파일' });
 }
 
-function statusText() {
-  return within(filesPanel()).getAllByRole('status')[0];
+/** 파일 트리가 띄운 오류 토스트 */
+function treeToast() {
+  return within(filesPanel()).getByRole('status');
 }
 
 async function setup() {
@@ -38,7 +39,7 @@ describe('작업 공간 파일 트리', () => {
     downloads.calls = [];
   });
 
-  it('처음에는 preview 폴더의 카테고리 HTML 4개·wireframe.css와 스타일 파일 4개를 보여 준다', async () => {
+  it('처음에는 preview 폴더의 카테고리 HTML 4개·wireframe.css와 tokens.css·script.js만 보여 준다', async () => {
     await setup();
     const preview = within(tree()).getByRole('list', { name: 'preview' });
     expect(
@@ -46,12 +47,15 @@ describe('작업 공간 파일 트리', () => {
         .getAllByRole('button')
         .map((b) => b.textContent),
     ).toEqual(['dashboard.html', 'landing.html', 'mobile.html', 'poster.html', 'wireframe.css']);
-    for (const name of ['tokens.css', '_palette.scss', 'tailwind.css', 'tailwind.config.js']) {
+    for (const name of ['tokens.css', 'script.js']) {
       expect(within(tree()).getByRole('button', { name })).toBeInTheDocument();
+    }
+    for (const name of ['_palette.scss', 'tailwind.css', 'tailwind.config.js']) {
+      expect(within(tree()).queryByRole('button', { name })).not.toBeInTheDocument();
     }
   });
 
-  it('고른 폴더 안에 새 파일을 만들고 위 편집기에서 연다', async () => {
+  it('고른 폴더 안에 새 파일을 만들고 편집기 1에서 연다', async () => {
     const user = await setup();
     await user.click(within(tree()).getByRole('button', { name: 'preview' }));
     await user.click(within(tree()).getByRole('button', { name: 'preview' }));
@@ -59,20 +63,47 @@ describe('작업 공간 파일 트리', () => {
     await user.click(within(filesPanel()).getByRole('button', { name: '새 파일' }));
     await user.keyboard('notes.md{Enter}');
 
-    expect(statusText()).toHaveTextContent('파일 "notes.md"을(를) 만들었습니다.');
     expect(within(tree()).getByRole('list', { name: 'preview' })).toHaveTextContent('notes.md');
     expect(screen.getByRole('button', { name: 'preview/notes.md 닫기' })).toBeInTheDocument();
   });
 
-  it('같은 이름이나 쓸 수 없는 이름은 만들지 않고 알린다', async () => {
+  it('같은 이름이나 쓸 수 없는 이름은 입력하는 즉시 오류로 표시하고 Enter로 만들지 않으며, 문구는 띄우지 않는다', async () => {
     const user = await setup();
     await user.click(within(filesPanel()).getByRole('button', { name: '새 폴더' }));
-    await user.keyboard('preview{Enter}');
-    expect(statusText()).toHaveTextContent('같은 이름이 이미 있습니다.');
+    await user.keyboard('preview');
+    const input = within(tree()).getByRole('textbox', { name: '이름' });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    // 사유는 보조 기술용 설명으로만 있고 경고(alert)로 띄우지 않는다
+    expect(input).toHaveAccessibleDescription('같은 이름이 이미 있습니다.');
+    expect(within(tree()).queryByRole('alert')).not.toBeInTheDocument();
 
+    await user.keyboard('{Enter}');
+    expect(input).toBeInTheDocument();
+    expect(input).toHaveFocus();
+
+    await user.keyboard('2');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+    await user.keyboard('?');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription(/쓸 수 없습니다/);
+
+    await user.keyboard('{Escape}');
+    expect(within(tree()).queryByRole('textbox', { name: '이름' })).not.toBeInTheDocument();
+  });
+
+  it('성공한 작업은 따로 알리지 않는다', async () => {
+    const user = await setup();
     await user.click(within(filesPanel()).getByRole('button', { name: '새 파일' }));
-    await user.keyboard('a?b{Enter}');
-    expect(statusText()).toHaveTextContent('쓸 수 없습니다');
+    await user.keyboard('notes.md{Enter}');
+    expect(treeToast()).toBeEmptyDOMElement();
+  });
+
+  it('이름 변경에서 원래 이름 그대로 Enter를 누르면 오류 없이 끝난다', async () => {
+    const user = await setup();
+    within(tree()).getByRole('button', { name: 'tokens.css' }).focus();
+    await user.keyboard('{F2}{Enter}');
+    expect(within(tree()).queryByRole('textbox', { name: '이름' })).not.toBeInTheDocument();
+    expect(within(tree()).getByRole('button', { name: 'tokens.css' })).toBeInTheDocument();
   });
 
   it('Esc를 누르면 새 파일 입력을 취소한다', async () => {
@@ -109,12 +140,11 @@ describe('작업 공간 파일 트리', () => {
 
     expect(within(tree()).queryByRole('button', { name: 'tokens.css' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'tokens.css 닫기' })).not.toBeInTheDocument();
-    expect(statusText()).toHaveTextContent('"tokens.css"을(를) 삭제했습니다.');
   });
 
   it('Shift+F10으로 메뉴를 열고 Esc로 닫으면 원래 줄로 포커스가 돌아간다', async () => {
     const user = await setup();
-    const row = within(tree()).getByRole('button', { name: '_palette.scss' });
+    const row = within(tree()).getByRole('button', { name: 'script.js' });
     row.focus();
     await user.keyboard('{Shift>}{F10}{/Shift}');
     expect(screen.getByRole('menuitem', { name: /이름 변경/ })).toHaveFocus();
@@ -165,9 +195,9 @@ describe('작업 공간 파일 트리', () => {
 
     expect(await within(tree()).findByRole('button', { name: 'memo.md' })).toBeInTheDocument();
     expect(within(tree()).getByRole('button', { name: 'dot.png' })).toBeInTheDocument();
-    await vi.waitFor(() => expect(statusText()).toHaveTextContent('파일 2개를 올렸습니다'));
-    expect(statusText()).toHaveTextContent('app.exe: 올릴 수 없는 형식');
-    expect(statusText()).toHaveTextContent('big.png: 파일 하나당 5MB');
+    await vi.waitFor(() => expect(treeToast()).toHaveTextContent('파일 2개를 올리지 못했습니다'));
+    expect(treeToast()).toHaveTextContent('app.exe: 올릴 수 없는 형식');
+    expect(treeToast()).toHaveTextContent('big.png: 파일 하나당 5MB');
 
     await user.click(within(tree()).getByRole('button', { name: 'dot.png' }));
     expect(screen.getByRole('img', { name: 'dot.png' })).toHaveAttribute(
@@ -184,7 +214,7 @@ describe('작업 공간 파일 트리', () => {
     const dialog = screen.getByRole('dialog', { name: '같은 이름 파일 1개를 바꿀까요?' });
     await user.click(within(dialog).getByRole('button', { name: '바꾸기' }));
 
-    expect(await screen.findByLabelText('아래 편집기 코드')).toHaveValue('a { color: red; }');
+    expect(await screen.findByLabelText('편집기 3 코드')).toHaveValue('a { color: red; }');
   });
 
   it('처음 상태로 되돌리면 만든 파일이 사라지고 출력 파일만 남는다', async () => {

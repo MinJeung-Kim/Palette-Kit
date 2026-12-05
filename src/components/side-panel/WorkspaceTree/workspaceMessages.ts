@@ -14,31 +14,14 @@ export const WORKSPACE_ERROR_MESSAGES: Record<WorkspaceError, string> = {
 };
 
 export const WORKSPACE_MESSAGES = {
-  empty: '파일이 없습니다. [↺ 처음 상태로]로 되돌릴 수 있습니다.',
+  empty: '파일이 없습니다. [처음 상태로]로 되돌릴 수 있습니다.',
   noMatch: '일치하는 파일이 없습니다.',
-  reset: '처음 상태로 되돌렸습니다.',
   zipFailed: 'ZIP을 만들지 못했습니다. 다시 시도해 주세요.',
   uploadCancelled: '업로드를 취소했습니다.',
 } as const;
 
-export function createdMessage(kind: 'file' | 'folder', name: string): string {
-  return `${kind === 'folder' ? '폴더' : '파일'} "${name}"을(를) 만들었습니다.`;
-}
-
-export function renamedMessage(name: string): string {
-  return `이름을 "${name}"(으)로 바꿨습니다.`;
-}
-
-export function deletedMessage(name: string): string {
-  return `"${name}"을(를) 삭제했습니다.`;
-}
-
-export function uploadedMessage(
-  added: number,
-  rejected: { name: string; error: WorkspaceError }[],
-): string {
-  const head = `파일 ${added}개를 올렸습니다 (메모리에만 있음).`;
-  if (rejected.length === 0) return head;
+/** 업로드에서 거른 파일과 그 사유 */
+export function rejectedUploadMessage(rejected: { name: string; error: WorkspaceError }[]): string {
   const reasons = rejected.map((r) => `${r.name}: ${WORKSPACE_ERROR_MESSAGES[r.error]}`).join(' ');
-  return `${head} 올리지 못함 — ${reasons}`;
+  return `파일 ${rejected.length}개를 올리지 못했습니다 — ${reasons}`;
 }

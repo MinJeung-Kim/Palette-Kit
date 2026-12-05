@@ -1,14 +1,12 @@
 // 실행형 프리뷰 (#39, docs/architecture/system.md "화면 배치"·흐름 6, ADR 0010).
 // 작업 공간 파일을 실행용 iframe(opaque origin)에 넘겨 실행하고, 콘솔·빌드 필요·링크 이동을 받는다.
-// 편집하면 잠시 뒤 다시 실행한다. 스타일만 바뀌었으면 실행용 페이지가 문서를 다시 실행하지 않고 스타일만 바꾼다.
+// 편집하면 잠시 뒤 늘 다시 실행한다. 스타일만 바뀌었으면 실행용 페이지가 문서를 다시 실행하지 않고 스타일만 바꾼다.
 import { useEffect, useRef, useState } from 'react';
-import { z } from 'zod';
 
 import { isExternalRef, resolveRef } from '@/core/runDocument';
 import { RUN_MESSAGE, type RunRequest } from '@/core/runProtocol';
 import type { RunnerMessage } from '@/core/runMessages';
 import { fileContent, findFile, type Workspace } from '@/core/workspace';
-import { readJson, writeJson } from '@/lib/storage';
 import { isHtmlPath, useStudioStore } from '@/store/useStudioStore';
 import type { ColorPalette } from '@/types/palettekit';
 import { usePalette } from './usePalette';
@@ -18,13 +16,13 @@ import { useRunnerFrame } from './useRunnerFrame';
 
 export type { ConsoleEntry } from './useRunConsole';
 
+const CONSOLE_NOT_READY =
+  '프리뷰가 아직 준비되지 않아 실행하지 못했습니다. 잠시 뒤 다시 실행하세요.';
+
 /** 편집을 멈추고 이만큼 지나면 다시 실행한다 */
 export const AUTO_RUN_DELAY_MS = 500;
 
-const SETTINGS_KEY = 'palettekit-preview';
-const settingsSchema = z.object({ autoRefresh: z.boolean() });
-
-/** 실행 요청과, 그 요청을 만든 작업 공간·팔레트 (실행하지 않은 변경이 있는지 비교한다) */
+/** 실행 요청과, 그 요청을 만든 작업 공간·팔레트 (아직 실행하지 않은 변경이 있는지 비교한다) */
 interface RunState {
   request: RunRequest;
   workspace: Workspace;
@@ -55,15 +53,10 @@ function runStateOf(
   };
 }
 
-function readAutoRefresh(): boolean {
-  return readJson(SETTINGS_KEY, settingsSchema)?.autoRefresh ?? true;
-}
-
 export function useRunPreview() {
   const palette = usePalette();
   const workspace = useStudioStore((s) => s.workspace);
   const page = useStudioStore((s) => s.previewPage);
-  const [autoRefresh, setAutoRefreshState] = useState(readAutoRefresh);
   const [run, setRun] = useState(() => runStateOf(1, page, workspace, palette, true));
   const runConsole = useRunConsole();
 
@@ -77,19 +70,18 @@ export function useRunPreview() {
 
   const currentPalette = paletteKey(palette);
   const changed = run.workspace !== workspace || run.palette !== currentPalette;
-  const pending = changed && !autoRefresh;
 
-  // 자동 갱신: 바뀐 뒤 잠시 기다렸다가 실행한다. 스타일만 바뀌었으면 실행용 페이지가 스타일만 바꾼다
+  // 바뀐 뒤 잠시 기다렸다가 실행한다. 스타일만 바뀌었으면 실행용 페이지가 스타일만 바꾼다
   const rerunRef = useRef(rerun);
   useEffect(() => {
     rerunRef.current = rerun;
   });
   useEffect(() => {
-    if (!changed || !autoRefresh) return;
+    if (!changed) return;
     const timer = window.setTimeout(() => rerunRef.current(false), AUTO_RUN_DELAY_MS);
     return () => window.clearTimeout(timer);
     // 바뀐 값(작업 공간·팔레트)마다 타이머를 다시 건다. 다른 이유의 렌더(콘솔 출력 등)로는 다시 걸지 않는다
-  }, [changed, autoRefresh, workspace, currentPalette]);
+  }, [changed, workspace, currentPalette]);
 
   usePreviewPublisher(run.request);
 
@@ -131,17 +123,21 @@ export function useRunPreview() {
     }
   };
 
-  const { frameRef, frameKey, onLoad, status, reloadFrame } = useRunnerFrame(
+  const { frameRef, frameKey, onLoad, status, reloadFrame, evaluate } = useRunnerFrame(
     run.request,
     handleMessage,
   );
 
-  const setAutoRefresh = (next: boolean) => {
-    setAutoRefreshState(next);
-    writeJson(SETTINGS_KEY, { autoRefresh: next });
+  /** 콘솔 입력줄: 적은 코드를 콘솔에 남기고 실행용 샌드박스에서 실행한다. 결과는 콘솔 출력으로 돌아온다 */
+  const evaluateInPreview = (code: string) => {
+    runConsole.append({ source: 'input', code });
+    if (!evaluate(code)) {
+      runConsole.append({ source: 'run', level: 'warn', text: CONSOLE_NOT_READY });
+    }
   };
 
   return {
+    evaluate: evaluateInPreview,
     frameRef,
     frameKey,
     onFrameLoad: onLoad,
@@ -152,10 +148,6 @@ export function useRunPreview() {
     entries: runConsole.entries,
     clearConsole: () => runConsole.reset([]),
     needsBuild,
-    autoRefresh,
-    setAutoRefresh,
-    pending,
-    run: () => rerun(false),
     reload: () => rerun(true),
   };
 }

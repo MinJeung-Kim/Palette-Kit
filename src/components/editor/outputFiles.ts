@@ -20,7 +20,6 @@ const STYLE_FILE_KINDS: Record<StyleFormat, FileKind> = {
   css: 'css',
   scss: 'scss',
   tailwind: 'tailwind',
-  'tailwind-v3': 'js',
 };
 
 const EXTENSION_KINDS: Record<string, FileKind> = {

@@ -3,10 +3,10 @@
 // 받은 메시지는 zod로 검증한 뒤에만 넘긴다. 앱은 사용자 HTML을 파싱하지 않고 작업 공간 파일만 postMessage로 보낸다.
 import { useEffect, useRef, useState } from 'react';
 
-import { RUN_MESSAGE, type RunRequest } from '@/core/runProtocol';
+import { RUN_CODE_MAX, RUN_MESSAGE, type RunRequest } from '@/core/runProtocol';
 import { type RunnerMessage, runnerMessageSchema } from '@/core/runMessages';
 
-/** opaque origin에는 대상 출처를 지정할 수 없다. 보내는 값은 작업 공간 파일뿐이다 */
+/** opaque origin에는 대상 출처를 지정할 수 없다. 보내는 값은 작업 공간 파일과 콘솔 입력뿐이다 */
 const ANY_ORIGIN = '*';
 /** iframe을 불러온 뒤 이 안에 준비 알림이 없으면 실행용 페이지를 불러오지 못한 것으로 본다 */
 export const RUNNER_READY_TIMEOUT_MS = 3000;
@@ -81,5 +81,12 @@ export function useRunnerFrame(
     setFrameKey((key) => key + 1);
   };
 
-  return { frameRef, frameKey, onLoad, status, reloadFrame };
+  /** 콘솔 입력줄의 코드를 실행용 샌드박스 안에서 실행한다. 앱 출처에서는 실행하지 않는다 */
+  const evaluate = (code: string): boolean => {
+    if (!readyRef.current || code.length > RUN_CODE_MAX) return false;
+    frameRef.current?.contentWindow?.postMessage({ type: RUN_MESSAGE.evaluate, code }, ANY_ORIGIN);
+    return true;
+  };
+
+  return { frameRef, frameKey, onLoad, status, reloadFrame, evaluate };
 }

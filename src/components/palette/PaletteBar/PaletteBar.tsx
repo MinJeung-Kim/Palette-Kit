@@ -1,12 +1,12 @@
-import clsx from 'clsx';
-
 import { HARMONY_LABELS, HARMONY_RULES } from '@/core/categories';
+import { contrastRatio } from '@/core/colorEngine';
+import { contrastWarnings } from '@/core/paletteEdit';
 import { usePalette } from '@/hooks/usePalette';
 import { useCopyShareLink } from '@/hooks/useShareLink';
 import { runViewTransition } from '@/lib/viewTransition';
-import { type AppliedPalette, useStudioStore } from '@/store/useStudioStore';
-import { BaseColorField } from '@/components/palette/BaseColorField/BaseColorField';
+import { useStudioStore } from '@/store/useStudioStore';
 import { Button } from '@/components/shared/Button/Button';
+import { Icon } from '@/components/shared/Icon/Icon';
 import { Select } from '@/components/shared/Select/Select';
 import { SwatchList } from '@/components/palette/SwatchList/SwatchList';
 import styles from './PaletteBar.module.scss';
@@ -19,26 +19,17 @@ interface PaletteBarProps {
 
 const HARMONY_OPTIONS = HARMONY_RULES.map((rule) => ({ value: rule, label: HARMONY_LABELS[rule] }));
 
-function sourceLabel(applied: AppliedPalette | null): string {
-  if (!applied) return '색채학 조화';
-  if (applied.source === 'shared') return '공유받은 팔레트';
-  return `AI 추천 · ${applied.label ?? ''}`;
-}
-
 /**
- * 팔레트 바: 제어 항목을 헤더 아래에 가로로 넓게 펼친다.
- * 맨 앞에 지금 팔레트의 출처를 보여 주고, AI 후보·공유 팔레트를 쓰는 중이면 색채학으로 돌아갈 수 있다.
- * 기준색·조화 규칙을 바꿔도 색채학 팔레트로 돌아간다.
- * [공유 링크 복사]는 키·폴더 없이 늘 동작한다.
+ * 팔레트 바: 조화 규칙, 지금 팔레트 7색, [공유 링크 복사]를 헤더 아래에 가로로 펼친다.
+ * 스와치를 누르면 컬러 패드로 그 색을 직접 고친다 (#42).
+ * 조화 규칙을 바꾸면 AI 후보·공유 팔레트 대신 색채학 팔레트로 돌아간다.
+ * [공유 링크 복사]는 키 없이 늘 동작한다.
  */
 export function PaletteBar({ onNotify }: PaletteBarProps) {
   const palette = usePalette();
-  const applied = useStudioStore((s) => s.appliedPalette);
-  const baseColor = useStudioStore((s) => s.baseColor);
   const harmonyRule = useStudioStore((s) => s.harmonyRule);
-  const setBaseColor = useStudioStore((s) => s.setBaseColor);
   const setHarmonyRule = useStudioStore((s) => s.setHarmonyRule);
-  const clearAppliedPalette = useStudioStore((s) => s.clearAppliedPalette);
+  const setPaletteColor = useStudioStore((s) => s.setPaletteColor);
   const copyShareLink = useCopyShareLink();
 
   const handleShare = async () => {
@@ -48,22 +39,6 @@ export function PaletteBar({ onNotify }: PaletteBarProps) {
 
   return (
     <div className={styles.bar}>
-      <span
-        className={clsx(styles.source, applied && styles[applied.source])}
-        role="status"
-        aria-label="팔레트 출처"
-      >
-        {sourceLabel(applied)}
-      </span>
-      {applied && (
-        <Button size="sm" onClick={() => runViewTransition(clearAppliedPalette)}>
-          색채학으로 돌아가기
-        </Button>
-      )}
-      <BaseColorField
-        value={baseColor}
-        onChange={(c) => runViewTransition(() => setBaseColor(c))}
-      />
       <label className={styles.control}>
         조화 규칙
         <Select
@@ -73,14 +48,24 @@ export function PaletteBar({ onNotify }: PaletteBarProps) {
           onChange={(rule) => runViewTransition(() => setHarmonyRule(rule))}
         />
       </label>
-      <SwatchList palette={palette} />
+      <SwatchList
+        palette={palette}
+        onEdit={setPaletteColor}
+        warnings={contrastWarnings(palette)}
+        contrastOf={(role) =>
+          role === 'textPrimary' || role === 'textMuted'
+            ? contrastRatio(palette.background, palette[role])
+            : null
+        }
+      />
       <Button
         size="sm"
         className={styles.share}
         title="카테고리와 색 HEX만 담은 링크를 복사합니다"
         onClick={() => void handleShare()}
       >
-        <span aria-hidden="true">🔗</span> 공유 링크 복사
+        <Icon name="link" />
+        공유 링크 복사
       </Button>
     </div>
   );

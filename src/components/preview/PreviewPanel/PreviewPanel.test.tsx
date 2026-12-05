@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -26,7 +26,10 @@ function sentRequests(spy: ReturnType<typeof vi.spyOn>): RunRequest[] {
   return spy.mock.calls.map((call: unknown[]) => call[0] as RunRequest); // postMessage 첫 인자는 실행 요청이다
 }
 
+/** 도구 막대의 콘솔 아이콘으로 콘솔을 열고 출력 목록을 돌려준다 */
 function consoleLog() {
+  const opener = screen.queryByRole('button', { name: /^콘솔 열기/ });
+  if (opener) fireEvent.click(opener);
   return screen.getByRole('log', { name: '콘솔 출력' });
 }
 
@@ -96,7 +99,7 @@ describe('PreviewPanel', () => {
     expect(consoleLog()).toHaveTextContent('찾을 수 없는 파일: none.css');
     expect(within(consoleLog()).getByText('<b>안녕</b>')).toBeInTheDocument();
     expect(consoleLog()).toHaveTextContent('x is not defined');
-    expect(screen.getByText(/경고 1 · 오류 1/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '콘솔 닫기 (경고·오류 2개)' })).toBeInTheDocument();
     expect(
       screen.getByText(/빌드가 필요한 파일이라 적용되지 않습니다: _palette.scss/),
     ).toBeInTheDocument();
@@ -136,23 +139,65 @@ describe('PreviewPanel', () => {
     );
   });
 
-  it('자동 갱신을 끄면 바뀐 내용이 있을 때 실행 버튼에 표시하고, 누르면 실행한다', async () => {
+  it('팔레트가 바뀌면 잠시 뒤 자동으로 다시 실행한다', async () => {
+    render(<PreviewPanel />);
+    const post = vi.spyOn(frameWindow(), 'postMessage');
+    receive({ type: RUN_MESSAGE.ready });
+
+    act(() => useStudioStore.getState().setHarmonyRule('triadic'));
+    expect(sentRequests(post)).toHaveLength(1);
+
+    await waitFor(() => expect(sentRequests(post)).toHaveLength(2));
+    expect(sentRequests(post)[1]?.force).toBe(false);
+  });
+
+  it('콘솔은 평소 숨기고, 도구 막대 아이콘에 경고·오류 수를 알리며 누르면 연다', () => {
+    render(<PreviewPanel />);
+    const post = vi.spyOn(frameWindow(), 'postMessage');
+    receive({ type: RUN_MESSAGE.ready });
+    const runId = sentRequests(post)[0]?.runId ?? 0;
+    receive({ type: RUN_MESSAGE.report, runId, mode: 'render', needsBuild: [], issues: [] });
+    receive({ type: RUN_MESSAGE.error, runId, message: 'x is not defined' });
+
+    expect(screen.queryByRole('log', { name: '콘솔 출력' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '콘솔 열기 (경고·오류 1개)' }));
+    expect(screen.getByRole('log', { name: '콘솔 출력' })).toHaveTextContent('x is not defined');
+    fireEvent.click(screen.getByRole('button', { name: '콘솔 닫기 (경고·오류 1개)' }));
+    expect(screen.queryByRole('log', { name: '콘솔 출력' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '콘솔 열기 (경고·오류 1개)' }));
+    fireEvent.click(screen.getByRole('button', { name: '콘솔 패널 닫기' }));
+    expect(screen.queryByRole('log', { name: '콘솔 출력' })).not.toBeInTheDocument();
+  });
+
+  it('콘솔 입력줄에 적은 코드는 실행용 샌드박스로만 보내고 콘솔에 남기며, ↑로 다시 불러온다', async () => {
     const user = userEvent.setup();
     render(<PreviewPanel />);
     const post = vi.spyOn(frameWindow(), 'postMessage');
     receive({ type: RUN_MESSAGE.ready });
 
-    await user.click(screen.getByRole('checkbox', { name: '자동 갱신' }));
-    act(() => useStudioStore.getState().setBaseColor('#2D3A6F'));
-    expect(screen.getByRole('button', { name: '실행 (바뀐 내용 있음)' })).toBeInTheDocument();
-    expect(sentRequests(post)).toHaveLength(1);
+    const log = consoleLog();
+    const input = screen.getByRole('textbox', { name: '콘솔 입력' });
+    await user.type(input, '1 + 2{Enter}');
 
-    await user.click(screen.getByRole('button', { name: '실행 (바뀐 내용 있음)' }));
-    const tokens = sentRequests(post)[1]?.files.find((f) => f.path === 'tokens.css');
-    expect(tokens?.content).toContain('--pk-primary: #2D3A6F;');
-    expect(JSON.parse(window.localStorage.getItem('palettekit-preview') ?? '{}')).toEqual({
-      autoRefresh: false,
-    });
+    expect(post).toHaveBeenLastCalledWith({ type: RUN_MESSAGE.evaluate, code: '1 + 2' }, '*');
+    expect(log).toHaveTextContent('1 + 2');
+    expect(input).toHaveValue('');
+
+    await user.keyboard('{ArrowUp}');
+    expect(input).toHaveValue('1 + 2');
+  });
+
+  it('실행용 페이지가 준비되기 전에는 콘솔 입력을 보내지 않고 알린다', async () => {
+    const user = userEvent.setup();
+    render(<PreviewPanel />);
+    const post = vi.spyOn(frameWindow(), 'postMessage');
+
+    const log = consoleLog();
+    await user.type(screen.getByRole('textbox', { name: '콘솔 입력' }), 'x{Enter}');
+
+    expect(post).not.toHaveBeenCalled();
+    expect(log).toHaveTextContent('프리뷰가 아직 준비되지 않아');
   });
 
   it('프리뷰 페이지가 지워졌으면 안내를 보여 준다', () => {

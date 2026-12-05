@@ -132,7 +132,7 @@ describe('AI 채팅', () => {
       });
     });
 
-    it('되묻기 → 후보 3개 → 적용하면 팔레트·카테고리가 바뀌고, 색채학으로 돌아갈 수 있다', async () => {
+    it('되묻기 → 후보 3개 → 적용하면 팔레트·카테고리가 바뀌고, 조화 규칙을 바꾸면 색채학으로 돌아간다', async () => {
       const fetchMock = mockReplies(QUESTION, RECOMMENDATION);
       const panel = await openChat();
 
@@ -146,9 +146,6 @@ describe('AI 채팅', () => {
 
       await userEvent.click(within(card).getByRole('button', { name: '적용' }));
 
-      expect(screen.getByRole('status', { name: '팔레트 출처' })).toHaveTextContent(
-        'AI 추천 · 버터 앤 러스트',
-      );
       expect(screen.getByRole('list', { name: '현재 팔레트' })).toHaveTextContent('#FBF1D3');
       // AI가 준 흰 글자색은 크림 바탕에서 대비가 모자라 다시 고른다
       expect(screen.getByRole('list', { name: '현재 팔레트' })).toHaveTextContent('#0F172A');
@@ -157,8 +154,12 @@ describe('AI 채팅', () => {
       );
       expect(within(card).getByRole('button', { name: '적용됨' })).toBeDisabled();
 
-      await userEvent.click(screen.getByRole('button', { name: '색채학으로 돌아가기' }));
-      expect(screen.getByRole('status', { name: '팔레트 출처' })).toHaveTextContent('색채학 조화');
+      // 조화 규칙을 바꾸면 색채학 팔레트로 돌아간다
+      await userEvent.selectOptions(
+        screen.getByRole('combobox', { name: '조화 규칙' }),
+        '3원색 (H+120°, H+240°)',
+      );
+      expect(screen.getByRole('list', { name: '현재 팔레트' })).not.toHaveTextContent('#FBF1D3');
 
       // 두 번째 요청에는 이전 대화(검증된 값)와 작업 공간 상태가 들어가고, 키는 본문에 없다
       const body = sentBody(fetchMock, 1);
@@ -200,7 +201,7 @@ describe('AI 채팅', () => {
 
       expect(within(card).queryByText(/99-made-up\.md/)).not.toBeInTheDocument();
       expect(within(card).queryByText('Evil')).not.toBeInTheDocument();
-      const link = within(card).getByRole('link', { name: '사이트 열기 ↗' });
+      const link = within(card).getByRole('link', { name: '사이트 열기' });
       expect(link).toHaveAttribute('href', 'https://land-book.com/');
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');

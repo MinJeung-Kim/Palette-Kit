@@ -141,7 +141,7 @@ describe('API 키 연결 테스트', () => {
     expect(window.sessionStorage.length).toBe(0);
 
     await userEvent.click(within(dialog).getByRole('button', { name: '저장' }));
-    expect(await screen.findByText('● 연결됨')).toBeInTheDocument();
+    expect(await screen.findByText('연결됨')).toBeInTheDocument();
   });
 
   it('키가 틀리면 실패를 알리고, 저장된 키로 확인하면 헤더에 연결 실패를 표시한다', async () => {
@@ -157,7 +157,7 @@ describe('API 키 연결 테스트', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'API 키가 올바르지 않습니다',
     );
-    expect(screen.getByText('● 연결 실패')).toBeInTheDocument();
+    expect(screen.getByText('연결 실패')).toBeInTheDocument();
   });
 
   it('키 없이 누르면 요청을 보내지 않고 키 입력을 안내한다', async () => {
@@ -210,11 +210,11 @@ describe('API 키 연결 테스트', () => {
     await userEvent.type(within(dialog).getByLabelText('API 키'), FAKE_KEY);
     await userEvent.click(within(dialog).getByRole('button', { name: '연결 테스트' }));
     await userEvent.click(within(dialog).getByRole('button', { name: '저장' }));
-    expect(await screen.findByText('● 연결됨')).toBeInTheDocument();
+    expect(await screen.findByText('연결됨')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: '키 즉시 삭제' }));
 
-    expect(screen.queryByText('● 연결됨')).not.toBeInTheDocument();
+    expect(screen.queryByText('연결됨')).not.toBeInTheDocument();
     expect(useStudioStore.getState().connectionCheck).toBeNull();
   });
 });

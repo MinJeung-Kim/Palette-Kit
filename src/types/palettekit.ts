@@ -12,8 +12,8 @@ export type HarmonyRule = 'complementary' | 'analogous' | 'triadic';
 /** 프리뷰 화면 폭: 모바일 375px / 태블릿 768px / 데스크톱 전체 폭 */
 export type PreviewDevice = 'mobile' | 'tablet' | 'desktop';
 
-/** Code Exporter 출력 형식. Tailwind는 v4(`@theme`)가 기본이고 v3 config는 선택이다. */
-export type StyleFormat = 'css' | 'scss' | 'tailwind' | 'tailwind-v3';
+/** Code Exporter 출력 형식. Tailwind는 v4(`@theme`) 방식이다. */
+export type StyleFormat = 'css' | 'scss' | 'tailwind';
 
 /**
  * 팔레트 색 7개. 60-30-10 매핑: background(+surface) 60 / primary 30 / accent 10,

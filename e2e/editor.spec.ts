@@ -3,21 +3,23 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 import { readZipBlob } from '../src/lib/zip.js';
+import { chooseHarmony, TRIADIC_LABEL } from './preview.js';
 
 // 편집기 편집은 메모리에만 남는다. 새로고침하면 처음 상태로 돌아간다 (ADR 0009).
 
 const EDITED_TOKENS = '/* 내 토큰 */';
 
+// 처음 편집기는 위 HTML, 가운데 script.js, 아래 스타일 칸이다
 function styleEditor(page: Page) {
-  return page.getByLabel('아래 편집기 코드');
+  return page.getByLabel('편집기 3 코드');
 }
 
 function styleTabs(page: Page) {
-  return page.getByRole('group', { name: '아래 편집기' });
+  return page.getByRole('group', { name: '편집기 3' });
 }
 
 test.describe('편집기 편집', () => {
-  test('출력 파일을 고치면 ●가 붙고, 팔레트를 바꿔도 유지되며 ZIP에 담기고, 원래대로·새로고침으로 되돌린다', async ({
+  test('출력 파일을 고치면 점 표시가 붙고, 팔레트를 바꿔도 유지되며 ZIP에 담기고, 새로고침하면 처음 상태다', async ({
     page,
   }, testInfo) => {
     await page.goto('/');
@@ -27,9 +29,7 @@ test.describe('편집기 편집', () => {
     await page.keyboard.type(EDITED_TOKENS);
     await expect(styleTabs(page).getByRole('button', { name: 'tokens.css (고침)' })).toBeVisible();
 
-    const baseColor = page.getByRole('textbox', { name: '기준색' });
-    await baseColor.fill('#2D3A6F');
-    await baseColor.press('Enter');
+    await chooseHarmony(page, TRIADIC_LABEL);
     await expect(styleEditor(page)).toHaveValue(EDITED_TOKENS);
 
     const downloadPromise = page.waitForEvent('download');
@@ -41,12 +41,9 @@ test.describe('편집기 편집', () => {
     await (await downloadPromise).saveAs(zipPath);
     const files = await readZipBlob(new Blob([await readFile(zipPath)]));
     expect(files.get('tokens.css')).toBe(EDITED_TOKENS);
-    expect(files.get('_palette.scss')).toContain('#2D3A6F');
+    expect(files.get('script.js')).toBe('');
+    expect(files.has('_palette.scss')).toBe(false);
 
-    await page.getByRole('button', { name: '원래대로' }).click();
-    await expect(styleEditor(page)).toHaveValue(/--pk-primary: #2D3A6F;/);
-
-    await styleEditor(page).fill(EDITED_TOKENS);
     await page.reload();
     await expect(styleEditor(page)).toHaveValue(/--pk-primary: #3B82F6;/);
     await expect(
