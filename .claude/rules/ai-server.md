@@ -12,16 +12,18 @@
 | 에이전트 | LangGraph |
 | 모델 호출 | `langchain-anthropic`, `langchain-openai`(OpenAI·OpenAI 호환 `base_url`), `langchain-google-genai` |
 | 검증 | pydantic v2 |
-| 테스트·검사 | pytest, ruff(린트·포맷), mypy(strict) |
+| 테스트·검사 | pytest, ruff(린트·포맷), mypy(strict), `httpx2`(FastAPI 테스트 클라이언트용, 테스트 전용) |
 
 ## Commands
+`uv`가 PATH에 없으면 `python -m uv`로 바꿔 쓴다.
+
 | 작업 | 명령 (`apps/ai/`에서) |
 | --- | --- |
 | 의존성 설치 | `uv sync` |
-| 개발 서버 | `uv run uvicorn palettekit_ai.main:app --reload --port 8000` |
+| 개발 서버 | `uv run uvicorn palettekit_ai.main:create_app_from_env --factory --reload --port 8000` (`.env`의 `INTERNAL_TOKEN` 필요) |
 | 테스트 | `uv run pytest` |
 | 린트·포맷 검사 | `uv run ruff check .` · `uv run ruff format --check .` |
-| 타입 검사 | `uv run mypy src` |
+| 타입 검사 | `uv run mypy src tests` |
 
 ## 디렉토리
 - `src/palettekit_ai/main.py` — FastAPI 앱 조립

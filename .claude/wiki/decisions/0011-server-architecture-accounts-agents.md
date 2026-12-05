@@ -7,7 +7,7 @@ PaletteKit은 서버 없이 브라우저가 사용자 키(BYOK)로 AI 공급사�
 
 ## 결정
 - 웹(SPA) + NestJS API 서버 + Python AI 서버(FastAPI·LangGraph) + PostgreSQL 구조로 바꾼다. 저장소는 모노레포(`apps/web`·`apps/api`·`apps/ai`·`packages/*`)로 둔다.
-- 누구나 이메일·비밀번호로 가입한다. 인증 코어는 AuthBase(본인 템플릿, https://github.com/MinJeung-Kim/AuthBase)를 가져와 쓴다: bcrypt, 비밀번호 본문 전송 암호화(RSA-OAEP + AES-256-GCM), JWT 액세스 15분(메모리) + 교체형 리프레시 쿠키 7일(재사용 탐지), 요청 제한. 저장소 구현만 Prisma로 바꾸고 비밀번호 변경·탈퇴·감사 로그를 더한다. 개발 도구는 PaletteKit(pnpm·Vitest·ESLint 9)에 맞춘다. 이메일 인증·비밀번호 재설정은 이번에 넣지 않는다.
+- 누구나 이메일·비밀번호로 가입한다. 인증 코어는 AuthBase(본인 템플릿, https://github.com/MinJeung-Kim/AuthBase)를 가져와 쓴다: bcrypt, 비밀번호 본문 전송 암호화(RSA-OAEP + AES-256-GCM), JWT 액세스 15분(메모리) + 교체형 리프레시 쿠키 7일(재사용 탐지), 요청 제한. 저장소 구현만 Prisma로 바꾸고 비밀번호 변경·탈퇴·감사 로그를 더한다. 개발 도구는 PaletteKit(pnpm·Vitest·ESLint flat config)에 맞춘다. 이메일 인증·비밀번호 재설정은 이번에 넣지 않는다.
 - 회원이 AI 공급사 연결(Claude·OpenAI·Gemini·OpenAI 호환 https 주소)과 키를 등록한다. 키는 API 서버가 AES-256-GCM으로 암호화해 DB에 두고 브라우저로 다시 보내지 않는다. 알려진 3사는 키로 모델 목록을 받아 온다.
 - 브라우저는 AI 공급사를 부르지 않는다. 앱 CSP `connect-src`는 `'self'`만 남긴다.
 - AI 채팅 추천과 프로젝트 생성은 디자인팀 에이전트(아트 디렉터·컬러 디자이너·UI 디자이너/프론트 개발자·접근성 검수)가 맡는다. AI 서버는 상태가 없고, DB는 API 서버만 다룬다.

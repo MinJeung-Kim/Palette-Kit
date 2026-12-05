@@ -120,7 +120,7 @@ P0·P1은 지금 구현되어 있는 브라우저 기능이다. S로 시작하�
 - 로컬 폴더 연결을 없애고 AI는 앱 내장 wiki만 근거로 쓴다 (#35).
 - 서버 구조로 전환한다: NestJS API + Python AI 서버 + PostgreSQL, 회원, 서버 키 보관, 디자인팀 에이전트 (#50, ADR 0011). Zero-Backend·브라우저 BYOK(ADR 0001·0002·0007)를 대체한다.
 - 로그인 없이 쓰던 브라우저 기능은 그대로 둔다. AI 기능만 로그인을 요구한다 (#50).
-- 인증 코어는 AuthBase를 가져와 쓴다(JWT 15분 + 리프레시 7일 교체, bcrypt, 전송 암호화). 개발 도구는 PaletteKit(pnpm·Vitest·ESLint 9)에 맞춘다 (#50).
+- 인증 코어는 AuthBase를 가져와 쓴다(JWT 15분 + 리프레시 7일 교체, bcrypt, 전송 암호화). 개발 도구는 PaletteKit(pnpm·Vitest·ESLint flat config)에 맞춘다 (#50).
 - 비밀번호 12자 이상·UTF-8 72바이트 이하(bcrypt 상한), 감사 로그 접속 정보는 IP 앞부분만·보존 1년, 접근성 검수 되돌리기 상한을 넘으면 실패로 끝낸다 (#50).
 
 ## 미정·확인 필요

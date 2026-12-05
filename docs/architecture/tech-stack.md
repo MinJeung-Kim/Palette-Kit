@@ -54,7 +54,7 @@
 | 검증 | pydantic v2 | 에이전트 출력 JSON 검증 | — |
 | 데이터 | DB 없음 (상태 없는 서버) | API 서버가 요청마다 키·모델·wiki를 넘긴다. 키를 저장하지 않는다 | AI 서버가 DB 직접 접근(키 노출 면이 늘어남) |
 | 내부 인증 | API 서버만 부를 수 있게 공유 비밀 헤더 + 내부망에만 노출 | 외부에서 AI 서버를 직접 못 부르게 | mTLS(배포 정하면 검토) |
-| 테스트·검사 | pytest, ruff, mypy | 표준 도구 | — |
+| 테스트·검사 | pytest, ruff, mypy, `httpx2`(FastAPI 테스트 클라이언트) | 표준 도구 | — |
 
 ## 규칙과 다른 선택
 하네스 기본 규칙과 다르게 가는 항목이다. 결정 기록은 `../../.claude/wiki/decisions/`에 있다.
@@ -62,7 +62,7 @@
 - 브라우저 API 키 저장을 없앤다 (ADR 0011이 ADR 0002·0007을 대체)
 - 웹 디렉토리 구조는 그대로 두고 `apps/web`으로 옮긴다 (ADR 0003 유지). `src/adapters/`(브라우저 AI 어댑터)는 지운다
 - 승인된 새 라이브러리: NestJS 12(`@nestjs/common`·`core`·`platform-express`·`swagger`), Express 5, Prisma, `bcrypt`, `jsonwebtoken`, `cookie-parser`, `helmet`, `express-rate-limit`, `dotenv`, `ipaddr.js`, `unplugin-swc`, supertest, FastAPI, uvicorn, LangGraph, LangChain 공급사 통합 3종, pydantic, pytest, ruff, mypy (#50)
-- 인증은 AuthBase를 따른다: 개발 도구만 PaletteKit에 맞춘다(npm → pnpm, Jest → Vitest, ESLint 8 → 9 flat config)
+- 인증은 AuthBase를 따른다: 개발 도구만 PaletteKit에 맞춘다(npm → pnpm, Jest → Vitest, ESLint 8 → 현재 flat config)
 - 디자인 레퍼런스: 지금처럼 AI 웹 검색 대신 앱 내장 wiki + 링크
 - 앞선 결정 유지: Shiki(#12), 실행형 프리뷰 샌드박스(ADR 0010), JSZip
 
