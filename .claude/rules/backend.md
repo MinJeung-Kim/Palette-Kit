@@ -1,6 +1,6 @@
 # 백엔드 규칙 (API 서버)
 
-적용 대상: `apps/api/` 하위 작업. 인증 코어는 AuthBase(https://github.com/MinJeung-Kim/AuthBase)를 가져와 쓰고, 개발 도구는 저장소 공통(pnpm·Vitest·ESLint 9)에 맞춘다 (#50, ADR 0011).
+적용 대상: `apps/api/` 하위 작업. 인증 코어는 AuthBase(https://github.com/MinJeung-Kim/AuthBase)를 가져와 쓰고, 개발 도구는 저장소 공통(pnpm·Vitest·ESLint flat config)에 맞춘다 (#50, ADR 0011).
 아래 스택에 없는 라이브러리는 확인 없이 추가하지 않는다. AI 서버(`apps/ai/`)는 `ai-server.md`를 따른다.
 
 ## Tech Stack

@@ -11,3 +11,14 @@ test-results/
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
+
+# 모노레포 (#51)
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

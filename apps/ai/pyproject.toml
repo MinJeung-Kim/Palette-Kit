@@ -1,0 +1,43 @@
+[project]
+name = "palettekit-ai"
+version = "0.0.0"
+description = "PaletteKit AI 서버: 디자인팀 에이전트 (내부 전용)"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.165.2",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/palettekit_ai"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ANN", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# 테스트는 assert와 가짜 토큰 값을 쓴다
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
