@@ -17,51 +17,58 @@ test.describe('편집기 칸 나누기', () => {
     await page.goto('/');
   });
 
-  test('탭을 다른 칸 오른쪽 가장자리로 끌면 좌우로 나누고, 가운데로 끌면 그 칸으로 옮긴다', async ({
-    page,
-  }) => {
-    const tab = pane(page, 2).getByRole('button', { name: '_palette.scss', exact: true });
+  // 처음 칸: 1 HTML, 2 script.js, 3 tokens.css·wireframe.css
+  const LAYOUT_TAB = 'preview/wireframe.css';
+
+  async function dragToRightEdge(page: Page, name: string) {
+    // 나눌 때마다 칸 번호가 바뀌므로 편집기 영역 전체에서 탭을 찾는다
+    const tab = page
+      .getByRole('region', { name: '코드 편집기' })
+      .getByRole('button', { name, exact: true });
     const target = codeArea(page, 1);
     const box = await target.boundingBox();
     if (!box) throw new Error('편집기 1이 보이지 않음');
-
     await tab.dragTo(target, { targetPosition: { x: box.width - 8, y: box.height / 2 } });
+  }
 
+  test('탭을 다른 칸 오른쪽 가장자리로 끌면 좌우로 나누고, 가운데로 끌면 그 칸으로 옮긴다', async ({
+    page,
+  }) => {
     await expect(pane(page, 3)).toBeVisible();
+    await dragToRightEdge(page, LAYOUT_TAB);
+
+    // 위 칸이 좌우로 나뉘어 새 칸이 편집기 2가 된다
+    await expect(pane(page, 4)).toBeVisible();
     await expect(
-      pane(page, 2).getByRole('button', { name: '_palette.scss', exact: true }),
+      pane(page, 2).getByRole('button', { name: LAYOUT_TAB, exact: true }),
     ).toBeVisible();
     const left = await pane(page, 1).boundingBox();
     const right = await pane(page, 2).boundingBox();
     expect((right?.x ?? 0) > (left?.x ?? 0)).toBe(true);
 
-    // 새 칸의 탭을 아래 칸 가운데로 옮기면 빈 칸이 닫힌다
-    const moving = pane(page, 2).getByRole('button', { name: '_palette.scss', exact: true });
-    const bottom = codeArea(page, 3);
+    // 새 칸의 탭을 맨 아래 칸 가운데로 옮기면 빈 칸이 닫힌다
+    const moving = pane(page, 2).getByRole('button', { name: LAYOUT_TAB, exact: true });
+    const bottom = codeArea(page, 4);
     const bottomBox = await bottom.boundingBox();
-    if (!bottomBox) throw new Error('편집기 3이 보이지 않음');
+    if (!bottomBox) throw new Error('편집기 4가 보이지 않음');
     await moving.dragTo(bottom, {
       targetPosition: { x: bottomBox.width / 2, y: bottomBox.height / 2 },
     });
-    await expect(pane(page, 3)).toHaveCount(0);
+    await expect(pane(page, 4)).toHaveCount(0);
     await expect(
-      pane(page, 2).getByRole('button', { name: '_palette.scss', exact: true }),
+      pane(page, 3).getByRole('button', { name: LAYOUT_TAB, exact: true }),
     ).toBeVisible();
   });
 
-  test('칸은 4개까지만 나뉜다', async ({ page }) => {
-    for (const name of ['_palette.scss', 'tailwind.css', 'preview/wireframe.css']) {
-      // 나눌 때마다 칸 번호가 바뀌므로 편집기 영역 전체에서 탭을 찾는다
-      const tab = page
-        .getByRole('region', { name: '코드 편집기' })
-        .getByRole('button', { name, exact: true });
-      const target = codeArea(page, 1);
-      const box = await target.boundingBox();
-      if (!box) throw new Error('편집기 1이 보이지 않음');
-      await tab.dragTo(target, { targetPosition: { x: box.width - 8, y: box.height / 2 } });
-    }
+  test('칸은 4개까지만 나뉘고, 그 뒤로 가장자리에 놓으면 그 칸으로 옮긴다', async ({ page }) => {
+    await dragToRightEdge(page, LAYOUT_TAB);
     await expect(pane(page, 4)).toBeVisible();
+
+    await dragToRightEdge(page, 'tokens.css');
     await expect(pane(page, 5)).toHaveCount(0);
+    await expect(
+      pane(page, 1).getByRole('button', { name: 'tokens.css', exact: true }),
+    ).toBeVisible();
   });
 });
 

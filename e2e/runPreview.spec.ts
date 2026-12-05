@@ -153,11 +153,25 @@ test.describe('실행형 프리뷰', () => {
   });
 
   test('빌드가 필요한 파일을 연결하면 적용하지 않고 안내한다', async ({ page }) => {
+    // 최상위 파일(tokens.css)을 골라 두면 새 파일도 최상위에 생긴다. tokens.css가 열린 아래 칸에 열린다
+    const files = page.getByRole('complementary', { name: '파일' });
+    await files.getByRole('button', { name: 'tokens.css', exact: true }).click();
+    await files.getByRole('button', { name: '새 파일' }).click();
+    await page.keyboard.type('theme.scss');
+    await page.keyboard.press('Enter');
+
     await htmlEditor(page).fill(
-      pageWith('<link rel="stylesheet" href="../_palette.scss" /><p>본문</p>'),
+      pageWith('<link rel="stylesheet" href="../theme.scss" /><p>본문</p>'),
     );
     await expect(
-      page.getByText('빌드가 필요한 파일이라 적용되지 않습니다: _palette.scss'),
+      page.getByText('빌드가 필요한 파일이라 적용되지 않습니다: theme.scss'),
     ).toBeVisible();
+  });
+
+  test('script.js에 쓴 코드는 카테고리 HTML과 함께 실행된다', async ({ page }) => {
+    await page
+      .getByLabel('편집기 2 코드')
+      .fill("document.querySelector('h1').textContent = 'JS 실행됨';");
+    await expect(runDocument(page).getByRole('heading', { name: 'JS 실행됨' })).toBeVisible();
   });
 });

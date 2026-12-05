@@ -39,26 +39,34 @@ function newId(layout: EditorLayout, prefix: string): [string, number] {
   return [`${prefix}${layout.nextId}`, layout.nextId + 1];
 }
 
-/** 처음 배치: 위 칸(HTML)과 아래 칸(스타일). 아래가 비면 칸 하나 */
-export function createEditorLayout(top: string[], bottom: string[]): EditorLayout {
-  const first: EditorGroup = { tabs: top, active: top[0] ?? null };
-  if (bottom.length === 0) {
-    return { groups: { g1: first }, root: { kind: 'group', id: 'g1' }, focused: 'g1', nextId: 2 };
+/**
+ * 처음 배치: 탭 목록마다 칸 하나를 위에서 아래로 같은 높이로 쌓는다.
+ * 빈 목록은 칸을 만들지 않고, 칸이 하나면 나누지 않는다. 첫 칸이 마지막으로 쓴 칸이다.
+ */
+export function createEditorLayout(panes: string[][]): EditorLayout {
+  const filled = panes.filter((tabs) => tabs.length > 0).slice(0, MAX_EDITOR_GROUPS);
+  const entries = (filled.length > 0 ? filled : [[]]).map((tabs, index): [string, EditorGroup] => [
+    `${GROUP_PREFIX}${index + 1}`,
+    { tabs, active: tabs[0] ?? null },
+  ]);
+  const groups = Object.fromEntries(entries);
+  const children: LayoutNode[] = entries.map(([id]) => ({ kind: 'group', id }));
+  const first = `${GROUP_PREFIX}1`;
+  if (entries.length === 1) {
+    return { groups, root: { kind: 'group', id: first }, focused: first, nextId: 2 };
   }
+  const splitNumber = entries.length + 1;
   return {
-    groups: { g1: first, g2: { tabs: bottom, active: bottom[0] ?? null } },
+    groups,
     root: {
       kind: 'split',
-      id: 's3',
+      id: `${SPLIT_PREFIX}${splitNumber}`,
       direction: 'column',
-      children: [
-        { kind: 'group', id: 'g1' },
-        { kind: 'group', id: 'g2' },
-      ],
-      sizes: [0.5, 0.5],
+      children,
+      sizes: entries.map(() => 1 / entries.length),
     },
-    focused: 'g1',
-    nextId: 4,
+    focused: first,
+    nextId: splitNumber + 1,
   };
 }
 

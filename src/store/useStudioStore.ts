@@ -175,8 +175,7 @@ export type StudioStore = StudioState & StudioActions;
 export type WorkspaceChange = { renamed: { from: string; to: string } } | { removed: string };
 
 function initialEditor(category: DesignCategory): EditorLayout {
-  const tabs = initialTabs(category);
-  return createEditorLayout(tabs.top, tabs.bottom);
+  return createEditorLayout(initialTabs(category));
 }
 
 export const INITIAL_STUDIO_STATE: StudioState = {

@@ -7,6 +7,7 @@ const KAKAOTALK_USER_AGENT =
 const MOBILE_FRAME_WIDTH = 375;
 const LAYOUT_STORAGE_KEY = 'palettekit-layout';
 const PREVIEW_MIN_WIDTH = 360;
+const LONG_LINE_LENGTH = 400;
 /** 클릭 뒤 폭을 잴 프레임 수 */
 const SAMPLE_FRAMES = 40;
 
@@ -115,26 +116,25 @@ test.describe('작업 공간', () => {
     }
   });
 
-  test('긴 줄이 있는 HTML을 열어도 편집기가 자기 칸을 넘어 프리뷰를 가리지 않는다', async ({
+  test('긴 줄이 있는 파일을 열어도 편집기가 자기 칸을 넘어 프리뷰를 가리지 않는다', async ({
     page,
   }) => {
-    // Tailwind 형식 HTML은 클래스가 길어 한 줄이 편집기 폭보다 넓다
-    await page
-      .getByRole('group', { name: '편집기 2' })
-      .getByRole('button', { name: /^tailwind\.css$/ })
-      .click();
+    // 편집기 폭보다 넓은 한 줄을 가운데 칸(script.js)에 넣는다
+    await page.getByLabel('편집기 2 코드').fill(`const line = '${'x'.repeat(LONG_LINE_LENGTH)}';`);
 
     const editorsEdge = await page
       .getByRole('separator', { name: '편집기 너비 조절' })
       .boundingBox();
     const editors = await page.getByRole('region', { name: '코드 편집기' }).boundingBox();
-    const paneSplitter = await page
-      .getByRole('separator', { name: '편집기 칸 크기 조절' })
-      .boundingBox();
-
     const limit = editorsEdge?.x ?? 0;
     expect((editors?.x ?? 0) + (editors?.width ?? 0)).toBeLessThanOrEqual(limit);
-    expect((paneSplitter?.x ?? 0) + (paneSplitter?.width ?? 0)).toBeLessThanOrEqual(limit);
+
+    const paneSplitters = await page.getByRole('separator', { name: '편집기 칸 크기 조절' }).all();
+    expect(paneSplitters.length).toBeGreaterThan(0);
+    for (const splitter of paneSplitters) {
+      const box = await splitter.boundingBox();
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(limit);
+    }
   });
 
   test('화면 폭을 모바일로 바꾸면 프리뷰가 375px 폭이 된다', async ({ page }) => {

@@ -17,8 +17,6 @@ const INITIAL_PALETTE = {
   textPrimary: '#0F172A',
   textMuted: '#5B677B',
 } as const;
-const SCSS_PATH = '_palette.scss';
-const TW_PATH = 'tailwind.css';
 
 describe('useStudioStore', () => {
   beforeEach(() => {
@@ -71,36 +69,39 @@ describe('useStudioStore', () => {
 
   describe('편집기 칸·탭', () => {
     const CSS = 'tokens.css';
-    const SCSS = '_palette.scss';
-    const TW = 'tailwind.css';
+    const SCRIPT = 'script.js';
     const LAYOUT = 'preview/wireframe.css';
     const LANDING = 'preview/landing.html';
 
-    it('처음에는 위 칸에 지금 카테고리 HTML, 아래 칸에 tokens.css·wireframe.css와 스타일 파일 2개가 열려 있다', () => {
+    it('처음에는 위에서부터 지금 카테고리 HTML, script.js, tokens.css·wireframe.css 칸이 열려 있다', () => {
+      expect(groupOrder(store().editor.root)).toHaveLength(3);
       expect(tabsOf(0)).toEqual({ tabs: [LANDING], active: LANDING });
-      expect(tabsOf(1)).toEqual({ tabs: [CSS, LAYOUT, SCSS, TW], active: CSS });
+      expect(tabsOf(1)).toEqual({ tabs: [SCRIPT], active: SCRIPT });
+      expect(tabsOf(2)).toEqual({ tabs: [CSS, LAYOUT], active: CSS });
     });
 
     it('활성 탭을 닫으면 오른쪽 탭, 마지막이면 왼쪽 탭이 활성화된다', () => {
-      store().closeTab(groupId(1), CSS);
-      expect(tabsOf(1)).toEqual({ tabs: [LAYOUT, SCSS, TW], active: LAYOUT });
-      store().selectTab(groupId(1), TW);
-      store().closeTab(groupId(1), TW);
-      expect(tabsOf(1).active).toBe(SCSS);
+      store().openFile('preview/poster.html');
+      store().selectTab(groupId(0), LANDING);
+      store().closeTab(groupId(0), LANDING);
+      expect(tabsOf(0)).toEqual({ tabs: ['preview/poster.html'], active: 'preview/poster.html' });
+      store().selectTab(groupId(2), LAYOUT);
+      store().closeTab(groupId(2), LAYOUT);
+      expect(tabsOf(2).active).toBe(CSS);
     });
 
     it('칸의 탭을 모두 닫으면 그 칸을 닫고, 마지막 칸은 비어도 남긴다', () => {
-      const bottom = groupId(1);
-      for (const path of [CSS, LAYOUT, SCSS, TW]) store().closeTab(bottom, path);
+      for (const path of [CSS, LAYOUT]) store().closeTab(groupId(2), path);
+      store().closeTab(groupId(1), SCRIPT);
       expect(groupOrder(store().editor.root)).toHaveLength(1);
       store().closeTab(groupId(0), LANDING);
       expect(tabsOf(0)).toEqual({ tabs: [], active: null });
     });
 
     it('파일은 마지막으로 쓴 칸에 열고, 이미 열린 파일이면 그 탭으로 간다', () => {
-      store().selectTab(groupId(1), CSS);
-      store().openFile('tailwind.config.js');
-      expect(tabsOf(1).active).toBe('tailwind.config.js');
+      store().selectTab(groupId(2), CSS);
+      store().openFile('preview/dashboard.html');
+      expect(tabsOf(2).active).toBe('preview/dashboard.html');
       store().openFile(LANDING);
       expect(store().editor.focused).toBe(groupId(0));
       store().openFile('preview/poster.html');
@@ -117,16 +118,16 @@ describe('useStudioStore', () => {
 
     it('마지막으로 쓴 칸의 활성 탭이 현재 파일이다', () => {
       expect(currentFileOf(store())).toBe(LANDING);
-      store().focusGroup(groupId(1));
+      store().focusGroup(groupId(2));
       expect(currentFileOf(store())).toBe(CSS);
     });
 
     it('탭을 다른 칸으로 옮기고, 가장자리로 옮기면 칸을 나눈다', () => {
-      store().moveTab(SCSS, groupId(1), groupId(0), 0);
-      expect(tabsOf(0)).toEqual({ tabs: [SCSS, LANDING], active: SCSS });
-      store().splitTab(TW, groupId(1), groupId(0), 'right');
-      expect(groupOrder(store().editor.root)).toHaveLength(3);
-      expect(tabsOf(1)).toEqual({ tabs: [TW], active: TW });
+      store().moveTab(LAYOUT, groupId(2), groupId(0), 0);
+      expect(tabsOf(0)).toEqual({ tabs: [LAYOUT, LANDING], active: LAYOUT });
+      store().splitTab(LAYOUT, groupId(0), groupId(0), 'right');
+      expect(groupOrder(store().editor.root)).toHaveLength(4);
+      expect(tabsOf(1)).toEqual({ tabs: [LAYOUT], active: LAYOUT });
     });
 
     it('다른 칸에서 HTML 탭을 누르면 프리뷰도 그 페이지로 간다', () => {
@@ -158,15 +159,12 @@ describe('useStudioStore', () => {
       const removed = deleteEntry(store().workspace, 'tokens.css');
       if (!removed.ok) throw new Error('delete failed');
       store().updateWorkspace(removed.workspace, { removed: 'tokens.css' });
-      expect(tabsOf(1)).toEqual({
-        tabs: ['pages/wireframe.css', SCSS_PATH, TW_PATH],
-        active: 'pages/wireframe.css',
-      });
+      expect(tabsOf(2)).toEqual({ tabs: ['pages/wireframe.css'], active: 'pages/wireframe.css' });
       expect(store().previewPage).toBe('pages/landing.html');
     });
 
     it('처음 상태로 되돌리면 작업 공간과 탭이 처음과 같다', () => {
-      store().closeTab(groupId(1), 'tokens.css');
+      store().closeTab(groupId(2), 'tokens.css');
       store().resetWorkspace();
       expect(store().workspace).toEqual(INITIAL_STUDIO_STATE.workspace);
       expect(store().editor).toEqual(INITIAL_STUDIO_STATE.editor);

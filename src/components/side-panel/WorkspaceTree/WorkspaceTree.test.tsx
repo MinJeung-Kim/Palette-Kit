@@ -38,7 +38,7 @@ describe('작업 공간 파일 트리', () => {
     downloads.calls = [];
   });
 
-  it('처음에는 preview 폴더의 카테고리 HTML 4개·wireframe.css와 스타일 파일 4개를 보여 준다', async () => {
+  it('처음에는 preview 폴더의 카테고리 HTML 4개·wireframe.css와 tokens.css·script.js만 보여 준다', async () => {
     await setup();
     const preview = within(tree()).getByRole('list', { name: 'preview' });
     expect(
@@ -46,8 +46,11 @@ describe('작업 공간 파일 트리', () => {
         .getAllByRole('button')
         .map((b) => b.textContent),
     ).toEqual(['dashboard.html', 'landing.html', 'mobile.html', 'poster.html', 'wireframe.css']);
-    for (const name of ['tokens.css', '_palette.scss', 'tailwind.css', 'tailwind.config.js']) {
+    for (const name of ['tokens.css', 'script.js']) {
       expect(within(tree()).getByRole('button', { name })).toBeInTheDocument();
+    }
+    for (const name of ['_palette.scss', 'tailwind.css', 'tailwind.config.js']) {
+      expect(within(tree()).queryByRole('button', { name })).not.toBeInTheDocument();
     }
   });
 
@@ -114,7 +117,7 @@ describe('작업 공간 파일 트리', () => {
 
   it('Shift+F10으로 메뉴를 열고 Esc로 닫으면 원래 줄로 포커스가 돌아간다', async () => {
     const user = await setup();
-    const row = within(tree()).getByRole('button', { name: '_palette.scss' });
+    const row = within(tree()).getByRole('button', { name: 'script.js' });
     row.focus();
     await user.keyboard('{Shift>}{F10}{/Shift}');
     expect(screen.getByRole('menuitem', { name: /이름 변경/ })).toHaveFocus();
@@ -184,7 +187,7 @@ describe('작업 공간 파일 트리', () => {
     const dialog = screen.getByRole('dialog', { name: '같은 이름 파일 1개를 바꿀까요?' });
     await user.click(within(dialog).getByRole('button', { name: '바꾸기' }));
 
-    expect(await screen.findByLabelText('편집기 2 코드')).toHaveValue('a { color: red; }');
+    expect(await screen.findByLabelText('편집기 3 코드')).toHaveValue('a { color: red; }');
   });
 
   it('처음 상태로 되돌리면 만든 파일이 사라지고 출력 파일만 남는다', async () => {

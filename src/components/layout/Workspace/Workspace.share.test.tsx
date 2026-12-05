@@ -23,9 +23,9 @@ function openWithHash(hash: string) {
   window.history.replaceState(null, '', `/${hash}`);
 }
 
-/** 프리뷰가 실행하는 tokens.css(편집기 2)의 primary 값 */
+/** 프리뷰가 실행하는 tokens.css(편집기 3)의 primary 값 */
 function tokensPrimary() {
-  const input = screen.getByLabelText('편집기 2 코드');
+  const input = screen.getByLabelText('편집기 3 코드');
   if (!(input instanceof HTMLTextAreaElement)) throw new Error('편집기 입력란이 아님');
   return /--pk-primary: (#[0-9A-F]{6});/i.exec(input.value)?.[1];
 }

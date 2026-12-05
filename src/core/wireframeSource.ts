@@ -10,6 +10,9 @@ export const PREVIEW_DIR = 'preview';
 /** 와이어프레임 레이아웃 스타일 파일 이름 (preview/ 안) */
 export const WIREFRAME_CSS_NAME = 'wireframe.css';
 
+/** 와이어프레임 HTML이 함께 실행하는 사용자 스크립트 (출력 루트). 처음에는 빈 파일이다 */
+export const SCRIPT_FILE_PATH = 'script.js';
+
 const BODY_HTML: Record<DesignCategory, readonly string[]> = {
   landing: [
     '<header class="gnb">',
@@ -70,7 +73,10 @@ const BODY_HTML: Record<DesignCategory, readonly string[]> = {
   ],
 };
 
-/** 카테고리 와이어프레임 HTML 문서. 스타일은 출력 루트의 tokens.css(색)와 wireframe.css(레이아웃)다 */
+/**
+ * 카테고리 와이어프레임 HTML 문서. 스타일은 출력 루트의 tokens.css(색)와 wireframe.css(레이아웃)이고,
+ * 출력 루트의 script.js를 본문 끝에서 실행한다.
+ */
 export function wireframeHtml(category: DesignCategory): string {
   return [
     '<!doctype html>',
@@ -84,6 +90,7 @@ export function wireframeHtml(category: DesignCategory): string {
     '</head>',
     `<body class="pk-${category}">`,
     ...BODY_HTML[category].map((line) => `  ${line}`),
+    `  <script src="../${SCRIPT_FILE_PATH}"></script>`,
     '</body>',
     '</html>',
     '',

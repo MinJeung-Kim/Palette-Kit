@@ -12,6 +12,7 @@ import {
   fileContent,
   findFile,
   generatedPath,
+  initialTabs,
   initialWorkspace,
   isEdited,
   matchingPaths,
@@ -42,7 +43,7 @@ function unwrap(result: ReturnType<typeof addFile>): Workspace {
 }
 
 describe('처음 작업 공간', () => {
-  it('카테고리 HTML 4개, 레이아웃 스타일, 스타일 파일 4개가 출력 파일로 들어 있다', () => {
+  it('카테고리 HTML 4개, 레이아웃 스타일, tokens.css는 출력 파일이고 script.js는 빈 사용자 파일이다', () => {
     const ws = initialWorkspace();
     expect(ws.files.map((f) => f.path)).toEqual([
       'preview/landing.html',
@@ -51,12 +52,23 @@ describe('처음 작업 공간', () => {
       'preview/mobile.html',
       'preview/wireframe.css',
       'tokens.css',
-      '_palette.scss',
-      'tailwind.css',
-      'tailwind.config.js',
+      'script.js',
     ]);
     expect(ws.folders).toEqual(['preview']);
-    expect(ws.files.every((f) => f.content === null && f.origin !== null)).toBe(true);
+    const outputs = ws.files.filter((f) => f.path !== 'script.js');
+    expect(outputs.every((f) => f.content === null && f.origin !== null)).toBe(true);
+    const script = findFile(ws, 'script.js');
+    expect(script?.origin).toBeNull();
+    expect(script && fileContent(script, CONTEXT)).toBe('');
+    expect(script && isEdited(script)).toBe(false);
+  });
+
+  it('처음 편집기는 HTML / script.js / tokens.css·wireframe.css 세 칸이다', () => {
+    expect(initialTabs('dashboard')).toEqual([
+      ['preview/dashboard.html'],
+      ['script.js'],
+      ['tokens.css', 'preview/wireframe.css'],
+    ]);
   });
 
   it('고치지 않은 출력 파일 내용은 지금 팔레트로 계산한다', () => {
@@ -69,9 +81,7 @@ describe('처음 작업 공간', () => {
   it('폴더가 먼저, 그다음 파일이 이름순이다', () => {
     expect(childrenOf(initialWorkspace(), '').map((e) => e.name)).toEqual([
       'preview',
-      '_palette.scss',
-      'tailwind.config.js',
-      'tailwind.css',
+      'script.js',
       'tokens.css',
     ]);
   });
@@ -172,7 +182,7 @@ describe('추가·이름 변경·삭제', () => {
   });
 
   it('이미 있는 이름으로는 바꾸지 않는다', () => {
-    expect(renameEntry(initialWorkspace(), 'tokens.css', 'tailwind.css')).toEqual({
+    expect(renameEntry(initialWorkspace(), 'tokens.css', 'script.js')).toEqual({
       ok: false,
       error: 'duplicate',
     });

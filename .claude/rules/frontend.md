@@ -22,7 +22,7 @@
 - 컴포넌트·훅 테스트: React Testing Library
 - E2E·성능 테스트: Playwright
 - 컴포넌트 문서화: Storybook
-- Tailwind CSS는 앱 스타일링에 쓰지 않는다. Code Exporter가 내보내는 출력 포맷 중 하나일 뿐이다. 출력은 Tailwind v4 방식(`@theme`의 `--color-brand-*`)이 기본이고, v3용 `tailwind.config.js`는 선택 출력이다.
+- Tailwind CSS는 앱 스타일링에 쓰지 않는다. Code Exporter가 내보내는 출력 포맷 중 하나일 뿐이다. 출력은 Tailwind v4 방식(`@theme`의 `--color-brand-*`)만 만든다. v3용 `tailwind.config.js`는 출력하지 않는다.
 
 ## Commands
 - 개발 서버: `pnpm dev`

@@ -9,12 +9,13 @@ import { chooseHarmony, TRIADIC_LABEL } from './preview.js';
 
 const EDITED_TOKENS = '/* 내 토큰 */';
 
+// 처음 편집기는 위 HTML, 가운데 script.js, 아래 스타일 칸이다
 function styleEditor(page: Page) {
-  return page.getByLabel('편집기 2 코드');
+  return page.getByLabel('편집기 3 코드');
 }
 
 function styleTabs(page: Page) {
-  return page.getByRole('group', { name: '편집기 2' });
+  return page.getByRole('group', { name: '편집기 3' });
 }
 
 test.describe('편집기 편집', () => {
@@ -40,7 +41,8 @@ test.describe('편집기 편집', () => {
     await (await downloadPromise).saveAs(zipPath);
     const files = await readZipBlob(new Blob([await readFile(zipPath)]));
     expect(files.get('tokens.css')).toBe(EDITED_TOKENS);
-    expect(files.get('_palette.scss')).toContain('$pk-primary');
+    expect(files.get('script.js')).toBe('');
+    expect(files.has('_palette.scss')).toBe(false);
 
     await page.reload();
     await expect(styleEditor(page)).toHaveValue(/--pk-primary: #3B82F6;/);

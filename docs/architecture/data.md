@@ -98,14 +98,14 @@ type HarmonyRule = 'complementary' | 'analogous' | 'triadic';
 | `DesignBrief` | AI가 대화에서 파악한 요구: 카테고리, 업종·대상, 분위기, 꼭 쓸 색, 피할 것 | `category`는 열거값 또는 `null`, `mustUse`는 HEX만. wiki 키워드 점수와 후보 적용 시 카테고리 이동에 쓴다 |
 | `PaletteCandidate` | AI 후보 하나: `id` + 이름 + 한 줄 요약 + 팔레트 + 근거 + 참고 배색 + 레퍼런스 (이전 설계의 `PaletteRecommendation`에 `id`·`name`·`summary`를 더함) | 응답 스키마는 `api.md`. 응답 하나에 2~3개 |
 | `AppliedPalette` | 기준색에서 계산하지 않고 적용한 팔레트: AI 후보, 공유 링크, 컬러 패드로 직접 고친 팔레트(`custom`) | AI·공유는 텍스트 색을 WCAG 재보정 후 저장. 직접 고른 역할(`manualRoles`)은 보정하지 않고, 배경을 바꾸면 직접 고르지 않은 글자 색만 재보정하며 4.5:1 미만이면 경고한다 (#42). 조화 규칙을 바꾸면 지운다. 저장하지 않는다 |
-| `EditorLayout` | 편집기 칸 배치 트리(잎: 칸의 탭·활성 탭, 가지: 좌우·상하 분할과 비율), 마지막으로 쓴 칸 (#43) | 메모리(스토어)에만 둔다. 칸 최대 4개. 새로고침하면 처음 두 칸 |
+| `EditorLayout` | 편집기 칸 배치 트리(잎: 칸의 탭·활성 탭, 가지: 좌우·상하 분할과 비율), 마지막으로 쓴 칸 (#43) | 메모리(스토어)에만 둔다. 칸 최대 4개. 새로고침하면 처음 세 칸(HTML / `script.js` / 스타일, #45) |
 | `PreviewState` (공유 링크) | 카테고리 + 팔레트 7색. 프리뷰 새 탭과 공유 링크가 같은 해시 형식을 쓴다 | 받은 해시는 신뢰하지 않는 입력. 카테고리 열거값·HEX 형식만 통과, 다른 필드는 무시 |
 | `PaletteSource` | AI가 근거로 삼은 wiki 배색 사례 (파일명 + 사례 이름) | `file`은 이번 요청의 `<design_wiki>`에 들어간 파일명이어야 한다. 아니면 표시하지 않는다 |
 | `ReferenceLink` | 더 찾아볼 디자인 레퍼런스 사이트와 검색 키워드 | `url`은 `https`이고, 호스트가 이번 요청의 `<design_wiki>`에 등장한 URL의 호스트 중 하나여야 한다. 최대 3개 |
 | `ProjectScaffoldSpec` | 프로젝트 생성 요청 스펙 | `category`·`framework`·`styling`은 열거형 값만 허용 |
 | `GeneratedFile` | 생성할 파일 하나 (정적 템플릿 또는 AI) | `path`는 상대 경로만, `..`·절대 경로 거부, 허용 출력 루트 밖 거부 |
 | `WorkspaceFile` | 작업 공간 파일 하나: `/` 구분 상대 경로, 종류(`text`·`image`), 출처(`generated` 출력 파일·`user` 새로 만들거나 올린 파일), 내용(텍스트 또는 이미지 data URL), 고침 여부 (#33, #34) | 메모리(스토어)에만 둔다. 출력 파일은 고치기 전까지 팔레트·카테고리에서 계산하고 저장하지 않는다. 경로는 상대 경로만, `..`·빈 세그먼트·금지 문자 거부. 업로드는 텍스트·이미지 형식, 파일당 5MB. 시작값 상한: 파일 300개, 전체 50MB |
-| 출력 파일 (작업 공간 처음 파일) | `preview/landing·dashboard·poster·mobile.html`(완전한 HTML 문서, `../tokens.css`·`wireframe.css` 연결), `preview/wireframe.css`(기존 와이어프레임 레이아웃, `--pk-*` 변수만 사용), `tokens.css`, `_palette.scss`, `tailwind.css`, `tailwind.config.js` (#33, #39) | 고치기 전까지 팔레트·카테고리에서 계산한다. `wireframe.css`는 팔레트와 무관한 고정 내용이다 |
+| 출력 파일 (작업 공간 처음 파일) | `preview/landing·dashboard·poster·mobile.html`(완전한 HTML 문서, `../tokens.css`·`wireframe.css`·`../script.js` 연결), `preview/wireframe.css`(기존 와이어프레임 레이아웃, `--pk-*` 변수만 사용), `tokens.css` (#33, #39, #45). 처음 파일에는 출처 없는 빈 사용자 파일 `script.js`도 있다 | 고치기 전까지 팔레트·카테고리에서 계산한다. `wireframe.css`는 팔레트와 무관한 고정 내용이다. SCSS·Tailwind 출력은 작업 공간에 두지 않고 프로젝트 생성 ZIP에만 넣는다 |
 | `RunDocument` | 실행 문서: 안쪽 iframe에 넣을 HTML 문자열(CSS·스크립트 인라인, 모듈·이미지 `data:` URL), 스타일을 비운 골격, 경로별 스타일 목록, 빌드 필요 파일·문제 목록 (#39) | 실행용 페이지(opaque origin)가 앱에서 받은 작업 공간 파일로 매번 만든다. 앱 출처에서는 만들지 않는다 |
 | `ConsoleEntry` | 콘솔 한 줄: 수준(`log`·`info`·`warn`·`error`), 글자, 실행 번호 (#39) | 실행용 페이지에서 온 신뢰하지 않는 입력. zod 검증 후 텍스트로만 표시. 최근 200줄, 줄당 2,000자. 메모리에만 두고 다시 실행하면 비운다 |
 | `WikiDoc` | 앱 내장 wiki 문서 하나(파일명 + 본문)와 연관도 점수 | 앱 번들(`core/wikiSeeds.ts`)에 들어 있는 고정 값. 화면에 보여 주지 않고 컨텍스트 조립에만 쓴다 |
@@ -140,7 +140,7 @@ type HarmonyRule = 'complementary' | 'analogous' | 'triadic';
 - 배경색은 바꾸지 않는다.
 
 ### 프리뷰·코드 토큰 매핑
-이름 규칙: CSS `--pk-<이름>` → SCSS `$pk-<이름>` → Tailwind `--color-brand-<이름>` (v3 config는 `colors.brand.<이름>`).
+이름 규칙: CSS `--pk-<이름>` → SCSS `$pk-<이름>` → Tailwind `--color-brand-<이름>`.
 
 | 팔레트 필드 | CSS 변수 (프리뷰·CSS 출력) | SCSS 변수 | Tailwind v4 `@theme` |
 | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ type HarmonyRule = 'complementary' | 'analogous' | 'triadic';
 | accent 위 글자색 | `--pk-on-accent` | `$pk-on-accent` | `--color-brand-on-accent` |
 
 - SCSS 출력에는 변수와 함께 `@mixin apply-palette`(바탕·글자색 적용)를 넣는다.
-- Tailwind 출력은 v4 방식(`tailwind.css`의 `@theme`)이 기본이고, v3용 `tailwind.config.js`(`theme.extend.colors.brand`)는 선택해서 받을 수 있다. Tailwind v4부터 CSS 안에서 테마를 정의하는 방식이 기본이기 때문이다.
+- Tailwind 출력은 v4 방식(`tailwind.css`의 `@theme`)만 만든다. Tailwind v4부터 CSS 안에서 테마를 정의하는 방식이 기본이기 때문이다. v3용 `tailwind.config.js`는 출력하지 않는다 (#45).
 
 ### 앱 내장 Wiki 문서
 | 파일 | 내용 | 연관 카테고리 | 원본 |

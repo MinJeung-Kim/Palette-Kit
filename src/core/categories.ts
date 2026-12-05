@@ -38,17 +38,9 @@ export const DEVICE_LABELS: Record<PreviewDevice, string> = {
   desktop: '데스크톱',
 };
 
-export const STYLE_FORMATS = [
-  'css',
-  'scss',
-  'tailwind',
-  'tailwind-v3',
-] as const satisfies readonly StyleFormat[];
-
-/** 아래 편집기 탭·파일 트리에 보이는 출력 파일 이름 */
+/** 스타일 출력 파일 이름. 작업 공간에는 처음에 tokens.css만 둔다 */
 export const STYLE_FILE_NAMES: Record<StyleFormat, string> = {
   css: 'tokens.css',
   scss: '_palette.scss',
   tailwind: 'tailwind.css',
-  'tailwind-v3': 'tailwind.config.js',
 };

@@ -66,14 +66,6 @@ describe('exportPalette', () => {
     expect(tailwind.trimEnd().endsWith('}')).toBe(true);
   });
 
-  it('Tailwind v3 형식은 theme.extend.colors.brand 객체를 쓰고 하이픈 키는 따옴표로 감싼다', () => {
-    const v3 = exportPalette(PALETTE, 'tailwind-v3');
-    expect(v3).toContain('export default {');
-    expect(v3).toContain("          bg: '#F5F7FA',");
-    expect(v3).toContain("          'text-muted': '#5B617B',");
-    expect(v3).toContain("          'on-accent': '#000000',");
-  });
-
   it('모든 형식에서 같은 토큰 이름 규칙(--pk-* → $pk-* → --color-brand-*)을 따른다', () => {
     const names = paletteTokens(PALETTE).map((t) => t.name);
     const css = exportPalette(PALETTE, 'css');

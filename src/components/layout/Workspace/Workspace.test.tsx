@@ -9,9 +9,8 @@ function previewAddress() {
   return screen.getByRole('status', { name: '프리뷰 주소' });
 }
 
-/** 편집기 입력란의 지금 내용 */
-/** n번째 편집기 칸(화면 순서)의 입력란 내용 */
-function editorCode(pane: 1 | 2): string {
+/** n번째 편집기 칸(화면 순서)의 입력란 내용. 처음에는 1 HTML, 2 script.js, 3 스타일 */
+function editorCode(pane: 1 | 2 | 3): string {
   const input = screen.getByLabelText(`편집기 ${pane} 코드`);
   if (!(input instanceof HTMLTextAreaElement)) throw new Error('편집기 입력란이 아님');
   return input.value;
@@ -65,47 +64,41 @@ describe('Workspace', () => {
   it('아래 칸의 탭을 모두 닫으면 그 칸이 사라지고, 파일 트리로 연 파일은 남은 칸에 열린다', async () => {
     render(<Workspace />);
 
-    for (const name of [
-      'tokens.css 닫기',
-      'preview/wireframe.css 닫기',
-      '_palette.scss 닫기',
-      'tailwind.css 닫기',
-    ]) {
+    for (const name of ['tokens.css 닫기', 'preview/wireframe.css 닫기']) {
       await userEvent.click(screen.getByRole('button', { name }));
     }
-    expect(screen.queryByRole('group', { name: '편집기 2' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: '편집기 3' })).not.toBeInTheDocument();
 
     const tree = screen.getByRole('complementary', { name: '파일' });
-    await userEvent.click(within(tree).getByRole('button', { name: /tailwind\.config\.js/ }));
+    await userEvent.click(within(tree).getByRole('button', { name: /^tokens\.css$/ }));
 
     const pane = screen.getByRole('group', { name: '편집기 1' });
-    expect(
-      within(pane).getByRole('button', { name: 'tailwind.config.js 닫기' }),
-    ).toBeInTheDocument();
-    expect(editorCode(1)).toContain('export default {');
+    expect(within(pane).getByRole('button', { name: 'tokens.css 닫기' })).toBeInTheDocument();
+    expect(editorCode(1)).toContain('--pk-primary:');
   });
 
   it('탭 메뉴(Shift+F10)로 오른쪽에 새 칸을 나누고, 다음 칸으로 옮긴다', async () => {
     const user = userEvent.setup();
     render(<Workspace />);
-    const bottom = screen.getByRole('group', { name: '편집기 2' });
+    const bottom = screen.getByRole('group', { name: '편집기 3' });
+    const LAYOUT_TAB = 'preview/wireframe.css';
 
-    within(bottom).getByRole('button', { name: '_palette.scss' }).focus();
+    within(bottom).getByRole('button', { name: LAYOUT_TAB }).focus();
     await user.keyboard('{Shift>}{F10}{/Shift}');
     await user.click(screen.getByRole('menuitem', { name: '오른쪽으로 분할' }));
 
-    const third = screen.getByRole('group', { name: '편집기 3' });
-    expect(within(third).getByRole('button', { name: '_palette.scss' })).toBeInTheDocument();
-    expect(within(bottom).queryByRole('button', { name: '_palette.scss' })).not.toBeInTheDocument();
+    const fourth = screen.getByRole('group', { name: '편집기 4' });
+    expect(within(fourth).getByRole('button', { name: LAYOUT_TAB })).toBeInTheDocument();
+    expect(within(bottom).queryByRole('button', { name: LAYOUT_TAB })).not.toBeInTheDocument();
 
-    within(third).getByRole('button', { name: '_palette.scss' }).focus();
+    within(fourth).getByRole('button', { name: LAYOUT_TAB }).focus();
     await user.keyboard('{Shift>}{F10}{/Shift}');
     await user.click(screen.getByRole('menuitem', { name: '다음 칸으로 이동' }));
-    // 원래 칸이 비어 닫히고, 다음 칸(편집기 1)에 탭이 옮겨진다
-    expect(screen.queryByRole('group', { name: '편집기 3' })).not.toBeInTheDocument();
+    // 원래 칸이 비어 닫히고, 다음 칸(처음으로 돌아가 편집기 1)에 탭이 옮겨진다
+    expect(screen.queryByRole('group', { name: '편집기 4' })).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('group', { name: '편집기 1' })).getByRole('button', {
-        name: '_palette.scss',
+        name: LAYOUT_TAB,
       }),
     ).toBeInTheDocument();
   });
@@ -113,8 +106,10 @@ describe('Workspace', () => {
   it('탭을 끌어 다른 칸의 탭 줄에 놓으면 그 칸으로 옮긴다', () => {
     render(<Workspace />);
     const top = screen.getByRole('group', { name: '편집기 1' });
-    const bottom = screen.getByRole('group', { name: '편집기 2' });
-    const dragged = within(bottom).getByRole('button', { name: 'tailwind.css' }).parentElement;
+    const bottom = screen.getByRole('group', { name: '편집기 3' });
+    const dragged = within(bottom).getByRole('button', {
+      name: 'preview/wireframe.css',
+    }).parentElement;
     if (!dragged) throw new Error('탭이 없음');
     const dataTransfer = { setData: vi.fn(), effectAllowed: '', dropEffect: '' };
 
@@ -122,15 +117,17 @@ describe('Workspace', () => {
     fireEvent.dragOver(top, { dataTransfer, clientX: 0 });
     fireEvent.drop(top, { dataTransfer, clientX: 0 });
 
-    expect(within(top).getByRole('button', { name: 'tailwind.css' })).toBeInTheDocument();
-    expect(within(bottom).queryByRole('button', { name: 'tailwind.css' })).not.toBeInTheDocument();
+    expect(within(top).getByRole('button', { name: 'preview/wireframe.css' })).toBeInTheDocument();
+    expect(
+      within(bottom).queryByRole('button', { name: 'preview/wireframe.css' }),
+    ).not.toBeInTheDocument();
   });
 
   it('파일 트리는 마지막으로 연 파일 하나만 현재 파일로 표시한다', async () => {
     render(<Workspace />);
     const tree = screen.getByRole('complementary', { name: '파일' });
     const html = within(tree).getByRole('button', { name: /^landing\.html$/ });
-    const scss = within(tree).getByRole('button', { name: /_palette\.scss/ });
+    const tokens = within(tree).getByRole('button', { name: /^tokens\.css$/ });
     const current = () =>
       within(tree)
         .getAllByRole('button')
@@ -138,44 +135,49 @@ describe('Workspace', () => {
 
     expect(current()).toEqual([html]);
 
-    await userEvent.click(scss);
-    expect(current()).toEqual([scss]);
+    await userEvent.click(tokens);
+    expect(current()).toEqual([tokens]);
 
     await userEvent.click(screen.getByLabelText('편집기 1 코드'));
     expect(current()).toEqual([html]);
   });
 
-  it('편집기 2에서 다른 스타일 파일을 골라도 위 HTML은 실행되는 CSS를 그대로 연결한다', async () => {
+  it('처음에는 위 HTML, 가운데 빈 script.js, 아래 스타일 칸이 열리고 HTML이 셋을 연결한다', async () => {
     render(<Workspace />);
-    const styleTabs = screen.getByRole('group', { name: '편집기 2' });
-    await userEvent.click(within(styleTabs).getByRole('button', { name: /^tailwind\.css$/ }));
+    const scriptTabs = screen.getByRole('group', { name: '편집기 2' });
+    expect(within(scriptTabs).getByRole('button', { name: 'script.js' })).toBeInTheDocument();
+    expect(editorCode(2)).toBe('');
+
+    const styleTabs = screen.getByRole('group', { name: '편집기 3' });
+    await userEvent.click(within(styleTabs).getByRole('button', { name: 'preview/wireframe.css' }));
 
     expect(editorCode(1)).toContain('href="../tokens.css"');
     expect(editorCode(1)).toContain('href="wireframe.css"');
+    expect(editorCode(1)).toContain('src="../script.js"');
   });
 
   it('조화 규칙을 바꾸면 스와치와 프리뷰가 실행하는 tokens.css가 함께 바뀐다', async () => {
     render(<Workspace />);
-    const before = editorCode(2);
+    const before = editorCode(3);
 
     await userEvent.selectOptions(
       screen.getByRole('combobox', { name: '조화 규칙' }),
       '3원색 (H+120°, H+240°)',
     );
 
-    expect(editorCode(2)).not.toBe(before);
-    const secondary = /--pk-secondary: (#[0-9A-F]{6});/i.exec(editorCode(2))?.[1] ?? '';
+    expect(editorCode(3)).not.toBe(before);
+    const secondary = /--pk-secondary: (#[0-9A-F]{6});/i.exec(editorCode(3))?.[1] ?? '';
     expect(screen.getByRole('list', { name: '현재 팔레트' })).toHaveTextContent(secondary);
   });
 
   it('출력 파일을 고치면 점 표시가 붙고, 팔레트를 바꿔도 고친 내용을 유지한다', async () => {
     const user = userEvent.setup();
     render(<Workspace />);
-    const styleTabs = screen.getByRole('group', { name: '편집기 2' });
+    const styleTabs = screen.getByRole('group', { name: '편집기 3' });
     const tree = screen.getByRole('complementary', { name: '파일' });
 
-    await user.clear(screen.getByLabelText('편집기 2 코드'));
-    await user.type(screen.getByLabelText('편집기 2 코드'), '/* 내 토큰 */');
+    await user.clear(screen.getByLabelText('편집기 3 코드'));
+    await user.type(screen.getByLabelText('편집기 3 코드'), '/* 내 토큰 */');
 
     expect(
       within(styleTabs).getByRole('button', { name: 'tokens.css (고침)' }),
@@ -186,7 +188,7 @@ describe('Workspace', () => {
       screen.getByRole('combobox', { name: '조화 규칙' }),
       '3원색 (H+120°, H+240°)',
     );
-    expect(editorCode(2)).toBe('/* 내 토큰 */');
+    expect(editorCode(3)).toBe('/* 내 토큰 */');
   });
 
   it('새로 만든 파일도 고치면 점 표시가 붙는다', async () => {
