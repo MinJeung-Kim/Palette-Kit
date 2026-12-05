@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3. AI 연결 관리 · PaletteKit 프로토타입</title>
+  <link rel="stylesheet" href="./prototype.css">
+  <script src="./prototype.js" defer></script>
+</head>
+<body>
+  <div class="banner">프로토타입입니다. 모든 데이터는 가짜이며 실제 동작하지 않습니다.</div>
+  <header class="site-header">
+    <a class="brand" href="./index.html">PaletteKit 프로토타입</a>
+    <nav aria-label="화면 이동">
+      <a href="./studio.html">1 스튜디오</a>
+      <a href="./account.html">2 계정</a>
+      <a href="./connections.html">3 AI 연결</a>
+      <a href="./ai.html">4 AI 채팅</a>
+      <a href="./scaffold.html">5 프로젝트 생성</a>
+      <a href="./workspace.html">6 작업 공간</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="./empty.html">빈 상태</a>
+      <a href="./error.html">에러</a>
+      <a href="./browser.html">브라우저 안내</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="thumb apikey vt-apikey" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">AI 연결</span></div>
+      <div class="text">
+        <a class="back" href="./index.html">← 화면 목록</a><br>
+        <h1 id="page-title" class="vtt-apikey">3. AI 연결 관리</h1> <span class="badge p1">S3</span>
+        <p>공급사와 키를 등록하면 서버가 키를 암호화해 보관하고 모델 목록을 받아 옵니다. 키는 다시 보여 주지 않습니다.</p>
+      </div>
+    </section>
+
+    <div class="card modal">
+      <h2>내 AI 연결</h2>
+      <ul class="filelist" id="connection-list">
+        <li><strong>업무용 Claude</strong> · Claude · <span class="mono">sk-...a1b2</span> · 기본 모델 claude-sonnet-5-5 · <span class="badge p0">기본 연결</span></li>
+        <li><strong>개인 OpenRouter</strong> · OpenAI 호환 · <span class="mono">https://openrouter.example.com/api/v1</span> · <span class="mono">or-...9f0e</span></li>
+      </ul>
+      <div class="row"><button type="button" id="add-open">연결 추가</button></div>
+    </div>
+
+    <div class="card modal" id="add-form" hidden>
+      <h2>연결 추가</h2>
+      <label class="field">종류
+        <select id="kind">
+          <option value="anthropic">Claude</option>
+          <option value="openai">OpenAI</option>
+          <option value="gemini">Gemini</option>
+          <option value="compat">OpenAI 호환 주소</option>
+        </select>
+      </label>
+      <label class="field">이름 <input type="text" value="새 연결" autocomplete="off"></label>
+      <label class="field" id="url-field" hidden>주소 (https만, 내부·사설 IP는 거부)
+        <input type="text" value="https://api.example.com/v1" autocomplete="off">
+      </label>
+      <label class="field">API 키 <input type="password" value="sk-test-0000" autocomplete="off"></label>
+      <p class="notice warn small">이 앱 전용 키를 새로 만들고, 공급사 콘솔에서 사용 한도를 걸어 두세요.</p>
+      <div class="row">
+        <button type="button" id="verify">연결 확인 (모델 목록 받기)</button>
+        <button type="button" class="secondary" id="verify-fail">목록 API가 없는 경우 보기</button>
+      </div>
+
+      <div id="models" hidden>
+        <p class="small" aria-live="polite">공급사에서 모델 4개를 받았습니다. 쓸 모델을 고르세요.</p>
+        <ul class="filelist">
+          <li><label><input type="checkbox" checked> model-large-1</label> <label class="small"><input type="radio" name="default" checked> 기본</label></li>
+          <li><label><input type="checkbox" checked> model-medium-1</label> <label class="small"><input type="radio" name="default"> 기본</label></li>
+          <li><label><input type="checkbox"> model-small-1</label> <label class="small"><input type="radio" name="default"> 기본</label></li>
+          <li><label><input type="checkbox"> model-mini-1</label> <label class="small"><input type="radio" name="default"> 기본</label></li>
+        </ul>
+      </div>
+      <div id="manual" hidden>
+        <p class="notice warn small">이 주소는 모델 목록을 주지 않습니다. 모델 ID를 직접 넣으세요.</p>
+        <label class="field">모델 ID <input type="text" value="example-model-1" autocomplete="off"></label>
+      </div>
+      <div class="row"><button type="button" id="save" data-toast="연결을 저장했습니다. 키는 서버에 암호화되어 저장됩니다 (프로토타입)">저장</button></div>
+    </div>
+
+    <nav class="pager" aria-label="흐름 이동">
+      <a href="./account.html">← 이전: 로그인·회원가입</a>
+      <a href="./ai.html">다음: AI 채팅 (디자인팀) →</a>
+    </nav>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    // 프로토타입 상호작용 (가짜 동작)
+    const $ = (id) => document.getElementById(id);
+    $('add-open').addEventListener('click', () => { $('add-form').hidden = false; });
+    $('kind').addEventListener('change', () => { $('url-field').hidden = $('kind').value !== 'compat'; });
+    $('verify').addEventListener('click', () => { $('models').hidden = false; $('manual').hidden = true; });
+    $('verify-fail').addEventListener('click', () => { $('models').hidden = true; $('manual').hidden = false; });
+  </script>
+</body>
+</html>

@@ -13,7 +13,8 @@
     <a class="brand" href="./index.html">PaletteKit 프로토타입</a>
     <nav aria-label="화면 이동">
       <a href="./studio.html">1 스튜디오</a>
-      <a href="./apikey.html">3 API 키</a>
+      <a href="./account.html">2 계정</a>
+      <a href="./connections.html">3 AI 연결</a>
       <a href="./ai.html">4 AI 채팅</a>
       <a href="./scaffold.html">5 프로젝트 생성</a>
       <a href="./workspace.html">6 작업 공간</a>
@@ -30,7 +31,7 @@
       <div class="text">
         <a class="back" href="./index.html">← 화면 목록</a><br>
         <h1 id="page-title" class="vtt-scaffold">5. 프로젝트 생성</h1> <span class="badge p1">P1</span>
-        <p>설정 파일은 내장 템플릿으로, 핵심 파일은 AI가 만듭니다. [AI로 생성]을 눌러 보세요. 실패 상황도 골라 볼 수 있습니다.</p>
+        <p>설정 파일은 내장 템플릿으로, 핵심 파일은 AI가 만듭니다. [디자인팀에 맡기기]를 눌러 보세요. 실패 상황도 골라 볼 수 있습니다.</p>
       </div>
     </section>
 
@@ -45,11 +46,11 @@
       <label class="field">AI 요청 사항 (선택, 500자)
         <textarea rows="3" maxlength="500" placeholder="예: 메뉴 소개 섹션과 매장 위치 카드를 넣어 주세요"></textarea>
       </label>
-      <p class="notice warn small">API 키가 없으면 이 입력란 없이 [ZIP 내려받기]만 보이고, 정적 템플릿과 색 토큰 파일(기본 App 화면 포함)만 만듭니다. 아래 예시는 키가 있는 경우입니다.</p>
+      <p class="notice warn small">로그인하지 않았거나 AI 연결이 없으면 이 입력란 없이 [ZIP 내려받기]만 보이고, 정적 템플릿과 색 토큰 파일(기본 App 화면 포함)만 만듭니다. 아래 예시는 로그인하고 연결이 있는 경우입니다. AI 파일은 디자인팀(UI 디자이너·프론트 개발자 → 접근성 검수)이 만듭니다.</p>
       <p class="small">
         <label><input type="checkbox" id="scaffold-fail"> 실패 상황 보기 (예: 요청 한도)</label>
       </p>
-      <button type="button" id="scaffold-start">AI로 생성</button>
+      <button type="button" id="scaffold-start">디자인팀에 맡기기</button>
       <div id="scaffold-progress" hidden>
         <p class="small" id="scaffold-step" aria-live="polite">요청 중</p>
         <div class="progress" role="progressbar" aria-label="생성 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="scaffold-bar"><span></span></div>

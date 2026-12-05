@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2. 로그인·회원가입 · PaletteKit 프로토타입</title>
+  <link rel="stylesheet" href="./prototype.css">
+  <script src="./prototype.js" defer></script>
+</head>
+<body>
+  <div class="banner">프로토타입입니다. 모든 데이터는 가짜이며 실제 동작하지 않습니다.</div>
+  <header class="site-header">
+    <a class="brand" href="./index.html">PaletteKit 프로토타입</a>
+    <nav aria-label="화면 이동">
+      <a href="./studio.html">1 스튜디오</a>
+      <a href="./account.html">2 계정</a>
+      <a href="./connections.html">3 AI 연결</a>
+      <a href="./ai.html">4 AI 채팅</a>
+      <a href="./scaffold.html">5 프로젝트 생성</a>
+      <a href="./workspace.html">6 작업 공간</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="./empty.html">빈 상태</a>
+      <a href="./error.html">에러</a>
+      <a href="./browser.html">브라우저 안내</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="thumb apikey" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span class="label">account</span></div>
+      <div class="text">
+        <a class="back" href="./index.html">← 화면 목록</a><br>
+        <h1 id="page-title">2. 로그인·회원가입</h1> <span class="badge p1">S2</span>
+        <p>누구나 이메일·비밀번호로 가입합니다. AI 기능만 로그인이 필요하고, 팔레트·프리뷰·작업 공간은 로그인 없이 씁니다. 아래 버튼으로 상태를 바꿔 보세요.</p>
+      </div>
+    </section>
+
+    <div class="row" role="group" aria-label="보기 전환">
+      <button type="button" class="secondary" data-view="login">로그인</button>
+      <button type="button" class="secondary" data-view="signup">회원가입</button>
+      <button type="button" class="secondary" data-view="menu">계정 메뉴 (로그인 후)</button>
+      <button type="button" class="secondary" data-view="password">비밀번호 변경</button>
+      <button type="button" class="secondary" data-view="delete">회원 탈퇴</button>
+    </div>
+
+    <div class="card modal" data-panel="login">
+      <h2>로그인</h2>
+      <label class="field">이메일 <input type="text" value="user@example.com" autocomplete="off"></label>
+      <label class="field">비밀번호 <input type="password" value="example-password" autocomplete="off"></label>
+      <p class="notice error small" id="login-error" hidden>이메일 또는 비밀번호가 맞지 않습니다.</p>
+      <div class="row">
+        <button type="button" id="login-ok">로그인</button>
+        <button type="button" class="secondary" id="login-fail">틀린 비밀번호로 시도</button>
+      </div>
+      <p class="small muted">계정이 없으면 <button type="button" class="link" data-view="signup">회원가입</button></p>
+    </div>
+
+    <div class="card modal" data-panel="signup" hidden>
+      <h2>회원가입</h2>
+      <label class="field">이메일 <input type="text" value="new@example.com" autocomplete="off"></label>
+      <label class="field">비밀번호 (12자 이상, 흔한 비밀번호 불가) <input type="password" value="" autocomplete="off"></label>
+      <label class="field">비밀번호 확인 <input type="password" value="" autocomplete="off"></label>
+      <p class="notice warn small">비밀번호를 잊으면 복구할 수 없습니다. 이메일 인증·비밀번호 재설정은 아직 없습니다.</p>
+      <div class="row"><button type="button" data-view="menu">가입하고 시작</button></div>
+    </div>
+
+    <div class="card modal" data-panel="menu" hidden>
+      <h2>계정 메뉴</h2>
+      <p class="small muted">헤더 오른쪽 이메일 버튼을 누르면 열립니다.</p>
+      <p class="mono">user@example.com</p>
+      <ul class="filelist">
+        <li><a href="./connections.html">AI 연결 관리</a></li>
+        <li><button type="button" class="link" data-view="password">비밀번호 변경</button></li>
+        <li><button type="button" class="link" data-toast="로그아웃했습니다 (프로토타입)">로그아웃</button></li>
+        <li><button type="button" class="link" data-view="delete">회원 탈퇴</button></li>
+      </ul>
+    </div>
+
+    <div class="card modal" data-panel="password" hidden>
+      <h2>비밀번호 변경</h2>
+      <label class="field">지금 비밀번호 <input type="password" value="" autocomplete="off"></label>
+      <label class="field">새 비밀번호 <input type="password" value="" autocomplete="off"></label>
+      <p class="small muted">바꾸면 다른 기기의 로그인은 모두 끊깁니다.</p>
+      <div class="row"><button type="button" data-toast="비밀번호를 바꿨습니다 (프로토타입)">바꾸기</button></div>
+    </div>
+
+    <div class="card modal" data-panel="delete" hidden>
+      <h2>회원 탈퇴</h2>
+      <p class="notice error small">계정과 AI 연결·키가 모두 지워지고 되돌릴 수 없습니다.</p>
+      <label class="field">비밀번호 다시 입력 <input type="password" value="" autocomplete="off"></label>
+      <div class="row">
+        <button type="button" class="secondary" data-view="menu">취소</button>
+        <button type="button" data-toast="탈퇴했습니다 (프로토타입)">탈퇴</button>
+      </div>
+    </div>
+
+    <nav class="pager" aria-label="흐름 이동">
+      <a href="./studio.html">← 이전: 스튜디오</a>
+      <a href="./connections.html">다음: AI 연결 관리 →</a>
+    </nav>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    // 프로토타입 화면 전환 (가짜 동작)
+    function show(view) {
+      document.querySelectorAll('[data-panel]').forEach((panel) => {
+        panel.hidden = panel.dataset.panel !== view;
+      });
+    }
+    document.querySelectorAll('[data-view]').forEach((button) => {
+      button.addEventListener('click', () => show(button.dataset.view));
+    });
+    document.getElementById('login-fail').addEventListener('click', () => {
+      document.getElementById('login-error').hidden = false;
+    });
+    document.getElementById('login-ok').addEventListener('click', () => show('menu'));
+  </script>
+</body>
+</html>

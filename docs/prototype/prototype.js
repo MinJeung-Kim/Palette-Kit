@@ -802,7 +802,13 @@ function initChat(hooks) {
     return box;
   };
 
-  const pendingText = () => '추천을 만드는 중… (' + chat.waiting.received + '자 수신)';
+  // 디자인팀 역할 진행 (가짜): 받은 글자 수에 따라 역할이 바뀐다
+  const ROLES = ['아트 디렉터', '컬러 디자이너', '접근성 검수'];
+  const ROLE_STEP_CHARS = 800;
+  const pendingText = () => {
+    const role = ROLES[Math.min(ROLES.length - 1, Math.floor(chat.waiting.received / ROLE_STEP_CHARS))];
+    return '디자인팀 · ' + role + ' 작업 중… (' + chat.waiting.received + '자 수신)';
+  };
 
   const render = (scroll) => {
     const nodes = chat.messages.map(messageNode);
@@ -1119,8 +1125,8 @@ function initScaffold() {
     show('scaffold-progress', true);
     const fail = $('scaffold-fail').checked;
     const steps = fail
-      ? [['요청 중', 10], ['받는 중 · 응답 2,140자', 35]]
-      : [['요청 중', 10], ['받는 중 · 응답 3,480자', 40], ['받는 중 · 응답 9,920자', 70], ['ZIP 만드는 중', 90]];
+      ? [['요청 중', 10], ['UI 디자이너 · 응답 2,140자', 35]]
+      : [['요청 중', 10], ['UI 디자이너 · 응답 3,480자', 40], ['프론트 개발자 · 응답 9,920자', 60], ['접근성 검수 중', 80], ['ZIP 만드는 중', 90]];
     steps.forEach(([label, pct], i) => timers.push(window.setTimeout(() => setStep(label, pct), i * SCAFFOLD_STEP_MS)));
     timers.push(window.setTimeout(() => {
       show('scaffold-progress', false);

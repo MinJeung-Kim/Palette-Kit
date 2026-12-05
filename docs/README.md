@@ -4,14 +4,14 @@
 
 | 문서 | 내용 | 상태 | 관련 이슈 |
 | --- | --- | --- | --- |
-| [requirements.md](requirements.md) | 목표, 사용자, 범위, MVP(P0/P1), 완료 조건 | 승인 | #1, #17, #21, #35, #33, #34, #39, #31 |
-| [architecture/system.md](architecture/system.md) | 시스템 아키텍처, 모듈 경계, 코드 구조, 주요 흐름 | 승인 | #1, #17, #21, #30, #35, #33, #34, #39, #31 |
-| [architecture/infrastructure.md](architecture/infrastructure.md) | 환경, AWS 정적 배포, CI/CD(OIDC), CSP | 승인 | #1, #35, #39 |
-| [architecture/tech-stack.md](architecture/tech-stack.md) | 기술 스택과 선택 이유, 규칙과 다른 선택 | 승인 | #1, #35, #39 |
-| [architecture/data.md](architecture/data.md) | 도메인 타입, 기본 wiki 문서 8종, 연관도 점수, 데이터 위치·보존 | 승인 | #1, #17, #21, #35, #33, #34, #39, #31 |
-| [architecture/api.md](architecture/api.md) | AI 공급사 호출 계약, 채팅·생성 응답 스키마, 스트리밍, 에러 처리 | 승인 | #1, #17, #21, #30, #35, #39, #31 |
-| [architecture.html](architecture.html) | 위 문서의 시각화 요약 (브라우저로 열기) | 승인 | #1, #17, #21, #30, #35, #33, #34, #39 |
-| [prototype/index.html](prototype/index.html) | 화면 프로토타입: 화면 목록 + 화면별 페이지, 페이지 간 View Transition (브라우저로 열기) | 승인 | #1, #17, #21, #35, #33, #34, #39, #31 |
+| [requirements.md](requirements.md) | 목표, 사용자, 범위, MVP(완료·S1~S5), 완료 조건 | 승인 | #1, #17, #21, #35, #33, #34, #39, #31, #50 |
+| [architecture/system.md](architecture/system.md) | 구성도(웹·API·AI 서버·DB), 모듈 경계, 모노레포 코드 구조, 주요 흐름 | 승인 | #1, #17, #21, #30, #35, #33, #34, #39, #31, #50 |
+| [architecture/infrastructure.md](architecture/infrastructure.md) | 로컬 환경, 환경 변수, CI, 네트워크·SSRF·CSP, 로그 (배포 미정) | 승인 | #1, #35, #39, #50 |
+| [architecture/tech-stack.md](architecture/tech-stack.md) | 웹·API·AI 서버 기술 스택과 선택 이유, 확인할 새 라이브러리 | 승인 | #1, #35, #39, #50 |
+| [architecture/data.md](architecture/data.md) | DB 스키마(ERD), 브라우저 도메인 모델, wiki, 데이터 흐름, 키 보관, 개인정보·보존 | 승인 | #1, #17, #21, #35, #33, #34, #39, #31, #50 |
+| [architecture/api.md](architecture/api.md) | 웹 ↔ API·API ↔ AI 서버 엔드포인트, 공급사 호출, 에이전트 역할·응답 스키마, SSE, 에러 | 승인 | #1, #17, #21, #30, #35, #39, #31, #50 |
+| [architecture.html](architecture.html) | 위 문서의 시각화 요약 (브라우저로 열기) | 승인 | #50 |
+| [prototype/index.html](prototype/index.html) | 화면 프로토타입: 화면 목록 + 화면별 페이지 (새 화면: `account.html` 로그인·회원가입, `connections.html` AI 연결 관리) | 승인 | #1, #17, #21, #35, #33, #34, #39, #31, #50 |
 
 상태: `초안` → `점검 중` → `승인`
 
@@ -26,6 +26,5 @@
 - `architecture_design.html`, `prototype_design.html` — 위 두 설계서의 이전 HTML 판. AI 프롬프트 전문, 공급사 엔드포인트 표, CI 워크플로 전문처럼 `.md`에 없는 상세가 남아 있다. `.md`와 다르면 `.md`가 우선이다.
 
 ## 미정 항목 모아 보기
-각 문서 끝의 "미정·확인 필요" 섹션에 질문과 함께 있다. 남은 항목은 모두 AI 연동·배포 전에 정하면 되고, Step 1(P0) 구현을 막지 않는다.
-- 배포의 P0 포함 여부, 사내 접근 제한 — `requirements.md`
-- dev 환경, CI 검증 단계, 롤백, 사내 접근 제한, 도메인 — `architecture/infrastructure.md`
+#50 점검에서 배포 관련이 아닌 미정 항목은 모두 정했다 (`requirements.md` "결정 기록"). 남은 항목은 기능 구현 후 정한다.
+- 배포 방식·운영 환경·도메인·로그 보존·지표·마스터 키 보관·DB 백업 — `architecture/infrastructure.md`, `architecture/data.md`
