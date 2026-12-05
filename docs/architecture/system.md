@@ -157,7 +157,7 @@ palettekit/
     │   ├── palette/               # PaletteBar, 기준색 입력·색상 팝업, 스와치, 공유 링크 복사
     │   ├── side-panel/            # 아이콘 레일·사이드바, 파일 트리(출력 파일),
     │   │                          #   AiChat(대화 목록·입력란), CandidateCard(후보 카드)
-    │   ├── editor/                # CodeEditors(위·아래 편집기), EditorPane(탭), CodeView, 파일 정보
+    │   ├── editor/                # CodeEditors(위·아래 편집기), EditorPane(탭), CodeEditor(textarea 편집 + 구문 강조), 파일 정보
     │   └── preview/               # 브라우저형 프리뷰: 패널·도구 막대, PreviewStage(4종 와이어프레임,
     │                              #   CSS 변수 주입), 새 탭 프리뷰 화면
     └── styles/
