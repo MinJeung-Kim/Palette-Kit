@@ -1,15 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { previewPrimary, runDocument } from './preview.js';
+import {
+  chooseHarmony,
+  previewPrimary,
+  previewSecondary,
+  runDocument,
+  TRIADIC_LABEL,
+} from './preview.js';
 
 // 실행형 프리뷰 (#39, ADR 0010). 작업 공간 파일을 opaque origin 샌드박스에서 실행한다.
 // 미리 보기 서버는 운영과 같은 CSP를 붙인다 (vite.config.ts).
 
 function htmlEditor(page: Page) {
-  return page.getByLabel('위 편집기 코드');
+  return page.getByLabel('편집기 1 코드');
 }
 
-function consoleLog(page: Page) {
+/** 도구 막대의 콘솔 아이콘으로 콘솔을 열고 출력 목록을 돌려준다 */
+async function openConsole(page: Page) {
+  await page.getByRole('button', { name: /^콘솔 열기/ }).click();
   return page.getByRole('log', { name: '콘솔 출력' });
 }
 
@@ -50,11 +58,11 @@ test.describe('실행형 프리뷰', () => {
       document.body.dataset.marker = 'kept';
     });
 
-    const input = page.getByRole('textbox', { name: '기준색' });
-    await input.fill('#2D3A6F');
-    await input.press('Enter');
+    await expect.poll(() => previewSecondary(page)).not.toBe('');
+    const before = await previewSecondary(page);
+    await chooseHarmony(page, TRIADIC_LABEL);
 
-    await expect.poll(() => previewPrimary(page)).toBe('#2D3A6F');
+    await expect.poll(() => previewSecondary(page)).not.toBe(before);
     await expect(doc.locator('body')).toHaveAttribute('data-marker', 'kept');
   });
 
@@ -73,8 +81,11 @@ test.describe('실행형 프리뷰', () => {
     );
 
     await expect(runDocument(page).getByText('모듈 실행됨')).toBeVisible();
-    await expect(consoleLog(page)).toContainText('콘솔 안녕 {"n":1}');
-    await expect(consoleLog(page)).toContainText('notDefined is not defined');
+    // 오류가 생기면 콘솔 아이콘에 개수가 붙는다
+    await expect(page.getByRole('button', { name: '콘솔 열기 (경고·오류 1개)' })).toBeVisible();
+    const log = await openConsole(page);
+    await expect(log).toContainText('콘솔 안녕 {"n":1}');
+    await expect(log).toContainText('notDefined is not defined');
   });
 
   test('실행 코드는 앱 저장소·상위 창·외부 네트워크에 닿지 못한다', async ({ page }) => {
@@ -95,10 +106,11 @@ test.describe('실행형 프리뷰', () => {
       ),
     );
 
+    const log = await openConsole(page);
     for (const text of ['storage blocked', 'parent blocked', 'top blocked', 'fetch blocked']) {
-      await expect(consoleLog(page)).toContainText(text);
+      await expect(log).toContainText(text);
     }
-    await expect(consoleLog(page)).not.toContainText(/open/);
+    await expect(log).not.toContainText(/open/);
     expect(await page.evaluate(() => sessionStorage.getItem('palettekit-e2e'))).toBe('secret');
     await expect(page.getByRole('heading', { level: 1, name: 'PaletteKit' })).toBeVisible();
   });
@@ -115,18 +127,29 @@ test.describe('실행형 프리뷰', () => {
     await expect(address).toHaveText('/preview/landing.html');
   });
 
-  test('자동 갱신을 끄면 [▶ 실행]이나 Ctrl+Enter를 누를 때만 실행한다', async ({ page }) => {
-    await page.getByRole('checkbox', { name: '자동 갱신' }).uncheck();
-    await htmlEditor(page).fill(pageWith('<h1>대기 중인 변경</h1>'));
+  test('콘솔 입력줄에서 식·문장을 프리뷰 안에서 실행하고, 앱 저장소에는 닿지 못한다', async ({
+    page,
+  }) => {
+    await page.evaluate(() => sessionStorage.setItem('palettekit-e2e', 'secret'));
+    const log = await openConsole(page);
+    const input = page.getByRole('textbox', { name: '콘솔 입력' });
 
-    await expect(page.getByRole('button', { name: '실행 (바뀐 내용 있음)' })).toBeVisible();
-    await expect(runDocument(page).getByText('팀의 색을 한 번에')).toBeVisible();
+    await input.fill('1 + 2');
+    await input.press('Enter');
+    await expect(log).toContainText('3');
 
-    await page.keyboard.press('Control+Enter');
-    await expect(runDocument(page).getByText('대기 중인 변경')).toBeVisible();
+    await input.fill("document.querySelector('h1').textContent");
+    await input.press('Enter');
+    await expect(log).toContainText('"팀의 색을 한 번에"');
 
-    await page.reload();
-    await expect(page.getByRole('checkbox', { name: '자동 갱신' })).not.toBeChecked();
+    await input.fill('let doubled = 21 * 2; console.log(doubled)');
+    await input.press('Enter');
+    await expect(log).toContainText('42');
+
+    await input.fill("sessionStorage.getItem('palettekit-e2e')");
+    await input.press('Enter');
+    await expect(log).toContainText(/SecurityError|denied/i);
+    await expect(log).not.toContainText('secret');
   });
 
   test('빌드가 필요한 파일을 연결하면 적용하지 않고 안내한다', async ({ page }) => {

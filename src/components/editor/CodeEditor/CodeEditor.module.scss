@@ -1,6 +1,9 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+// 마지막 줄 아래 여백. 끝까지 내려도 코드가 칸 아래 끝에 붙지 않게 한다
+$code-bottom-space: 40px;
+
 // 줄 번호·강조 층·입력란이 한 스크롤 영역 안에서 함께 움직여 스크롤을 맞출 필요가 없다
 .scroller {
   position: relative;
@@ -32,7 +35,7 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  padding: 12px 10px 12px 14px;
+  padding: 12px 10px $code-bottom-space 14px;
   background: $owl-bg;
   color: $owl-muted;
   text-align: right;
@@ -48,7 +51,7 @@
 %code-layer {
   box-sizing: border-box;
   margin: 0;
-  padding: 12px 14px 12px 4px;
+  padding: 12px 14px $code-bottom-space 4px;
   font: inherit;
   letter-spacing: normal;
   tab-size: 2;

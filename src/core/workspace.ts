@@ -174,11 +174,6 @@ export function isEdited(file: WorkspaceFile): boolean {
   return file.edited;
 }
 
-/** [원래대로]로 계산 값에 되돌릴 수 있는 파일 (고친 출력 파일) */
-export function isRevertible(file: WorkspaceFile): boolean {
-  return file.origin !== null && file.content !== null;
-}
-
 /** 파일 내용: 고치지 않은 출력 파일은 팔레트·카테고리에서 계산한다 */
 export function fileContent(file: WorkspaceFile, context: ContentContext): string {
   if (file.content !== null) return file.content;
@@ -298,23 +293,6 @@ export function editFile(workspace: Workspace, path: string, content: string): W
   return { ok: true, path, workspace: nextWorkspace };
 }
 
-/** 고친 출력 파일을 버리고 다시 팔레트·카테고리 계산 값을 따르게 한다 */
-export function revertFile(workspace: Workspace, path: string): WorkspaceResult {
-  const target = findFile(workspace, path);
-  if (!target) return { ok: false, error: 'not-found' };
-  if (target.origin === null) return { ok: false, error: 'not-editable' };
-  return {
-    ok: true,
-    path,
-    workspace: {
-      ...workspace,
-      files: workspace.files.map((file) =>
-        file.path === path ? { ...file, content: null, edited: false } : file,
-      ),
-    },
-  };
-}
-
 /** 같은 폴더 안에서 이름을 바꾼다. 폴더면 안의 항목 경로도 함께 바꾼다 */
 export function renameEntry(workspace: Workspace, path: string, name: string): WorkspaceResult {
   if (!exists(workspace, path)) return { ok: false, error: 'not-found' };
@@ -419,14 +397,4 @@ export function workspaceZipEntries(
     }
     return { path: file.path, content, base64: false };
   });
-}
-
-export type EditorPaneId = 'top' | 'bottom';
-
-const BOTTOM_PANE_EXTENSIONS = ['css', 'scss'];
-
-/** 파일을 열 편집기 칸: 스타일 파일(출력 스타일·css·scss)은 아래, 나머지는 위 */
-export function editorPaneOf(file: WorkspaceFile): EditorPaneId {
-  if (file.origin?.kind === 'style' || file.origin?.kind === 'layout') return 'bottom';
-  return BOTTOM_PANE_EXTENSIONS.includes(extensionOf(file.path)) ? 'bottom' : 'top';
 }

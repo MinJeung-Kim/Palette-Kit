@@ -23,13 +23,9 @@ function openWithHash(hash: string) {
   window.history.replaceState(null, '', `/${hash}`);
 }
 
-function sourceChip() {
-  return screen.getByRole('status', { name: '팔레트 출처' });
-}
-
-/** 프리뷰가 실행하는 tokens.css(아래 편집기)의 primary 값 */
+/** 프리뷰가 실행하는 tokens.css(편집기 2)의 primary 값 */
 function tokensPrimary() {
-  const input = screen.getByLabelText('아래 편집기 코드');
+  const input = screen.getByLabelText('편집기 2 코드');
   if (!(input instanceof HTMLTextAreaElement)) throw new Error('편집기 입력란이 아님');
   return /--pk-primary: (#[0-9A-F]{6});/i.exec(input.value)?.[1];
 }
@@ -49,8 +45,7 @@ describe('팔레트 공유 링크', () => {
     openWithHash(previewStateToHash({ category: 'poster', palette: SHARED_PALETTE }));
     render(<Workspace />);
 
-    expect(sourceChip()).toHaveTextContent('공유받은 팔레트');
-    expect(screen.getByRole('button', { name: '색채학으로 돌아가기' })).toBeInTheDocument();
+    expect(useStudioStore.getState().appliedPalette?.source).toBe('shared');
     expect(screen.getByRole('status', { name: '프리뷰 주소' })).toHaveTextContent(
       '/preview/poster.html',
     );
@@ -82,7 +77,7 @@ describe('팔레트 공유 링크', () => {
     openWithHash(tampered);
     render(<Workspace />);
 
-    expect(sourceChip()).toHaveTextContent('색채학 조화');
+    expect(useStudioStore.getState().appliedPalette).toBeNull();
     expect(screen.getByRole('status', { name: '프리뷰 주소' })).toHaveTextContent(
       '/preview/landing.html',
     );
@@ -95,7 +90,7 @@ describe('팔레트 공유 링크', () => {
   it('해시 없이 열면 안내 없이 색채학 팔레트로 시작한다', () => {
     render(<Workspace />);
 
-    expect(sourceChip()).toHaveTextContent('색채학 조화');
+    expect(useStudioStore.getState().appliedPalette).toBeNull();
     expect(screen.queryByText(/공유받은 팔레트|공유 링크 형식/)).not.toBeInTheDocument();
   });
 
@@ -116,7 +111,8 @@ describe('팔레트 공유 링크', () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
     render(<Workspace />);
-    await user.selectOptions(screen.getByRole('combobox', { name: '디자인 카테고리' }), '대시보드');
+    // 대시보드 HTML을 열면 프리뷰·카테고리가 대시보드로 바뀐다
+    await user.click(screen.getByRole('button', { name: 'dashboard.html' }));
 
     await user.click(screen.getByRole('button', { name: /공유 링크 복사/ }));
 

@@ -9,16 +9,13 @@ import {
   countInside,
   deleteEntry,
   editFile,
-  editorPaneOf,
   fileContent,
   findFile,
   generatedPath,
   initialWorkspace,
   isEdited,
-  isRevertible,
   matchingPaths,
   renameEntry,
-  revertFile,
   uploadKindOf,
   validateName,
   type ContentContext,
@@ -196,7 +193,7 @@ describe('추가·이름 변경·삭제', () => {
   });
 });
 
-describe('검색·업로드 형식·편집기 칸', () => {
+describe('검색·업로드 형식', () => {
   it('이름 검색은 대소문자 없이 일치하는 파일과 그 상위 폴더만 남긴다', () => {
     expect([...(matchingPaths(initialWorkspace(), 'POSTER') ?? [])].sort()).toEqual([
       'preview',
@@ -212,26 +209,10 @@ describe('검색·업로드 형식·편집기 칸', () => {
     expect(uploadKindOf('app.exe')).toBeNull();
     expect(uploadKindOf('Makefile')).toBeNull();
   });
-
-  it('스타일 파일은 아래, 나머지는 위 편집기에서 연다', () => {
-    const file = (path: string) => ({
-      path,
-      kind: 'text' as const,
-      origin: null,
-      content: '',
-      edited: false,
-    });
-    expect(editorPaneOf(file('a.css'))).toBe('bottom');
-    expect(editorPaneOf(file('a.scss'))).toBe('bottom');
-    expect(editorPaneOf(file('a.md'))).toBe('top');
-    const config = findFile(initialWorkspace(), 'tailwind.config.js');
-    if (!config) throw new Error('config 없음');
-    expect(editorPaneOf(config)).toBe('bottom');
-  });
 });
 
 describe('편집', () => {
-  it('출력 파일을 고치면 팔레트가 바뀌어도 고친 내용을 쓰고, 원래대로 돌리면 다시 계산한다', () => {
+  it('출력 파일을 고치면 팔레트가 바뀌어도 고친 내용을 쓴다', () => {
     const edited = unwrap(editFile(initialWorkspace(), 'tokens.css', '/* 고침 */'));
     const tokens = findFile(edited, 'tokens.css');
     if (!tokens) throw new Error('tokens.css 없음');
@@ -241,22 +222,14 @@ describe('편집', () => {
     };
     expect(fileContent(tokens, otherPalette)).toBe('/* 고침 */');
     expect(isEdited(tokens)).toBe(true);
-    expect(isRevertible(tokens)).toBe(true);
-
-    const reverted = findFile(unwrap(revertFile(edited, 'tokens.css')), 'tokens.css');
-    if (!reverted) throw new Error('tokens.css 없음');
-    expect(fileContent(reverted, otherPalette)).toBe(exportPalette(otherPalette.palette, 'css'));
-    expect(isEdited(reverted)).toBe(false);
   });
 
-  it('새 파일을 고치면 고침 표시가 붙지만 원래대로 돌릴 대상은 아니다', () => {
+  it('새 파일을 고치면 고침 표시가 붙는다', () => {
     const ws = unwrap(addFile(initialWorkspace(), '', 'note.md', TEXT));
     const file = findFile(unwrap(editFile(ws, 'note.md', '# 메모')), 'note.md');
     if (!file) throw new Error('note.md 없음');
     expect(file.content).toBe('# 메모');
     expect(isEdited(file)).toBe(true);
-    expect(isRevertible(file)).toBe(false);
-    expect(revertFile(ws, 'note.md')).toEqual({ ok: false, error: 'not-editable' });
   });
 
   it('이미지·없는 파일은 고칠 수 없고, 전체 용량을 넘기면 거부한다', () => {

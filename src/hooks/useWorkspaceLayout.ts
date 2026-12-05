@@ -1,5 +1,5 @@
 // 작업 공간 분할 바 크기 (docs/architecture/system.md "화면 배치").
-// 사이드바 200~420px, 편집기 320~900px, 프리뷰는 항상 360px 이상, 위·아래 편집기는 각각 120px 이상.
+// 사이드바 200~420px, 편집기 320~900px, 프리뷰는 항상 360px 이상, 편집기 칸은 각각 120px 이상.
 // 조절한 크기는 화면 설정으로 저장하고, 저장값은 현재 화면 범위 안으로 맞춰 쓴다.
 import { useRef, useState } from 'react';
 import { z } from 'zod';
@@ -21,13 +21,12 @@ const STORAGE_KEY = 'palettekit-layout';
 const layoutSchema = z.object({
   sidebar: z.number().nullable(),
   editors: z.number().nullable(),
-  topEditor: z.number().nullable(),
 });
 
 export type LayoutSizes = z.infer<typeof layoutSchema>;
 type LayoutKey = keyof LayoutSizes;
 
-const DEFAULT_SIZES: LayoutSizes = { sidebar: null, editors: null, topEditor: null };
+const DEFAULT_SIZES: LayoutSizes = { sidebar: null, editors: null };
 
 export interface SizeControl {
   /** 저장된 크기를 현재 범위 안으로 맞춘 값. null이면 CSS 기본값을 쓴다 */
@@ -73,10 +72,6 @@ export function useWorkspaceLayout() {
     Math.min(LAYOUT.sidebar.max, room(editorsEl.width)),
   );
   const editorsMax = Math.max(LAYOUT.editors.min, Math.min(LAYOUT.editors.max, room(sidebarWidth)));
-  const topEditorMax = Math.max(
-    LAYOUT.editorMinHeight,
-    editorsEl.height === 0 ? Infinity : editorsEl.height - LAYOUT.gutter - LAYOUT.editorMinHeight,
-  );
 
   const control = (key: LayoutKey, min: number, max: number, measured: number): SizeControl => {
     const stored = sizes[key];
@@ -101,11 +96,5 @@ export function useWorkspaceLayout() {
       sidebarWidth || LAYOUT.sidebar.default,
     ),
     editors: control('editors', LAYOUT.editors.min, editorsMax, editorsEl.width),
-    topEditor: control(
-      'topEditor',
-      LAYOUT.editorMinHeight,
-      topEditorMax,
-      Math.max(0, (editorsEl.height - LAYOUT.gutter) / 2),
-    ),
   };
 }

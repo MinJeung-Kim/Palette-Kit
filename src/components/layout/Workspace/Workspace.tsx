@@ -25,8 +25,7 @@ import styles from './Workspace.module.scss';
  * 공유 링크로 열렸으면 처음에 그 팔레트를 적용하고 토스트로 알린다.
  */
 export function Workspace() {
-  const { workspaceRef, sidebarRef, editorsRef, sidebar, editors, topEditor } =
-    useWorkspaceLayout();
+  const { workspaceRef, sidebarRef, editorsRef, sidebar, editors } = useWorkspaceLayout();
   useLoadSavedApiKey();
   const toast = useToast();
   useSharedPaletteOnLoad((outcome) => toast.show(SHARED_LINK_MESSAGES[outcome]));
@@ -63,7 +62,7 @@ export function Workspace() {
           </div>
         )}
         <div ref={editorsRef} className={styles.editorsCell}>
-          <CodeEditors resize={topEditor} />
+          <CodeEditors />
         </div>
         <div className={styles.verticalSplitter}>
           <Splitter

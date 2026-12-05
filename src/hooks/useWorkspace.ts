@@ -9,7 +9,6 @@ import {
   fileContent,
   findFile,
   renameEntry,
-  revertFile,
   uploadKindOf,
   WORKSPACE_LIMITS,
   type WorkspaceError,
@@ -75,10 +74,6 @@ export function useWorkspace() {
   const edit = (path: string, content: string): WorkspaceOutcome =>
     commit(editFile(useStudioStore.getState().workspace, path, content));
 
-  /** 고친 출력 파일을 다시 팔레트·카테고리 계산 값으로 되돌린다 */
-  const revert = (path: string): WorkspaceOutcome =>
-    commit(revertFile(useStudioStore.getState().workspace, path));
-
   /** 브라우저 파일 선택 창에서 고른 파일을 작업 공간에 올린다. replace면 같은 이름 파일을 바꾼다 */
   const upload = async (
     files: readonly File[],
@@ -142,7 +137,6 @@ export function useWorkspace() {
     rename,
     remove,
     edit,
-    revert,
     upload,
     duplicateNames,
     reset: () => useStudioStore.getState().resetWorkspace(),

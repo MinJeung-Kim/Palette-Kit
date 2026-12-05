@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { previewPrimary } from './preview.js';
+import { chooseHarmony, openFromTree, previewSecondary, TRIADIC_LABEL } from './preview.js';
 
 const KAKAOTALK_USER_AGENT =
   'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36 KAKAOTALK 10.8.1';
@@ -19,11 +19,9 @@ test.describe('작업 공간', () => {
     await page.goto('/');
   });
 
-  test('카테고리를 바꾸고 뒤로·앞으로로 오간다', async ({ page }) => {
-    const categories = page.getByRole('combobox', { name: '디자인 카테고리' });
-
-    await categories.selectOption({ label: '대시보드' });
-    await categories.selectOption({ label: '포스터' });
+  test('파일 트리에서 HTML을 열고 뒤로·앞으로로 오간다', async ({ page }) => {
+    await openFromTree(page, 'dashboard.html');
+    await openFromTree(page, 'poster.html');
     await expect(previewAddress(page)).toHaveText('/preview/poster.html');
 
     await page.getByRole('button', { name: '뒤로' }).click();
@@ -32,30 +30,11 @@ test.describe('작업 공간', () => {
     await expect(previewAddress(page)).toHaveText('/preview/poster.html');
   });
 
-  test('기준색 팝업에서 컬러 키트 색을 고르면 프리뷰 색이 바뀌고, Esc로 닫힌다', async ({
-    page,
-  }) => {
-    await page.getByRole('textbox', { name: '기준색' }).click();
-    const popover = page.getByRole('dialog', { name: '기준색 선택' });
-    await expect(popover).toBeVisible();
-
-    await popover.getByRole('button', { name: 'Indigo #2D3A6F' }).click();
-    await expect.poll(() => previewPrimary(page)).toBe('#2D3A6F');
-
-    await page.keyboard.press('Escape');
-    await expect(popover).toBeHidden();
-  });
-
-  test('형식이 틀린 HEX를 입력하면 오류를 보이고 프리뷰는 그대로 둔다', async ({ page }) => {
-    await expect.poll(() => previewPrimary(page)).not.toBe('');
-    const before = await previewPrimary(page);
-    const input = page.getByRole('textbox', { name: '기준색' });
-
-    await input.fill('blue');
-    await input.press('Enter');
-
-    await expect(page.getByRole('alert')).toHaveText(/#RRGGBB 형식으로 입력하세요/);
-    expect(await previewPrimary(page)).toBe(before);
+  test('조화 규칙을 바꾸면 프리뷰 색이 바뀐다', async ({ page }) => {
+    await expect.poll(() => previewSecondary(page)).not.toBe('');
+    const before = await previewSecondary(page);
+    await chooseHarmony(page, TRIADIC_LABEL);
+    await expect.poll(() => previewSecondary(page)).not.toBe(before);
   });
 
   test('탭을 닫고 파일 트리에서 다시 연다', async ({ page }) => {
@@ -67,16 +46,6 @@ test.describe('작업 공간', () => {
       .getByRole('button', { name: /tokens\.css/ })
       .click();
     await expect(page.getByRole('button', { name: 'tokens.css 닫기' })).toBeVisible();
-  });
-
-  test('코드 복사를 누르면 클립보드에 현재 코드가 들어간다', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-
-    await page.getByRole('button', { name: '📋 코드 복사' }).click();
-
-    await expect(page.getByText('복사했습니다')).toBeVisible();
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toContain('--pk-primary: #3B82F6;');
   });
 
   test('분할 바로 바꾼 크기는 새로고침 후에도 유지된다', async ({ page }) => {
@@ -100,7 +69,7 @@ test.describe('작업 공간', () => {
   }) => {
     // Tailwind 형식 HTML은 클래스가 길어 한 줄이 편집기 폭보다 넓다
     await page
-      .getByRole('group', { name: '아래 편집기' })
+      .getByRole('group', { name: '편집기 2' })
       .getByRole('button', { name: /^tailwind\.css$/ })
       .click();
 
@@ -109,7 +78,7 @@ test.describe('작업 공간', () => {
       .boundingBox();
     const editors = await page.getByRole('region', { name: '코드 편집기' }).boundingBox();
     const paneSplitter = await page
-      .getByRole('separator', { name: '위 편집기 높이 조절' })
+      .getByRole('separator', { name: '편집기 칸 크기 조절' })
       .boundingBox();
 
     const limit = editorsEdge?.x ?? 0;
@@ -135,14 +104,10 @@ test.describe('작업 공간', () => {
     expect(new URL(popup.url()).search).toBe('?view=preview');
     expect(new URL(popup.url()).hash).toBe('');
 
-    const input = page.getByRole('textbox', { name: '기준색' });
-    await input.fill('#E77B2F');
-    await input.press('Enter');
-
-    await expect.poll(() => previewPrimary(popup)).toBe('#E77B2F');
-    await page
-      .getByRole('combobox', { name: '디자인 카테고리' })
-      .selectOption({ label: '모바일 앱' });
+    await expect.poll(() => previewSecondary(popup)).not.toBe('');
+    await chooseHarmony(page, TRIADIC_LABEL);
+    await expect.poll(() => previewSecondary(popup)).toBe(await previewSecondary(page));
+    await openFromTree(page, 'mobile.html');
     await expect(previewAddress(popup)).toHaveText('/preview/mobile.html');
   });
 });

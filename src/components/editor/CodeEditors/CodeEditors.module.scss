@@ -1,18 +1,50 @@
 @use '@/styles/variables' as *;
 
-// 위 편집기 | 가로 분할 바 | 아래 편집기. 위 높이는 분할 바로 조절한 값(--top-editor-height)이 있으면 그 값을 쓴다.
-// 열 최소 폭을 0으로 두어야 긴 코드 줄이 열을 넓히지 않고 코드 영역 안에서 가로 스크롤된다.
+// 칸 배치 트리 (#43). 칸 비율은 인라인 CSS 변수(--pane-grow)로 받고, 분할 바는 칸 사이에 둔다.
+// 최소 폭·높이를 0으로 두어야 긴 코드 줄이 칸을 넓히지 않고 코드 영역 안에서 스크롤된다.
 .editors {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows:
-    var(--top-editor-height, minmax(#{$editor-min-height}, 1fr))
-    $gutter-width
-    minmax(#{$editor-min-height}, 1fr);
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+
+  > * {
+    flex: 1;
+  }
+}
+
+.row,
+.column {
+  display: flex;
+  flex: 1;
   min-width: 0;
   min-height: 0;
 }
 
-.copyStatus {
-  color: $color-action;
+.row {
+  flex-direction: row;
+}
+
+.column {
+  flex-direction: column;
+}
+
+.cell {
+  display: flex;
+  flex: var(--pane-grow) 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+
+  > * {
+    flex: 1;
+  }
+}
+
+// 분할 바 두께 (flex 안에서는 트랙 크기가 없어 직접 준다)
+.row > [role='separator'] {
+  width: $gutter-width;
+}
+
+.column > [role='separator'] {
+  height: $gutter-width;
 }

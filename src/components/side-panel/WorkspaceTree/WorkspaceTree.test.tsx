@@ -51,7 +51,7 @@ describe('작업 공간 파일 트리', () => {
     }
   });
 
-  it('고른 폴더 안에 새 파일을 만들고 위 편집기에서 연다', async () => {
+  it('고른 폴더 안에 새 파일을 만들고 편집기 1에서 연다', async () => {
     const user = await setup();
     await user.click(within(tree()).getByRole('button', { name: 'preview' }));
     await user.click(within(tree()).getByRole('button', { name: 'preview' }));
@@ -184,7 +184,7 @@ describe('작업 공간 파일 트리', () => {
     const dialog = screen.getByRole('dialog', { name: '같은 이름 파일 1개를 바꿀까요?' });
     await user.click(within(dialog).getByRole('button', { name: '바꾸기' }));
 
-    expect(await screen.findByLabelText('아래 편집기 코드')).toHaveValue('a { color: red; }');
+    expect(await screen.findByLabelText('편집기 2 코드')).toHaveValue('a { color: red; }');
   });
 
   it('처음 상태로 되돌리면 만든 파일이 사라지고 출력 파일만 남는다', async () => {
