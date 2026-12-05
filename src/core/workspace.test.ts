@@ -5,6 +5,7 @@ import { exportPalette } from './codeExporter';
 import {
   addFile,
   addFolder,
+  checkEntryName,
   childrenOf,
   countInside,
   deleteEntry,
@@ -104,6 +105,19 @@ describe('이름 검증', () => {
   it('보통 파일 이름은 통과한다', () => {
     expect(validateName('notes.md')).toBeNull();
     expect(validateName('.gitignore')).toBeNull();
+  });
+
+  it('입력 중인 이름이 같은 폴더에 이미 있으면 duplicate다', () => {
+    const workspace = initialWorkspace();
+    expect(checkEntryName(workspace, '', 'preview')).toBe('duplicate');
+    expect(checkEntryName(workspace, 'preview', 'landing.html')).toBe('duplicate');
+    expect(checkEntryName(workspace, '', 'notes.md')).toBeNull();
+  });
+
+  it('이름 변경 중 원래 이름 그대로면 오류가 아니다', () => {
+    const workspace = initialWorkspace();
+    expect(checkEntryName(workspace, '', 'tokens.css', 'tokens.css')).toBeNull();
+    expect(checkEntryName(workspace, '', 'script.js', 'tokens.css')).toBe('duplicate');
   });
 });
 

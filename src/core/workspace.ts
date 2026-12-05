@@ -233,6 +233,20 @@ function checkTarget(workspace: Workspace, parent: string, name: string): Worksp
   return null;
 }
 
+/**
+ * 입력 중인 이름을 미리 검증한다 (트리 이름 입력란).
+ * 이름 변경(ownPath)이면 원래 이름 그대로는 오류가 아니다.
+ */
+export function checkEntryName(
+  workspace: Workspace,
+  parent: string,
+  name: string,
+  ownPath: string | null = null,
+): WorkspaceError | null {
+  if (ownPath !== null && joinPath(parent, name.trim()) === ownPath) return null;
+  return checkTarget(workspace, parent, name);
+}
+
 export function addFolder(workspace: Workspace, parent: string, name: string): WorkspaceResult {
   const error = checkTarget(workspace, parent, name);
   if (error) return { ok: false, error };

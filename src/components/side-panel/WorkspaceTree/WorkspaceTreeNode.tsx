@@ -46,7 +46,12 @@ export function WorkspaceTreeChildren({ dir }: { dir: string }) {
     <>
       {creating && (
         <li>
-          <NameInput initialValue="" onCommit={tree.commitEdit} onCancel={tree.cancelEdit} />
+          <NameInput
+            initialValue=""
+            validate={tree.validateEdit}
+            onCommit={tree.commitEdit}
+            onCancel={tree.cancelEdit}
+          />
         </li>
       )}
       {entries.map((entry) => (
@@ -61,7 +66,12 @@ export function WorkspaceTreeNode({ entry }: { entry: TreeEntry }) {
   const tree = useWorkspaceTreeContext();
   const renaming = tree.editing?.mode === 'rename' && tree.editing.path === entry.path;
   const editor = renaming ? (
-    <NameInput initialValue={entry.name} onCommit={tree.commitEdit} onCancel={tree.cancelEdit} />
+    <NameInput
+      initialValue={entry.name}
+      validate={tree.validateEdit}
+      onCommit={tree.commitEdit}
+      onCancel={tree.cancelEdit}
+    />
   ) : undefined;
 
   if (entry.type === 'directory') {

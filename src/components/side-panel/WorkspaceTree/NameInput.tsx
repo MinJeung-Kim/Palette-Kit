@@ -1,20 +1,25 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import styles from './WorkspaceTree.module.scss';
 
 interface NameInputProps {
   initialValue: string;
+  /** 입력 중인 이름의 문제를 안내 문구로 돌려준다. 문제가 없으면 null */
+  validate: (value: string) => string | null;
   onCommit: (value: string) => void;
   onCancel: () => void;
 }
 
 /**
- * 트리 안의 이름 입력란. Enter로 확정, Esc·포커스 이탈로 취소한다.
+ * 트리 안의 이름 입력란. VS Code 탐색기처럼 입력하는 즉시 이름을 검증해 입력란 아래에 알리고,
+ * 문제가 있으면 Enter로 확정하지 않는다. 빈 이름으로 Enter, Esc, 포커스 이탈은 취소한다.
  * 이름 변경이면 확장자 앞까지 골라 둔다.
  */
-export function NameInput({ initialValue, onCommit, onCancel }: NameInputProps) {
+export function NameInput({ initialValue, validate, onCommit, onCancel }: NameInputProps) {
   const ref = useRef<HTMLInputElement>(null);
   const doneRef = useRef(false);
+  const errorId = useId();
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const input = ref.current;
@@ -31,22 +36,43 @@ export function NameInput({ initialValue, onCommit, onCancel }: NameInputProps) 
     else onCancel();
   };
 
+  const submit = () => {
+    const value = ref.current?.value ?? '';
+    if (value.trim() === '') return finish(false);
+    const problem = validate(value);
+    if (problem) return setError(problem);
+    finish(true);
+  };
+
   return (
-    <input
-      ref={ref}
-      className={styles.nameInput}
-      aria-label="이름"
-      defaultValue={initialValue}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          finish(true);
-        } else if (event.key === 'Escape') {
-          event.preventDefault();
-          finish(false);
-        }
-      }}
-      onBlur={() => finish(false)}
-    />
+    <span className={styles.nameField}>
+      <input
+        ref={ref}
+        className={error ? styles.nameInputError : styles.nameInput}
+        aria-label="이름"
+        aria-invalid={error !== null}
+        aria-describedby={error ? errorId : undefined}
+        defaultValue={initialValue}
+        onChange={(event) => {
+          const value = event.target.value;
+          setError(value.trim() === '' ? null : validate(value));
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            submit();
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            finish(false);
+          }
+        }}
+        onBlur={() => finish(false)}
+      />
+      {error && (
+        <span id={errorId} className={styles.nameError} role="alert">
+          {error}
+        </span>
+      )}
+    </span>
   );
 }

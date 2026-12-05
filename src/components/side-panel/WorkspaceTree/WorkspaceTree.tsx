@@ -1,7 +1,9 @@
 import { type ChangeEvent, useRef, useState } from 'react';
 
+import { Toast } from '@/components/shared/Toast/Toast';
 import {
   baseName,
+  checkEntryName,
   childrenOf,
   findFile,
   isFolder,
@@ -10,6 +12,7 @@ import {
   TEXT_EXTENSIONS,
   IMAGE_EXTENSIONS,
 } from '@/core/workspace';
+import { useToast } from '@/hooks/useToast';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { currentFileOf, useStudioStore } from '@/store/useStudioStore';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -19,21 +22,13 @@ import { WorkspaceToolbar } from './WorkspaceToolbar';
 import { WorkspaceTreeChildren } from './WorkspaceTreeNode';
 import { type TreeEditing, WorkspaceTreeContext } from './workspaceTreeContext';
 import {
-  createdMessage,
-  deletedMessage,
-  renamedMessage,
-  uploadedMessage,
+  rejectedUploadMessage,
   WORKSPACE_ERROR_MESSAGES,
   WORKSPACE_MESSAGES,
 } from './workspaceMessages';
 import styles from './WorkspaceTree.module.scss';
 
 const UPLOAD_ACCEPT = [...TEXT_EXTENSIONS, ...IMAGE_EXTENSIONS].map((ext) => `.${ext}`).join(',');
-
-interface Status {
-  text: string;
-  error: boolean;
-}
 
 /**
  * 메모리 작업 공간 파일 트리 (#33): 도구 막대·이름 검색·트리·우클릭 메뉴.
@@ -52,10 +47,11 @@ export function WorkspaceTree() {
   const [query, setQuery] = useState('');
   const [menu, setMenu] = useState<{ path: string; position: MenuPosition } | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
-  const [status, setStatus] = useState<Status | null>(null);
+  // 입력란에서 미리 막지 못한 실패는 VS Code 알림처럼 오른쪽 아래 토스트로 알린다. 성공은 알리지 않는다
+  const toast = useToast();
 
   const visible = matchingPaths(ws.workspace, query);
-  const report = (text: string, error = false) => setStatus({ text, error });
+  const reportError = (text: string) => toast.show(text);
 
   /** 새 항목을 만들 폴더: 고른 폴더, 파일이면 그 파일의 폴더, 없으면 최상위 */
   const targetFolder = (): string => {
@@ -72,29 +68,37 @@ export function WorkspaceTree() {
     setEditing({ mode, parent });
   };
 
+  /** 입력 중인 이름을 VS Code 탐색기처럼 바로 검증한다 */
+  const validateEdit = (value: string): string | null => {
+    if (!editing) return null;
+    const error =
+      editing.mode === 'rename'
+        ? checkEntryName(ws.workspace, parentPath(editing.path), value, editing.path)
+        : checkEntryName(ws.workspace, editing.parent, value);
+    return error ? WORKSPACE_ERROR_MESSAGES[error] : null;
+  };
+
   const commitEdit = (value: string) => {
     const current = editing;
     setEditing(null);
     if (!current) return;
     if (current.mode === 'rename') {
       const result = ws.rename(current.path, value);
-      if (!result.ok) return report(WORKSPACE_ERROR_MESSAGES[result.error], true);
-      setSelected(result.path);
-      return report(renamedMessage(baseName(result.path)));
+      if (!result.ok) return reportError(WORKSPACE_ERROR_MESSAGES[result.error]);
+      return setSelected(result.path);
     }
     const result =
       current.mode === 'folder'
         ? ws.createFolder(current.parent, value)
         : ws.createFile(current.parent, value);
-    if (!result.ok) return report(WORKSPACE_ERROR_MESSAGES[result.error], true);
+    if (!result.ok) return reportError(WORKSPACE_ERROR_MESSAGES[result.error]);
     setSelected(result.path);
-    report(createdMessage(current.mode, baseName(result.path)));
   };
 
   const runUpload = async (files: File[], parent: string, replace: boolean) => {
     const outcome = await ws.upload(files, parent, replace);
     if (parent !== '') expand(parent);
-    report(uploadedMessage(outcome.added, outcome.rejected), outcome.rejected.length > 0);
+    if (outcome.rejected.length > 0) reportError(rejectedUploadMessage(outcome.rejected));
   };
 
   const handleUpload = (event: ChangeEvent<HTMLInputElement>) => {
@@ -113,14 +117,12 @@ export function WorkspaceTree() {
     if (!current) return;
     if (current.kind === 'reset') {
       ws.reset();
-      setSelected(null);
-      return report(WORKSPACE_MESSAGES.reset);
+      return setSelected(null);
     }
     if (current.kind === 'upload') return void runUpload(current.files, current.parent, true);
     const result = ws.remove(current.path);
-    if (!result.ok) return report(WORKSPACE_ERROR_MESSAGES[result.error], true);
+    if (!result.ok) return reportError(WORKSPACE_ERROR_MESSAGES[result.error]);
     setSelected(parentPath(current.path) || null);
-    report(deletedMessage(baseName(current.path)));
   };
 
   const empty =
@@ -154,6 +156,7 @@ export function WorkspaceTree() {
         },
         startRename: (path) => setEditing({ mode: 'rename', path }),
         requestDelete: (path) => setConfirm({ kind: 'delete', path }),
+        validateEdit,
         commitEdit,
         cancelEdit: () => setEditing(null),
       }}
@@ -164,7 +167,7 @@ export function WorkspaceTree() {
         onNewFolder={() => startCreate('folder')}
         onReset={() => setConfirm({ kind: 'reset' })}
         onDownloadZip={() =>
-          void ws.downloadZip().then((ok) => !ok && report(WORKSPACE_MESSAGES.zipFailed, true))
+          void ws.downloadZip().then((ok) => !ok && reportError(WORKSPACE_MESSAGES.zipFailed))
         }
         query={query}
         onQueryChange={setQuery}
@@ -178,9 +181,6 @@ export function WorkspaceTree() {
         aria-label="업로드할 파일"
         onChange={handleUpload}
       />
-      <p className={status?.error ? styles.statusError : styles.status} role="status">
-        {status?.text}
-      </p>
       <ul className={styles.tree} aria-label="작업 공간 파일">
         <WorkspaceTreeChildren dir="" />
       </ul>
@@ -216,6 +216,7 @@ export function WorkspaceTree() {
           onCancel={() => setConfirm(null)}
         />
       )}
+      <Toast message={toast.message} />
     </WorkspaceTreeContext.Provider>
   );
 }

@@ -22,6 +22,8 @@ export interface WorkspaceTreeContextValue {
   openMenu: (path: string, position: MenuPosition) => void;
   startRename: (path: string) => void;
   requestDelete: (path: string) => void;
+  /** 입력란에 쓰는 중인 이름의 문제 안내. 문제가 없으면 null */
+  validateEdit: (value: string) => string | null;
   commitEdit: (value: string) => void;
   cancelEdit: () => void;
 }
