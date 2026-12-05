@@ -47,6 +47,8 @@ export interface WorkspaceFile {
   origin: GeneratedOrigin | null;
   /** 텍스트 또는 이미지 data URL. 고치지 않은 출력 파일은 null(계산 값을 따른다) */
   content: string | null;
+  /** 편집기에서 고쳤으면 true (탭·트리의 ● 표시) */
+  edited: boolean;
 }
 
 export interface Workspace {
@@ -61,6 +63,7 @@ export type WorkspaceError =
   | 'duplicate'
   | 'not-found'
   | 'unsupported-type'
+  | 'not-editable'
   | 'too-large'
   | 'too-many-files'
   | 'workspace-full';
@@ -93,12 +96,14 @@ export function initialWorkspace(): Workspace {
     kind: 'text',
     origin: { kind: 'html', category },
     content: null,
+    edited: false,
   }));
   const style: WorkspaceFile[] = STYLE_FORMATS.map((format) => ({
     path: STYLE_FILE_NAMES[format],
     kind: 'text',
     origin: { kind: 'style', format },
     content: null,
+    edited: false,
   }));
   return { files: [...html, ...style], folders: [PREVIEW_DIR] };
 }
@@ -145,8 +150,13 @@ function exists(workspace: Workspace, path: string): boolean {
   return isFolder(workspace, path) || findFile(workspace, path) !== undefined;
 }
 
-/** 고친 출력 파일이면 true */
+/** 편집기에서 고친 파일이면 true */
 export function isEdited(file: WorkspaceFile): boolean {
+  return file.edited;
+}
+
+/** [원래대로]로 계산 값에 되돌릴 수 있는 파일 (고친 출력 파일) */
+export function isRevertible(file: WorkspaceFile): boolean {
   return file.origin !== null && file.content !== null;
 }
 
@@ -231,12 +241,55 @@ export function addFile(
   if (file.bytes > WORKSPACE_LIMITS.maxUploadBytes) return { ok: false, error: 'too-large' };
   const others = workspace.files.filter((f) => f.path !== path);
   if (others.length + 1 > WORKSPACE_LIMITS.maxFiles) return { ok: false, error: 'too-many-files' };
-  const next: WorkspaceFile = { path, kind: file.kind, origin: null, content: file.content };
+  const next: WorkspaceFile = {
+    path,
+    kind: file.kind,
+    origin: null,
+    content: file.content,
+    edited: false,
+  };
   const nextWorkspace = { ...workspace, files: [...others, next] };
   if (workspaceBytes(nextWorkspace) > WORKSPACE_LIMITS.maxTotalBytes) {
     return { ok: false, error: 'workspace-full' };
   }
   return { ok: true, path, workspace: nextWorkspace };
+}
+
+/**
+ * 편집기에서 고친 텍스트 파일 내용을 담는다. 출력 파일은 이때부터 계산 값 대신 이 내용을 쓴다.
+ * 전체 용량 상한을 넘으면 거부한다.
+ */
+export function editFile(workspace: Workspace, path: string, content: string): WorkspaceResult {
+  const target = findFile(workspace, path);
+  if (!target) return { ok: false, error: 'not-found' };
+  if (target.kind !== 'text') return { ok: false, error: 'not-editable' };
+  const nextWorkspace = {
+    ...workspace,
+    files: workspace.files.map((file) =>
+      file.path === path ? { ...file, content, edited: true } : file,
+    ),
+  };
+  if (workspaceBytes(nextWorkspace) > WORKSPACE_LIMITS.maxTotalBytes) {
+    return { ok: false, error: 'workspace-full' };
+  }
+  return { ok: true, path, workspace: nextWorkspace };
+}
+
+/** 고친 출력 파일을 버리고 다시 팔레트·카테고리 계산 값을 따르게 한다 */
+export function revertFile(workspace: Workspace, path: string): WorkspaceResult {
+  const target = findFile(workspace, path);
+  if (!target) return { ok: false, error: 'not-found' };
+  if (target.origin === null) return { ok: false, error: 'not-editable' };
+  return {
+    ok: true,
+    path,
+    workspace: {
+      ...workspace,
+      files: workspace.files.map((file) =>
+        file.path === path ? { ...file, content: null, edited: false } : file,
+      ),
+    },
+  };
 }
 
 /** 같은 폴더 안에서 이름을 바꾼다. 폴더면 안의 항목 경로도 함께 바꾼다 */

@@ -10,8 +10,11 @@ import {
 
 export type { CodeLanguage, CodeLine, CodeToken } from '@/lib/syntaxHighlighter';
 
+/** 이보다 긴 코드는 입력이 느려지지 않게 구문 강조 없이 보여 준다 (업로드 파일은 최대 5MB) */
+export const HIGHLIGHT_MAX_CHARS = 200_000;
+
 /**
- * 코드를 줄·토큰 단위로 나눈다. 하이라이터를 불러오는 동안이나 불러오지 못했을 때는
+ * 코드를 줄·토큰 단위로 나눈다. 하이라이터를 불러오는 동안이나 불러오지 못했을 때, 코드가 너무 길 때는
  * 색 없는 줄을 돌려주므로 코드는 항상 보인다.
  */
 export function useHighlightedCode(code: string, language: CodeLanguage): CodeLine[] {
@@ -31,5 +34,7 @@ export function useHighlightedCode(code: string, language: CodeLanguage): CodeLi
     };
   }, []);
 
-  return highlight ? highlight(code, language) : plainLines(code);
+  return highlight && code.length <= HIGHLIGHT_MAX_CHARS
+    ? highlight(code, language)
+    : plainLines(code);
 }

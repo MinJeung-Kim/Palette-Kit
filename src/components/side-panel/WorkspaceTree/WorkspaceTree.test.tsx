@@ -184,7 +184,7 @@ describe('작업 공간 파일 트리', () => {
     const dialog = screen.getByRole('dialog', { name: '같은 이름 파일 1개를 바꿀까요?' });
     await user.click(within(dialog).getByRole('button', { name: '바꾸기' }));
 
-    expect(await screen.findByLabelText('아래 편집기 코드')).toHaveTextContent('a { color: red; }');
+    expect(await screen.findByLabelText('아래 편집기 코드')).toHaveValue('a { color: red; }');
   });
 
   it('처음 상태로 되돌리면 만든 파일이 사라지고 출력 파일만 남는다', async () => {
