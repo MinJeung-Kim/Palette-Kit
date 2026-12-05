@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import styles from './FileIcon.module.scss';
 
-export type FileKind = 'html' | 'css' | 'scss' | 'tailwind' | 'js' | 'md';
+export type FileKind = 'html' | 'css' | 'scss' | 'tailwind' | 'js' | 'md' | 'text' | 'image';
 
 // VS Code Material Icon Theme의 색·형태를 본떠 직접 그린 32×32 아이콘
 const ICON_COLORS: Record<FileKind, string> = {
@@ -12,6 +12,8 @@ const ICON_COLORS: Record<FileKind, string> = {
   tailwind: '#4db6ac',
   js: '#ffca28',
   md: '#42a5f5',
+  text: '#90a4ae',
+  image: '#26a69a',
 };
 
 const JS_LETTER_COLOR = '#212121';
@@ -68,6 +70,16 @@ const SHAPES: Record<FileKind, (color: string) => ReactNode> = {
     <path
       fill={color}
       d="M1 9v14h4.5v-8l3.5 4.5 3.5-4.5v8H17V9h-4.5L9 13.5 5.5 9zm21 0v8h-3.5l6 6.5 6-6.5H27V9z"
+    />
+  ),
+  // 접힌 모서리가 있는 문서
+  text: (color) => <path fill={color} d="M8 3h11l7 7v19H8zm11 1.5V10h5.5z" />,
+  // 산과 해가 있는 액자
+  image: (color) => (
+    <path
+      fill={color}
+      fillRule="evenodd"
+      d="M3 6h26v20H3zm3 3v12.5l6-7 4.5 5 3-3 6.5 6V9zm16 2.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"
     />
   ),
 };

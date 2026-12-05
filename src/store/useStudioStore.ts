@@ -5,6 +5,17 @@ import { create } from 'zustand';
 
 import type { AIErrorKind, ConnectionStatus } from '@/adapters/aiAdapter';
 import type { ChatReply } from '@/adapters/chatReply';
+import {
+  type EditorPaneId,
+  editorPaneOf,
+  findFile,
+  generatedPath,
+  initialTabs,
+  initialWorkspace,
+  isRemovedBy,
+  movedPath,
+  type Workspace,
+} from '@/core/workspace';
 import type {
   AIProvider,
   ColorPalette,
@@ -12,7 +23,6 @@ import type {
   HarmonyRule,
   HexColor,
   PreviewDevice,
-  StyleFormat,
 } from '@/types/palettekit';
 
 export const DEFAULT_BASE_COLOR: HexColor = '#3B82F6';
@@ -62,9 +72,6 @@ export const INITIAL_CHAT: ChatState = {
   nextId: 1,
 };
 
-/** 위 편집기 탭: 현재 카테고리의 와이어프레임 HTML */
-export type TopEditorTab = 'html';
-
 /**
  * 저장된 API 키의 화면 표시 정보. 키 원문은 apiKeyVault에만 있고 스토어에는 두지 않는다.
  */
@@ -85,7 +92,7 @@ export interface ConnectionCheck {
 }
 
 /** 가운데 편집기 칸. 활성 표시는 마지막으로 사용한 칸에만 한다. */
-export type EditorPaneId = 'top' | 'bottom';
+export type { EditorPaneId };
 
 interface EditorPane<T extends string> {
   tabs: T[];
@@ -100,8 +107,9 @@ interface StudioState {
   history: DesignCategory[];
   historyIndex: number;
   device: PreviewDevice;
-  topPane: EditorPane<TopEditorTab>;
-  bottomPane: EditorPane<StyleFormat>;
+  /** 편집기 탭은 작업 공간 파일 경로다 */
+  topPane: EditorPane<string>;
+  bottomPane: EditorPane<string>;
   /** 마지막으로 파일을 열거나 클릭한 편집기 칸 */
   focusedPane: EditorPaneId;
   /** API 키 설정 여부와 표시 정보. null이면 키 없음 */
@@ -111,6 +119,8 @@ interface StudioState {
   /** AI 후보·공유 링크로 적용한 팔레트. null이면 기준색·조화 규칙으로 계산한 팔레트를 쓴다. */
   appliedPalette: AppliedPalette | null;
   chat: ChatState;
+  /** 메모리 작업 공간. 새로고침하면 처음 상태로 돌아간다 (ADR 0009) */
+  workspace: Workspace;
 }
 
 interface StudioActions {
@@ -130,10 +140,14 @@ interface StudioActions {
   goBack: () => void;
   goForward: () => void;
   setDevice: (device: PreviewDevice) => void;
-  openTopTab: (tab: TopEditorTab) => void;
-  closeTopTab: (tab: TopEditorTab) => void;
-  openStyleTab: (format: StyleFormat) => void;
-  closeStyleTab: (format: StyleFormat) => void;
+  /** 작업 공간 파일을 알맞은 편집기 칸에서 연다 */
+  openFile: (path: string) => void;
+  /** 어느 칸에 있든 그 파일 탭을 닫는다 */
+  closeFile: (path: string) => void;
+  /** 작업 공간을 바꾼다. 이름을 바꾸거나 지운 항목이 있으면 열린 탭도 맞춘다 */
+  updateWorkspace: (workspace: Workspace, change?: WorkspaceChange) => void;
+  /** 작업 공간과 편집기 탭을 처음 상태로 되돌린다 */
+  resetWorkspace: () => void;
   focusPane: (pane: EditorPaneId) => void;
   setApiKeyStatus: (status: ApiKeyStatus | null) => void;
   setKeyDialogOpen: (open: boolean) => void;
@@ -142,6 +156,13 @@ interface StudioActions {
 
 export type StudioStore = StudioState & StudioActions;
 
+/** 열린 탭을 맞추려고 알려 주는 작업 공간 변경 */
+export type WorkspaceChange = { renamed: { from: string; to: string } } | { removed: string };
+
+function paneOf(tabs: string[]): EditorPane<string> {
+  return { tabs, active: tabs[0] ?? null };
+}
+
 export const INITIAL_STUDIO_STATE: StudioState = {
   baseColor: DEFAULT_BASE_COLOR,
   harmonyRule: 'complementary',
@@ -149,14 +170,15 @@ export const INITIAL_STUDIO_STATE: StudioState = {
   history: ['landing'],
   historyIndex: 0,
   device: 'desktop',
-  topPane: { tabs: ['html'], active: 'html' },
-  bottomPane: { tabs: ['css', 'scss', 'tailwind'], active: 'css' },
+  topPane: paneOf(initialTabs('landing').top),
+  bottomPane: paneOf(initialTabs('landing').bottom),
   focusedPane: 'top',
   apiKey: null,
   keyDialogOpen: false,
   connectionCheck: null,
   appliedPalette: null,
   chat: INITIAL_CHAT,
+  workspace: initialWorkspace(),
 };
 
 function openTab<T extends string>(pane: EditorPane<T>, tab: T): EditorPane<T> {
@@ -172,22 +194,57 @@ function closeTab<T extends string>(pane: EditorPane<T>, tab: T): EditorPane<T> 
   return { tabs, active };
 }
 
+function mapPane(
+  pane: EditorPane<string>,
+  map: (path: string) => string | null,
+): EditorPane<string> {
+  const tabs = pane.tabs.flatMap((tab) => {
+    const next = map(tab);
+    return next === null ? [] : [next];
+  });
+  const active = pane.active === null ? null : map(pane.active);
+  return { tabs, active: active !== null && tabs.includes(active) ? active : (tabs[0] ?? null) };
+}
+
+/** 카테고리를 바꾸면 위 편집기에 열린 이전 카테고리 HTML 탭을 새 카테고리 HTML로 바꾼다 */
+function followCategory(
+  state: Pick<StudioState, 'category' | 'workspace' | 'topPane'>,
+  next: DesignCategory,
+): Pick<StudioState, 'topPane'> {
+  const from = generatedPath(state.workspace, { kind: 'html', category: state.category });
+  const to = generatedPath(state.workspace, { kind: 'html', category: next });
+  if (from === null || to === null || from === to || !state.topPane.tabs.includes(from)) {
+    return { topPane: state.topPane };
+  }
+  return { topPane: mapPane(state.topPane, (tab) => (tab === from ? to : tab)) };
+}
+
 /** 카테고리 이동 기록: 앞으로 기록을 버리고 새 기록을 쌓는다. 같은 카테고리면 바꾸지 않는다. */
 function navigateTo(
-  state: Pick<StudioState, 'category' | 'history' | 'historyIndex'>,
+  state: Pick<StudioState, 'category' | 'history' | 'historyIndex' | 'workspace' | 'topPane'>,
   category: DesignCategory,
-): Pick<StudioState, 'category' | 'history' | 'historyIndex'> {
+): Pick<StudioState, 'category' | 'history' | 'historyIndex' | 'topPane'> {
   if (category === state.category) {
-    return { category, history: state.history, historyIndex: state.historyIndex };
+    return {
+      category,
+      history: state.history,
+      historyIndex: state.historyIndex,
+      topPane: state.topPane,
+    };
   }
   const history = [...state.history.slice(0, state.historyIndex + 1), category];
-  return { category, history, historyIndex: history.length - 1 };
+  return {
+    category,
+    history,
+    historyIndex: history.length - 1,
+    ...followCategory(state, category),
+  };
 }
 
 /** 파일 트리에서 현재 파일로 표시할 탭: 마지막으로 사용한 편집기 칸의 활성 탭 */
 export function currentFileOf(
   state: Pick<StudioState, 'topPane' | 'bottomPane' | 'focusedPane'>,
-): TopEditorTab | StyleFormat | null {
+): string | null {
   return state.focusedPane === 'top' ? state.topPane.active : state.bottomPane.active;
 }
 
@@ -218,21 +275,50 @@ export const useStudioStore = create<StudioStore>()((set) => ({
     set((state) => {
       const historyIndex = state.historyIndex - 1;
       const category = state.history[historyIndex];
-      return category ? { historyIndex, category } : state;
+      return category ? { historyIndex, category, ...followCategory(state, category) } : state;
     }),
   goForward: () =>
     set((state) => {
       const historyIndex = state.historyIndex + 1;
       const category = state.history[historyIndex];
-      return category ? { historyIndex, category } : state;
+      return category ? { historyIndex, category, ...followCategory(state, category) } : state;
     }),
   setDevice: (device) => set({ device }),
-  openTopTab: (tab) =>
-    set((state) => ({ topPane: openTab(state.topPane, tab), focusedPane: 'top' })),
-  closeTopTab: (tab) => set((state) => ({ topPane: closeTab(state.topPane, tab) })),
-  openStyleTab: (format) =>
-    set((state) => ({ bottomPane: openTab(state.bottomPane, format), focusedPane: 'bottom' })),
-  closeStyleTab: (format) => set((state) => ({ bottomPane: closeTab(state.bottomPane, format) })),
+  openFile: (path) =>
+    set((state) => {
+      const file = findFile(state.workspace, path);
+      if (!file) return state;
+      return editorPaneOf(file) === 'top'
+        ? { topPane: openTab(state.topPane, path), focusedPane: 'top' }
+        : { bottomPane: openTab(state.bottomPane, path), focusedPane: 'bottom' };
+    }),
+  closeFile: (path) =>
+    set((state) => ({
+      topPane: closeTab(state.topPane, path),
+      bottomPane: closeTab(state.bottomPane, path),
+    })),
+  updateWorkspace: (workspace, change) =>
+    set((state) => {
+      if (!change) return { workspace };
+      const map =
+        'renamed' in change
+          ? (path: string) => movedPath(path, change.renamed.from, change.renamed.to)
+          : (path: string) => (isRemovedBy(path, change.removed) ? null : path);
+      return {
+        workspace,
+        topPane: mapPane(state.topPane, map),
+        bottomPane: mapPane(state.bottomPane, map),
+      };
+    }),
+  resetWorkspace: () =>
+    set((state) => {
+      const tabs = initialTabs(state.category);
+      return {
+        workspace: initialWorkspace(),
+        topPane: paneOf(tabs.top),
+        bottomPane: paneOf(tabs.bottom),
+      };
+    }),
   focusPane: (focusedPane) => set({ focusedPane }),
   setApiKeyStatus: (apiKey) => set({ apiKey }),
   setKeyDialogOpen: (keyDialogOpen) => set({ keyDialogOpen }),

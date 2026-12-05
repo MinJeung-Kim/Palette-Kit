@@ -1,0 +1,126 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.search {
+  width: 100%;
+}
+
+.status,
+.statusError {
+  min-height: 18px;
+  margin: 6px 2px;
+  color: $owl-muted;
+  font-size: 12px;
+}
+
+.statusError {
+  color: $color-danger;
+}
+
+.tree {
+  @include tree-list;
+}
+
+.file {
+  @include tree-file;
+}
+
+.empty {
+  @include tree-group;
+}
+
+.nameInput {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 3px 6px;
+  border: 1px solid $color-focus;
+  border-radius: 4px;
+  background: $owl-bg-deep;
+  color: $owl-text-strong;
+  font: inherit;
+  font-size: 13px;
+}
+
+// 메뉴 위치는 실행 중에 정해지므로 CSS 변수로 받는다
+.menu {
+  position: fixed;
+  top: var(--menu-y);
+  left: var(--menu-x);
+  z-index: 20;
+  display: grid;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid $owl-border;
+  border-radius: 6px;
+  background: $owl-tab-active;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+}
+
+.menuItem {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: $owl-text;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  @include focus-ring;
+
+  &:hover,
+  &:focus {
+    background: $owl-list-active;
+  }
+
+  kbd {
+    color: $owl-muted;
+    font-family: inherit;
+    font-size: 11px;
+  }
+}
+
+.danger {
+  color: $color-danger;
+}
+
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  background: $color-panel;
+  color: $color-text;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 60%);
+  }
+}
+
+.dialogTitle {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.dialogMessage {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
