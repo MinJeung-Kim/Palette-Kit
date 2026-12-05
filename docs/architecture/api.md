@@ -169,6 +169,25 @@ AI 응답 한 번은 **되묻기**(`question`) 또는 **후보 추천**(`recomme
 | 스트림 종료 | 공급사 → 브라우저 | 종료 사유 (정상 / 토큰 한도 등) | 토큰 한도로 끝났으면 잘림으로 처리한다 |
 | 생성 진행률 | 어댑터 → UI | 받은 파일 수·상태 | `ScaffoldModal` 진행률 표시 (형식은 구현 시 정함) |
 
+## 실행용 페이지 메시지 (#39)
+앱과 실행용 페이지(`runner.html`, opaque origin)는 `postMessage`로만 주고받는다. 메시지 이름·형식은 `core/runProtocol.ts`에 있다. 실행용 페이지의 출처는 늘 `"null"`이므로 출처 대신 `event.source`로 상대를 확인한다. 앱이 받는 메시지는 신뢰하지 않는 입력이며 zod로 검증하고(`core/runMessages.ts`), 모르는 `type`·필드는 버린다. 앱은 사용자 HTML을 파싱하거나 자기 DOM에 넣지 않는다.
+
+| 메시지 | 방향 | 페이로드 | 설명 |
+| --- | --- | --- | --- |
+| `pk:ready` | 실행용 → 앱 | 없음 | 실행용 페이지가 준비됐다. 앱은 이때 지금 실행 요청을 보낸다 |
+| `pk:hello` | 앱 → 실행용 | 없음 | iframe을 불러올 때마다 준비됐는지 묻는다. 앱이 듣기 전에 온 `pk:ready`를 놓치지 않게 한다. 3초 안에 `pk:ready`가 없으면 프리뷰에 "실행용 페이지를 불러오지 못했습니다"와 [다시 불러오기]를 보여 준다 |
+| `pk:run` | 앱 → 실행용 | `runId`(정수), `entry`(실행할 HTML 경로), `files`(`{ path, kind, content }[]`, 이미지는 data URL), `force` | 실행 문서를 만들어 그린다. `force`가 아니고 골격(스타일을 비운 문서)이 이전과 같으면 스타일만 바꾼다 |
+| `pk:report` | 실행용 → 앱 | `runId`, `mode`(`render`·`styles`), `needsBuild`(경로 목록), `issues`(`{ kind, ref, from }[]`) | 실행 결과. `issues.kind`는 `missing`·`external`·`bare-import`·`cycle`이다 |
+| `pk:console` | 실행용 → 앱 | `runId`, `level`(`log`·`info`·`warn`·`error`), `text`(2,000자 이하) | 실행 코드의 `console` 출력. 인자는 안쪽 문서에서 글자로 바꿔 보낸다 |
+| `pk:error` | 실행용 → 앱 | `runId`, `message` | 처리되지 않은 오류·Promise 거부 |
+| `pk:navigate` | 실행용 → 앱 | `runId`, `href`(문서에 적힌 그대로) | 링크 클릭. 앱이 작업 공간 경로로 풀어 있는 HTML이면 열고, 아니면 콘솔에 알린다 |
+| `pk:styles` | 실행용 → 안쪽 문서 | `styles`(`{ path, css }[]`) | 같은 경로의 `<style data-pk-style>` 내용만 바꾼다 |
+
+- `console`·`error`·`navigate`의 `runId`는 지금 그려진 문서의 실행 번호다. 앱은 마지막 `render` 보고의 번호와 다르면 버린다 (이전 실행의 늦은 메시지).
+- 앱 → 실행용 메시지의 대상 출처는 `"*"`다 (opaque origin이라 지정할 수 없다). 보내는 값은 작업 공간 파일뿐이고 키·대화·프롬프트는 넣지 않는다.
+- 실행용 페이지는 `event.source === parent`인 메시지만 실행 요청으로 받고, 안쪽 iframe에서 온 메시지만 앱으로 넘긴다.
+- 프리뷰 새 탭(`BroadcastChannel` `palettekit-preview`): 새 탭이 `{ type: 'hello' }`를 보내면 작업 공간 탭이 `{ type: 'run', request }`(위 `pk:run`과 같은 형식)를 보내고, 이후 실행할 때마다 보낸다.
+
 ## 에러 응답 형식
 공급사 에러를 앱 내부 에러 종류로 바꿔 화면에 한국어로 안내한다. 에러 메시지·로그에 키, 프롬프트, wiki 본문, 응답 원문을 넣지 않는다.
 

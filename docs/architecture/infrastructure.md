@@ -53,6 +53,7 @@ flowchart LR
   img-src 'self' data:;
   font-src 'self';
   connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com;
+  frame-src 'self';
   object-src 'none';
   base-uri 'none';
   form-action 'none';
@@ -65,6 +66,24 @@ flowchart LR
   - `style-src 'self'`: 프리뷰는 스크립트로 CSS 변수 값을 바꾸므로(CSSOM) `'unsafe-inline'` 없이 동작한다.
   - Trusted Types: `innerHTML` 같은 위험한 DOM 함수에 문자열을 넣는 것을 브라우저가 거부한다. Chromium 계열에서 동작하고, 지원하지 않는 브라우저는 무시한다. 정책을 만들지 않으므로(`'none'`) 이를 필요로 하는 라이브러리는 넣지 않는다.
   - 위반 보고(`report-to`)는 수집 서버가 필요해 쓰지 않는다.
+- 실행용 페이지 CSP (#39, ADR 0010): `runner.html`·`runner.js`는 Vite 플러그인(`vite.config.ts`)이 `src/runner/`로 만든다. 이 두 경로에는 CloudFront 캐시 동작(경로 패턴)을 따로 두고 아래 응답 헤더 정책을 건다. 앱 CSP를 함께 걸면 두 정책이 모두 적용돼 실행 코드가 막히므로 이 경로에는 앱 CSP를 걸지 않는다. 같은 정책을 `runner.html`의 `<meta http-equiv>`에도 넣고, 개발·미리 보기 서버도 이 헤더를 붙인다 (`frame-ancestors`는 헤더로만 동작). 미리 보기 서버(`pnpm preview`, E2E 대상)는 앱 경로에 위 앱 CSP도 붙여 운영과 같은 조건으로 검증한다. 정책 값은 `src/runner/runnerPage.ts`·`vite.config.ts`와 이 문서를 함께 고친다.
+  ```text
+  default-src 'none';
+  script-src 'self' 'unsafe-inline' data:;
+  style-src 'unsafe-inline';
+  img-src data:;
+  font-src data:;
+  media-src data:;
+  connect-src 'none';
+  frame-src 'self' about:;
+  form-action 'none';
+  base-uri 'none';
+  object-src 'none';
+  frame-ancestors 'self';
+  ```
+  - 실행용 페이지는 앱이 `sandbox="allow-scripts"`(`allow-same-origin` 없음)로 열어 opaque origin이 된다. 앱 출처의 저장소(API 키)·DOM에 접근하지 못한다. `'unsafe-inline'`·`data:`는 이 출처 없는 문서에서만 허용한다.
+  - `connect-src 'none'`·외부 `img-src` 없음: 실행 코드가 외부로 요청을 보내지 못한다.
+  - 앱 CSP에는 `frame-src 'self'`를 명시한다 (지금은 `default-src 'self'`로 같은 효과).
 - 그 밖의 보안 응답 헤더: `Strict-Transport-Security`(HTTPS 강제), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy`(카메라·마이크·위치 등 쓰지 않는 기능 끄기)
 - XSS 대응 전략은 세 겹이다: ① 실행 자체를 막는다(위 CSP·Trusted Types·코드 규칙) ② 실행돼도 키를 못 꺼내게 한다(키 보관 출처 분리, ADR 0007 제안) ③ 꺼내 가도 피해를 작게 한다(키 사용 한도 안내, 기본 세션 저장).
 - 웹 폰트: Noto Sans Korean·IBM Plex Mono 파일을 앱 번들에 넣어 같은 출처에서 제공한다. 외부 폰트 서버로 요청하지 않으므로 CSP에 폰트 도메인을 추가하지 않고, 사용자 정보가 폰트 서버로 나가지 않는다.

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>7. 실행형 프리뷰 · PaletteKit 프로토타입</title>
+  <link rel="stylesheet" href="./prototype.css">
+  <link rel="stylesheet" href="./run.css">
+  <script src="./run.js" defer></script>
+</head>
+<body class="rp-page">
+  <div class="banner">프로토타입입니다. 모든 데이터는 가짜이며 메모리에만 있습니다. 실제 앱의 실행용 페이지(opaque origin) 대신 같은 동작을 sandbox iframe으로 흉내 냅니다.</div>
+  <header class="site-header">
+    <a class="brand" href="./index.html">PaletteKit 프로토타입</a>
+    <nav aria-label="화면 이동">
+      <a href="./studio.html">1 스튜디오</a>
+      <a href="./apikey.html">3 API 키</a>
+      <a href="./ai.html">4 AI 채팅</a>
+      <a href="./scaffold.html">5 프로젝트 생성</a>
+      <a href="./workspace.html">6 작업 공간</a>
+      <a href="./run.html" aria-current="page">7 실행형 프리뷰</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="./empty.html">빈 상태</a>
+      <a href="./error.html">에러</a>
+      <a href="./browser.html">브라우저 안내</a>
+    </nav>
+  </header>
+
+  <div class="rp-demo" role="group" aria-label="시연 버튼">
+    <strong>시연</strong>
+    <button type="button" class="rp-btn" id="demo-palette">🎨 팔레트 바꾸기</button>
+    <button type="button" class="rp-btn" id="demo-error">💥 JS 오류 넣기</button>
+    <button type="button" class="rp-btn" id="demo-scss">🧩 SCSS 연결해 보기</button>
+    <button type="button" class="rp-btn" id="demo-reset">↺ 처음 상태로</button>
+  </div>
+
+  <main class="rp-layout">
+    <section class="rp-editor" aria-label="코드 편집기">
+      <div class="rp-tabs" id="rp-tabs" role="group" aria-label="열린 파일"></div>
+      <textarea class="rp-code" id="rp-code" aria-label="위 편집기 코드" spellcheck="false" wrap="off"></textarea>
+      <div class="rp-guide">
+        <h2>해 볼 것</h2>
+        <ul>
+          <li><code>landing.html</code>에서 <code>시작하기</code> 글자를 고치기 → 0.5초 뒤 프리뷰 다시 실행</li>
+          <li><code>wireframe.css</code>에서 색·여백 고치기 → 문서는 그대로, 스타일만 교체 (버튼 클릭 수 유지)</li>
+          <li><code>main.js</code>의 <code>console.log</code> 고치기 → 아래 콘솔 패널</li>
+          <li>프리뷰의 [소개 페이지 →] 링크 → <code>about.html</code>이 편집기에 열리고 뒤로·앞으로 가능</li>
+          <li>[자동 갱신] 끄고 편집 → [▶ 실행]에 점 표시, <kbd>Ctrl</kbd>+<kbd>Enter</kbd>로 실행</li>
+          <li>카테고리를 [대시보드]로 → 파일이 없을 때 안내</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="rp-preview" aria-label="프리뷰">
+      <div class="rp-toolbar">
+        <button type="button" class="rp-icon" id="rp-back" aria-label="뒤로" disabled>‹</button>
+        <button type="button" class="rp-icon" id="rp-forward" aria-label="앞으로" disabled>›</button>
+        <button type="button" class="rp-icon" id="rp-reload" aria-label="새로고침 (처음부터 다시 실행)">↻</button>
+        <span class="rp-address" id="rp-address" role="status" aria-label="프리뷰 주소"></span>
+        <label class="rp-select">카테고리
+          <select id="rp-category">
+            <option value="landing">랜딩페이지</option>
+            <option value="dashboard">대시보드</option>
+          </select>
+        </label>
+        <label class="rp-select">폭
+          <select id="rp-width">
+            <option value="375">모바일 375</option>
+            <option value="768">태블릿 768</option>
+            <option value="" selected>데스크톱</option>
+          </select>
+        </label>
+        <label class="rp-toggle"><input type="checkbox" id="rp-auto" checked> 자동 갱신</label>
+        <button type="button" class="rp-btn rp-run" id="rp-run" title="Ctrl+Enter">▶ 실행<span class="rp-dot" id="rp-dot" hidden aria-label="바뀐 내용 있음">●</span></button>
+      </div>
+      <p class="rp-notice" id="rp-notice" role="status" hidden></p>
+      <div class="rp-stage" id="rp-stage">
+        <iframe id="rp-frame" title="실행 결과" sandbox="allow-scripts"></iframe>
+        <div class="rp-missing" id="rp-missing" hidden>
+          <p id="rp-missing-text"></p>
+          <button type="button" class="rp-btn" id="rp-missing-reset">↺ 처음 상태로</button>
+        </div>
+      </div>
+      <section class="rp-console" aria-label="콘솔">
+        <div class="rp-console-head">
+          <button type="button" class="rp-console-toggle" id="rp-console-toggle" aria-expanded="true" aria-controls="rp-console-log">
+            ▾ 콘솔 <span id="rp-console-count"></span>
+          </button>
+          <span class="rp-contrast">본문 대비 16.6:1 · WCAG AA 통과</span>
+          <button type="button" class="rp-btn" id="rp-console-clear">지우기</button>
+        </div>
+        <ol class="rp-console-log" id="rp-console-log" role="log" aria-live="polite"></ol>
+        <p class="rp-console-help">실행 코드는 API 키·앱 화면·외부 네트워크에 닿지 못합니다. 무한 루프로 화면이 멈추면 [자동 갱신]을 끄고 고친 뒤 실행하세요.</p>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

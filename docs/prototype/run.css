@@ -1,0 +1,163 @@
+/* 7. 실행형 프리뷰 프로토타입 전용 스타일 (#39) */
+.rp-page {
+  --rp-bg: #011627;
+  --rp-deep: #01111d;
+  --rp-border: #122d42;
+  --rp-text: #d6deeb;
+  --rp-muted: #89a4bb;
+  --rp-accent: #c792ea;
+  background: var(--rp-deep);
+  color: var(--rp-text);
+}
+
+.rp-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--rp-border);
+  font-size: 13px;
+}
+
+.rp-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--rp-border);
+  border-radius: 6px;
+  background: #0b2942;
+  color: var(--rp-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.rp-btn:hover { background: #234d70; }
+.rp-btn:focus-visible, .rp-icon:focus-visible, .rp-console-toggle:focus-visible { outline: 2px solid #82aaff; outline-offset: 2px; }
+
+.rp-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.2fr);
+  height: calc(100vh - 150px);
+  min-height: 560px;
+}
+
+.rp-editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--rp-border);
+  background: var(--rp-bg);
+}
+
+.rp-tabs { display: flex; overflow-x: auto; background: var(--rp-deep); border-bottom: 1px solid var(--rp-border); }
+.rp-tabs button {
+  padding: 8px 14px;
+  border: 0;
+  border-top: 2px solid transparent;
+  border-right: 1px solid var(--rp-border);
+  background: transparent;
+  color: var(--rp-muted);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rp-tabs button[aria-pressed="true"] { border-top-color: var(--rp-accent); background: #0b2942; color: #fff; }
+
+.rp-code {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 14px;
+  border: 0;
+  background: var(--rp-bg);
+  color: var(--rp-text);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  resize: none;
+  tab-size: 2;
+}
+.rp-code:focus-visible { outline: 2px solid #82aaff; outline-offset: -2px; }
+
+.rp-guide { padding: 8px 14px 12px; border-top: 1px solid var(--rp-border); color: var(--rp-muted); font-size: 12px; }
+.rp-guide h2 { margin: 0 0 4px; color: var(--rp-text); font-size: 13px; }
+.rp-guide ul { margin: 0; padding-left: 18px; }
+
+.rp-preview { display: flex; flex-direction: column; min-width: 0; }
+
+.rp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--rp-border);
+  background: var(--rp-deep);
+  font-size: 12px;
+}
+.rp-toolbar .rp-icon { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--rp-text); font-size: 16px; cursor: pointer; }
+.rp-toolbar .rp-icon:disabled { color: #4b6479; cursor: default; }
+.rp-address {
+  flex: 1;
+  min-width: 140px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #fff;
+  color: #0f172a;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+.rp-select { display: inline-flex; white-space: nowrap; align-items: center; gap: 4px; color: var(--rp-muted); }
+.rp-select select { padding: 3px; border: 1px solid var(--rp-border); border-radius: 4px; background: #0b2942; color: var(--rp-text); }
+.rp-toggle { display: inline-flex; align-items: center; gap: 4px; }
+.rp-run { position: relative; }
+.rp-dot { margin-left: 4px; color: #ffcb8b; font-size: 10px; }
+
+.rp-notice { margin: 0; padding: 6px 12px; background: #3b2f12; color: #ffe1a8; font-size: 12px; }
+
+.rp-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+  background: #e7ecf2;
+}
+.rp-stage iframe { width: 100%; height: 100%; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.15); }
+.rp-missing {
+  position: absolute;
+  inset: 12px;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  text-align: center;
+}
+.rp-missing .rp-btn { justify-self: center; }
+.rp-missing[hidden], .rp-stage iframe[hidden] { display: none; }
+
+.rp-console { border-top: 1px solid var(--rp-border); background: var(--rp-bg); font-size: 12px; }
+.rp-console-head { display: flex; align-items: center; gap: 10px; padding: 4px 10px; }
+.rp-console-toggle { border: 0; background: transparent; color: var(--rp-text); font: inherit; font-weight: 700; cursor: pointer; }
+.rp-contrast { margin-left: auto; color: var(--rp-muted); }
+.rp-console-log {
+  max-height: 140px;
+  margin: 0;
+  padding: 0 10px 6px;
+  overflow: auto;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  list-style: none;
+}
+.rp-console-log[hidden] { display: none; }
+.rp-console-log li { padding: 2px 0; border-bottom: 1px solid var(--rp-border); white-space: pre-wrap; }
+.rp-console-log li[data-level="warn"] { color: #ffcb8b; }
+.rp-console-log li[data-level="error"] { color: #ff8a8a; }
+.rp-console-help { margin: 0; padding: 4px 10px 8px; color: var(--rp-muted); }
+
+@media (max-width: 1000px) {
+  .rp-layout { grid-template-columns: 1fr; height: auto; }
+  .rp-code { min-height: 260px; }
+  .rp-stage { min-height: 420px; }
+}

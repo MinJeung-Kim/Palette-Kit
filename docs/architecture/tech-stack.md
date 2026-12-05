@@ -21,6 +21,7 @@
 | 디자인 레퍼런스 | 기본 wiki 문서(컬러 키트 3종 + 레퍼런스 사이트 1종) + 추천 응답의 링크·검색 키워드 | 추가 비용 없이 3개 공급사에서 똑같이 동작. 사용자가 문서를 고쳐 팀 레퍼런스로 바꿀 수 있음 | AI 웹 검색 도구(검색 비용, 공급사별 지원 차이, 로그인 필요 사이트는 결과 빈약), 사이트 크롤링(서버 필요·CORS·이용 약관) |
 | 스타일 | CSS Module + SCSS, clsx | 하네스 기본값. 앱 UI 토큰은 SCSS, 프리뷰는 CSS 변수 | Tailwind (앱 스타일로는 사용 안 함. 출력 포맷으로만 지원) |
 | 구문 강조 | Shiki (`night-owl` 테마, JavaScript 정규식 엔진, html·css·scss·javascript·markdown 문법만) | VS Code와 같은 TextMate 문법·테마. 토큰 배열(`codeToTokens`)을 받아 React 텍스트 노드로 그리므로 `innerHTML`이 필요 없다. JavaScript 엔진은 WASM·`eval`을 쓰지 않아 CSP를 바꾸지 않는다. 처음 화면에 필요 없어 별도 청크로 늦게 불러온다 | 자체 토크나이저(문법 정확도·유지 비용), Prism(전역 객체, SCSS 등 언어 추가가 번거로움), 코드 편집기 라이브러리(읽기 전용 뷰어에 과함) |
+| 실행형 프리뷰 | `sandbox="allow-scripts"` iframe(opaque origin) + 실행용 페이지(`runner.html`, classic 스크립트) + `srcdoc`·`data:` URL (#39) | 새 의존성·서버 없이 실행 코드를 앱 출처(API 키)에서 떼어 놓는다. 실행용 스크립트는 Vite 두 번째 빌드 입력으로 classic(IIFE) 형식으로 만든다 (opaque origin의 module 스크립트는 CORS로 막힌다) | 같은 출처 `srcdoc`(앱 CSP 완화 필요), 별도 실행 도메인(인프라 추가), WebContainers(라이선스·COOP/COEP·외부 CDN), 브라우저 빌드 도구 esbuild-wasm·sass(빌드는 별도 이슈) |
 | 폰트 | Noto Sans Korean, IBM Plex Mono (앱 번들에 포함) | 하네스 기본값. HEX·대비율 표시는 고정폭. 같은 출처에서 제공해 외부 요청·CSP 예외가 없다 | 외부 폰트 CDN (CSP 도메인 추가, 외부 요청 발생) |
 | 테스트 | Vitest, React Testing Library, Playwright, Storybook | 하네스 기본값. 엔진은 단위 테스트, 화면 흐름은 E2E | — |
 | 인프라 | S3 + CloudFront + ACM + Route 53 | HTTPS(Secure Context) 필수, 저비용 전역 배포, OAC로 버킷 비공개 | 일반 웹 호스팅 (CSP·OAC 제어 어려움) |
