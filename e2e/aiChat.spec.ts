@@ -115,9 +115,6 @@ test.describe('AI 채팅 추천', () => {
     const card = panel.getByRole('article', { name: /후보 B · 러스트 레트로/ });
     await card.getByRole('button', { name: '적용' }).click();
 
-    await expect(page.getByRole('status', { name: '팔레트 출처' })).toHaveText(
-      'AI 추천 · 러스트 레트로',
-    );
     await expect(page.getByRole('status', { name: '프리뷰 주소' })).toHaveText(
       '/preview/poster.html',
     );

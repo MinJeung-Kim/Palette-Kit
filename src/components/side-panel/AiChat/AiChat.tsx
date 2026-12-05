@@ -9,6 +9,7 @@ import styles from './AiChat.module.scss';
 import { CHAT_TEMPLATE_DRAFT } from './chatNoticeMessages';
 import { ChatComposer } from './ChatComposer';
 import { ChatEntryView } from './ChatEntryView';
+import { Icon } from '@/components/shared/Icon/Icon';
 
 /**
  * AI 채팅 패널 (docs/architecture/system.md "AI 채팅 패널").
@@ -87,7 +88,8 @@ export function AiChat() {
             있습니다. 색채학 조화는 키 없이 그대로 쓸 수 있습니다.
           </p>
           <Button tone="owl" size="sm" onClick={chat.openKeyDialog}>
-            🔑 API 키 설정
+            <Icon name="key" />
+            API 키 설정
           </Button>
         </div>
       )}

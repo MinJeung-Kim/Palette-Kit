@@ -1,6 +1,7 @@
 import { IconButton } from '@/components/shared/IconButton/IconButton';
 import { TextInput } from '@/components/shared/TextInput/TextInput';
 import styles from './WorkspaceTree.module.scss';
+import { Icon } from '@/components/shared/Icon/Icon';
 
 interface WorkspaceToolbarProps {
   onUpload: () => void;
@@ -31,13 +32,13 @@ export function WorkspaceToolbar({
           tone="owl"
           onClick={onUpload}
         >
-          ⬆
+          <Icon name="upload" />
         </IconButton>
         <IconButton label="새 파일" tone="owl" onClick={onNewFile}>
-          📄
+          <Icon name="filePlus" />
         </IconButton>
         <IconButton label="새 폴더" tone="owl" onClick={onNewFolder}>
-          📁
+          <Icon name="folderPlus" />
         </IconButton>
         <IconButton
           label="처음 상태로"
@@ -45,7 +46,7 @@ export function WorkspaceToolbar({
           tone="owl"
           onClick={onReset}
         >
-          ↺
+          <Icon name="reset" />
         </IconButton>
         <IconButton
           label="작업 공간 ZIP"
@@ -53,7 +54,7 @@ export function WorkspaceToolbar({
           tone="owl"
           onClick={onDownloadZip}
         >
-          ⬇
+          <Icon name="download" />
         </IconButton>
       </div>
       <TextInput

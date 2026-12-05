@@ -3,6 +3,10 @@
 
 // 영역(tone)이 바탕·테두리·글자 색을 CSS 변수로 정하고, 종류(variant)가 그 변수를 골라 쓴다.
 .button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
   padding: var(--button-padding);
   border: 1px solid var(--button-border);
   border-radius: 6px;

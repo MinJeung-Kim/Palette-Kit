@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { contrastRatio, WCAG_AA_CONTRAST } from '@/core/colorEngine';
 import { previewWindowUrl } from '@/core/previewState';
@@ -6,43 +6,27 @@ import { usePalette } from '@/hooks/usePalette';
 import { useRunPreview } from '@/hooks/useRunPreview';
 import { runViewTransition } from '@/lib/viewTransition';
 import { useStudioStore } from '@/store/useStudioStore';
-import { ConsolePanel } from '@/components/preview/ConsolePanel/ConsolePanel';
+import { ConsolePanel, consoleProblemCount } from '@/components/preview/ConsolePanel/ConsolePanel';
 import { PreviewToolbar } from '@/components/preview/PreviewToolbar/PreviewToolbar';
 import { RunFrame } from '@/components/preview/RunFrame/RunFrame';
 import styles from './PreviewPanel.module.scss';
 
 /**
  * 작업 공간의 브라우저형 프리뷰 (#39, ADR 0010). 위 편집기의 HTML을 실행용 샌드박스에서 실행한 결과를 보여 준다.
- * 뒤로·앞으로, 새로고침, 카테고리, 화면 폭, 자동 갱신·실행, 새 탭, 전체 화면, 콘솔.
+ * 편집하면 자동으로 다시 실행한다. 뒤로·앞으로, 새로고침, 화면 폭, 콘솔(도구 막대 아이콘으로 열기), 새 탭, 전체 화면.
  */
 export function PreviewPanel() {
   const palette = usePalette();
-  const category = useStudioStore((s) => s.category);
   const device = useStudioStore((s) => s.device);
   const historyIndex = useStudioStore((s) => s.historyIndex);
   const historyLength = useStudioStore((s) => s.history.length);
   const goBack = useStudioStore((s) => s.goBack);
   const goForward = useStudioStore((s) => s.goForward);
   const setDevice = useStudioStore((s) => s.setDevice);
-  const navigate = useStudioStore((s) => s.navigate);
   const preview = useRunPreview();
   const panelRef = useRef<HTMLElement>(null);
-
-  // Ctrl+Enter(맥은 ⌘+Enter)로 바로 실행한다 (CodePen과 같은 단축키)
-  const runRef = useRef(preview.run);
-  useEffect(() => {
-    runRef.current = preview.run;
-  });
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        runRef.current();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  const [consoleOpen, setConsoleOpen] = useState(false);
+  const consoleId = useId();
 
   const ratio = contrastRatio(palette.background, palette.textPrimary);
   const canFullscreen = typeof document.documentElement.requestFullscreen === 'function';
@@ -58,10 +42,6 @@ export function PreviewPanel() {
         address={preview.page}
         device={device}
         onDeviceChange={(next) => runViewTransition(() => setDevice(next))}
-        categorySelect={{
-          value: category,
-          onChange: (next) => runViewTransition(() => navigate(next)),
-        }}
         history={{
           canGoBack: historyIndex > 0,
           canGoForward: historyIndex < historyLength - 1,
@@ -69,11 +49,10 @@ export function PreviewPanel() {
           onForward: goForward,
           onReload: preview.reload,
         }}
-        run={{
-          autoRefresh: preview.autoRefresh,
-          onAutoRefreshChange: preview.setAutoRefresh,
-          pending: preview.pending,
-          onRun: preview.run,
+        consoleToggle={{
+          open: consoleOpen,
+          count: consoleProblemCount(preview.entries),
+          onToggle: () => setConsoleOpen(!consoleOpen),
         }}
         onOpenWindow={() => {
           window.open(previewWindowUrl(), '_blank', 'noopener');
@@ -97,12 +76,16 @@ export function PreviewPanel() {
       ) : (
         <div className={styles.missing} role="status">
           <p>{preview.page}이 없습니다.</p>
-          <p>파일 트리에서 만들거나 [↺ 처음 상태로]로 되돌리세요.</p>
+          <p>파일 트리에서 만들거나 [처음 상태로]로 되돌리세요.</p>
         </div>
       )}
       <ConsolePanel
+        id={consoleId}
+        open={consoleOpen}
         entries={preview.entries}
         onClear={preview.clearConsole}
+        onClose={() => setConsoleOpen(false)}
+        onEvaluate={preview.evaluate}
         aside={`본문 대비 ${ratio.toFixed(1)}:1 · ${ratio >= WCAG_AA_CONTRAST ? 'WCAG AA 통과' : '기준 미달'}`}
       />
     </section>

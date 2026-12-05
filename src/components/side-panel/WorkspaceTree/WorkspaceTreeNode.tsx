@@ -7,6 +7,7 @@ import { TreeFolder } from '@/components/shared/TreeFolder/TreeFolder';
 import { NameInput } from './NameInput';
 import { useWorkspaceTreeContext, type WorkspaceTreeContextValue } from './workspaceTreeContext';
 import styles from './WorkspaceTree.module.scss';
+import { Icon } from '@/components/shared/Icon/Icon';
 
 const MENU_OFFSET_X = 24;
 
@@ -102,9 +103,7 @@ export function WorkspaceTreeNode({ entry }: { entry: TreeEntry }) {
           {file && isEdited(file) && (
             <>
               {' '}
-              <span className={styles.editedDot} aria-hidden="true">
-                ●
-              </span>
+              <Icon name="dot" size={10} className={styles.editedDot} />
               <span className={styles.srOnly}>(고침)</span>
             </>
           )}

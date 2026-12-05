@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { previewPrimary } from './preview.js';
+import { chooseHarmony, openFromTree, previewSecondary, TRIADIC_LABEL } from './preview.js';
 
 const PALETTE_KEYS = [
   'background',
@@ -19,11 +19,12 @@ test.describe('팔레트 공유 링크', () => {
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/');
-    await page.getByRole('combobox', { name: '디자인 카테고리' }).selectOption('poster');
-    await page.getByRole('textbox', { name: '기준색' }).fill('#9C4521');
-    await page.getByRole('textbox', { name: '기준색' }).press('Enter');
-    await expect.poll(() => previewPrimary(page)).toBe('#9C4521');
-    const senderPrimary = await previewPrimary(page);
+    await openFromTree(page, 'poster.html');
+    await expect.poll(() => previewSecondary(page)).not.toBe('');
+    const before = await previewSecondary(page);
+    await chooseHarmony(page, TRIADIC_LABEL);
+    await expect.poll(() => previewSecondary(page)).not.toBe(before);
+    const senderSecondary = await previewSecondary(page);
 
     await page.getByRole('button', { name: /공유 링크 복사/ }).click();
     await expect(page.getByText('공유 링크를 복사했습니다', { exact: false })).toBeVisible();
@@ -36,17 +37,14 @@ test.describe('팔레트 공유 링크', () => {
     const receiver = await context.newPage();
     await receiver.goto(link);
     await expect(receiver.getByText('공유받은 팔레트를 적용했습니다')).toBeVisible();
-    await expect(receiver.getByRole('status', { name: '팔레트 출처' })).toHaveText(
-      '공유받은 팔레트',
-    );
     await expect(receiver.getByRole('status', { name: '프리뷰 주소' })).toHaveText(
       '/preview/poster.html',
     );
-    await expect.poll(() => previewPrimary(receiver)).toBe(senderPrimary);
+    await expect.poll(() => previewSecondary(receiver)).toBe(senderSecondary);
     await expect.poll(() => new URL(receiver.url()).hash).toBe('');
 
     await receiver.reload();
-    await expect(receiver.getByRole('status', { name: '팔레트 출처' })).toHaveText('색채학 조화');
+    await expect.poll(() => previewSecondary(receiver)).toBe(before);
   });
 
   test('변조된 링크는 무시하고 기본 팔레트로 시작하며 안내한다', async ({ page }) => {
@@ -55,7 +53,6 @@ test.describe('팔레트 공유 링크', () => {
     await expect(
       page.getByText('공유 링크 형식이 올바르지 않아 기본 팔레트로 시작합니다'),
     ).toBeVisible();
-    await expect(page.getByRole('status', { name: '팔레트 출처' })).toHaveText('색채학 조화');
     await expect(page.getByRole('status', { name: '프리뷰 주소' })).toHaveText(
       '/preview/landing.html',
     );

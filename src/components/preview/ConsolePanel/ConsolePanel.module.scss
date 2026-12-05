@@ -1,71 +1,114 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+// CodePen 콘솔처럼 프리뷰 아래쪽을 차지하는 어두운 패널 (편집기와 같은 Night Owl 색)
 .console {
-  border-top: 1px solid #e0e0e3;
-  background: #fff;
-  color: #1d1d1f;
-  font-size: 12px;
-}
-
-.head {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 12px;
-}
+  flex: 0 0 38%;
+  flex-direction: column;
+  min-height: 160px;
+  border-top: 1px solid $owl-border;
+  background: $owl-bg;
+  color: $owl-text;
+  font-family: $font-mono;
+  font-size: 13px;
 
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 4px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  @include focus-ring;
-}
-
-.counts {
-  color: #555b66;
-  font-weight: 400;
-}
-
-.aside {
-  margin-left: auto;
-  color: #444a55;
+  &[hidden] {
+    display: none;
+  }
 }
 
 .log {
-  max-height: 160px;
+  flex: 1;
+  min-height: 0;
   margin: 0;
-  padding: 0 12px;
+  padding: 8px 0;
   overflow: auto;
-  font-family: $font-mono;
   list-style: none;
+  scrollbar-color: $owl-scrollbar transparent;
 }
 
 .entry {
-  padding: 2px 0;
-  border-bottom: 1px solid #eeeef1;
+  display: flex;
+  gap: 8px;
+  padding: 3px 12px;
+  border-bottom: 1px solid $owl-border;
+  line-height: 1.5;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  width: 14px;
+  height: 1.5em;
+}
+
+.text {
+  min-width: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-// 흰 배경에서 4.5:1 이상인 색
+// Night Owl 바탕에서 4.5:1 이상인 색
+.input {
+  color: $owl-muted;
+}
+
+.info {
+  color: #82aaff;
+}
+
 .warn {
-  color: #8a5300;
+  background: #2b2411;
+  color: #ffcb8b;
 }
 
 .error {
-  color: #b3261e;
+  background: #2d1418;
+  color: #ff8a8a;
 }
 
-.help {
-  margin: 0;
-  padding: 4px 12px 6px;
-  color: #555b66;
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-top: 1px solid $owl-border;
+  background: $owl-bg-deep;
+}
+
+.prompt {
+  color: $owl-accent;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: $owl-text-strong;
+  font: inherit;
+
+  &::placeholder {
+    color: $owl-muted;
+  }
+}
+
+.inputRow:focus-within {
+  box-shadow: inset 0 0 0 2px $color-focus;
+}
+
+.aside {
+  color: $owl-muted;
+  font-family: $font-sans;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.srOnly {
+  @include visually-hidden;
 }

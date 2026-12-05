@@ -4,6 +4,7 @@ import { ApiKeyControl } from '@/components/header/ApiKeyControl/ApiKeyControl';
 import { ScaffoldModal } from '@/components/header/ScaffoldModal/ScaffoldModal';
 import { Button } from '@/components/shared/Button/Button';
 import styles from './AppHeader.module.scss';
+import { Icon } from '@/components/shared/Icon/Icon';
 
 /** 앱 헤더: 로고, 제목, 프로젝트 생성, API 키 상태. 프로젝트 생성은 키·폴더 없이도 연다. */
 export function AppHeader() {
@@ -21,7 +22,8 @@ export function AppHeader() {
       <span className={styles.spacer} />
       <div className={styles.status}>
         <Button variant="primary" size="sm" onClick={() => setScaffoldOpen(true)}>
-          🚀 프로젝트 생성
+          <Icon name="package" />
+          프로젝트 생성
         </Button>
         <ApiKeyControl />
       </div>

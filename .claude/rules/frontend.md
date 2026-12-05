@@ -49,7 +49,7 @@
   - `colorEngine.ts` 색채학 조화 + WCAG 보정, `codeExporter.ts` CSS/SCSS/Tailwind 변환, `wikiRagEngine.ts` 앱 내장 wiki 컨텍스트 조립(`wikiSeeds.ts` 문서 8종), `templates.ts` 정적 보일러플레이트, `apiKeyVault.ts` 키 저장소
 - `src/adapters/` — AI 공급사 어댑터. `aiAdapter.ts`(공통 인터페이스·안전 JSON 파서)와 공급사별 어댑터(`claudeAdapter.ts`, `openaiAdapter.ts`, `geminiAdapter.ts`)
 - `src/components/` — UI 컴포넌트. 공용 UI와 화면 영역별 묶음 폴더로 나눈다. 화면 배치는 `docs/architecture/system.md`의 "화면 배치"를 따른다
-  - `shared/` — 화면 영역을 모르는 공용 UI (`Button`, `IconButton`, `TextInput`, `Select`, `SegmentedControl`, `Splitter`, `TreeFolder`, `FileIcon`). 화면 영역 폴더·`store`·`hooks`·`adapters`·`core`·도메인 타입(`types/palettekit`)을 import하지 않고 필요한 값은 props로 받는다. 스토리도 도메인 데이터 대신 예시 값을 쓴다
+  - `shared/` — 화면 영역을 모르는 공용 UI (`Button`, `IconButton`, `Icon`, `TextInput`, `Select`, `SegmentedControl`, `Splitter`, `TreeFolder`, `FileIcon`). 화면 영역 폴더·`store`·`hooks`·`adapters`·`core`·도메인 타입(`types/palettekit`)을 import하지 않고 필요한 값은 props로 받는다. 스토리도 도메인 데이터 대신 예시 값을 쓴다
   - `layout/` 앱 골격(`Workspace`), `header/` 앱 헤더·API 키, `palette/` 팔레트 바, `side-panel/` 레일·사이드바·파일 트리·AI 채팅, `editor/` 코드 편집기, `preview/` 브라우저형 프리뷰
   - 두 영역 이상에서 쓰는 UI는 `shared/`로 옮기고, 한 영역에서만 쓰면 그 영역 폴더에 둔다
   - 묶음 폴더에 `index.ts`(배럴)를 두지 않는다. 컴포넌트 파일을 직접 import한다
@@ -100,7 +100,7 @@
 
 ## 프리뷰
 - 프리뷰는 작업 공간 파일을 실행용 샌드박스에서 실행한 결과를 보여 준다 (ADR 0010, `security.md` "실행형 프리뷰"). 실행 문서는 실행용 페이지 안에서 `core/runDocument.ts`가 만든다. 앱은 작업 공간 파일만 넘긴다.
-- 브라우저형 기능: 주소 표시, 뒤로·앞으로(실행한 페이지 기록), 새로고침(처음부터 다시 실행), 화면 폭(모바일 375 / 태블릿 768 / 데스크톱), 자동 갱신, 콘솔, 새 탭, 전체 화면.
+- 브라우저형 기능: 주소 표시, 뒤로·앞으로(실행한 페이지 기록), 새로고침(처음부터 다시 실행), 화면 폭(모바일 375 / 태블릿 768 / 데스크톱), 늘 자동 갱신, 콘솔(도구 막대 아이콘으로 열기), 새 탭, 전체 화면.
 - 출력 와이어프레임의 좁은 폭 대응은 iframe 폭에 맞는 미디어 쿼리로 한다 (`preview/wireframe.css`).
 - 새 탭 동기화는 `BroadcastChannel`로 한다. 받은 메시지는 신뢰하지 않는 입력이다. 스키마로 검증한 실행 요청만 쓴다 (`security.md`).
 - 편집기는 textarea 기반으로 작업 공간 파일을 편집한다. 코드 편집기 라이브러리를 추가하지 않는다. 작업 공간은 메모리 안의 일회용이다 (ADR 0009).
@@ -118,6 +118,7 @@
 - 인라인 스타일, `!important`는 피한다. 예외: 실행 중에 데이터로 정해지는 값(프리뷰 루트의 `--pk-*` 배색, 스와치 색, 분할 바로 바꾼 패널 크기, 팝업 위치)은 인라인 `style`로 CSS 변수만 넣을 수 있다. 속성 값은 SCSS에서 그 변수를 읽어 적용한다. 이때 `as React.CSSProperties` 단언 대신 `--*` 키를 허용하는 타입(`CssVariableStyle`)을 쓴다.
 - 반응형은 모바일 우선으로 작성한다. 포스터 프리뷰는 A4 비율(`aspect-ratio: 1 / 1.414`), 모바일 앱 프리뷰는 375×812 프레임을 유지한다.
 - 폰트: 본문은 Noto Sans Korean, 코드·수치(HEX, 대비율)는 IBM Plex Mono.
+- 아이콘은 `components/shared/Icon`의 SVG 아이콘만 쓴다. 버튼·안내 글자에 이모지(🚀🔑📋 등)를 아이콘으로 쓰지 않는다. 필요한 아이콘이 없으면 `Icon`에 같은 선 굵기의 24×24 경로로 추가한다 (아이콘 라이브러리는 확인 후에만).
 
 ## 접근성
 - 시맨틱 태그를 사용하고, 이미지에는 `alt`를 작성한다.

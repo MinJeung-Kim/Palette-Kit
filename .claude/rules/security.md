@@ -39,6 +39,7 @@ PaletteKit은 서버가 없으므로 모든 방어는 브라우저 코드와 배
 - 실행용 페이지(`runner.html`)는 `sandbox="allow-scripts"` iframe으로만 연다. `allow-same-origin`·`allow-top-navigation*`·`allow-popups*`·`allow-modals`·`allow-forms`를 주지 않는다. opaque origin이어야 실행 코드가 API 키 저장소·앱 DOM에 닿지 못한다.
 - 앱은 사용자 HTML을 파싱하거나 자기 DOM에 넣지 않는다. 작업 공간 파일을 `postMessage`로 실행용 페이지에만 넘기고, 실행용 페이지가 `core/runDocument`로 문서를 만들어 안쪽 iframe `srcdoc`에 넣는다. `srcdoc` 대입은 `src/runner/`에서만 한다 (ESLint로 강제).
 - 실행용 페이지에서 오는 메시지는 신뢰하지 않는 입력이다. `event.source`가 그 iframe의 `contentWindow`인지 확인하고, zod로 검증한 뒤 텍스트로만 표시한다. 출처(`"null"`)로 판단하지 않는다.
+- 콘솔 입력줄의 코드는 `pk:eval`로 실행용 샌드박스에만 보내고, 안쪽 문서에서 인라인 `<script>`로 실행한다. 앱 출처에서 실행하지 않고, 실행용 경로 CSP에 `'unsafe-eval'`을 더하지 않는다.
 - 실행용 페이지 코드(`src/runner/`)는 자기 완결 모듈인 `core/runDocument`·`core/runProtocol`만 import하고(ESLint로 강제), 키·대화·프롬프트를 받지 않는다.
 - 실행용 경로에는 앱과 다른 CSP를 건다 (`docs/architecture/infrastructure.md`): `connect-src 'none'`, 외부 이미지·폰트 금지, 인라인·`data:`는 이 경로에서만 허용한다. 앱 CSP에는 `'unsafe-inline'`·`'unsafe-eval'`을 더하지 않는다.
 

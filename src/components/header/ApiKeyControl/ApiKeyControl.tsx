@@ -7,6 +7,7 @@ import {
   connectionBadge,
 } from '@/components/header/ConnectionTest/connectionMessages';
 import styles from './ApiKeyControl.module.scss';
+import { Icon } from '@/components/shared/Icon/Icon';
 
 /**
  * 헤더의 API 키 상태. 키가 저장돼 있는 동안 [키 즉시 삭제]를 늘 보여 준다 (.claude/rules/security.md).
@@ -28,7 +29,8 @@ export function ApiKeyControl() {
     <div className={styles.control}>
       {status === null ? (
         <Button size="sm" onClick={openDialog}>
-          🔑 API 키 설정
+          <Icon name="key" />
+          API 키 설정
         </Button>
       ) : (
         <>
@@ -37,7 +39,8 @@ export function ApiKeyControl() {
             aria-label={`API 키 설정 열기 (${PROVIDER_LABELS[status.provider]} ${status.masked})`}
             onClick={openDialog}
           >
-            🔑 {PROVIDER_LABELS[status.provider]} ·{' '}
+            <Icon name="key" />
+            {PROVIDER_LABELS[status.provider]} ·{' '}
             <span className={styles.masked}>{status.masked}</span>
           </Button>
           {savedKeyConnection && (
@@ -47,7 +50,7 @@ export function ApiKeyControl() {
               }
               title={CONNECTION_MESSAGES[savedKeyConnection].text}
             >
-              ● {connectionBadge(savedKeyConnection)}
+              <Icon name="dot" size={12} /> {connectionBadge(savedKeyConnection)}
             </span>
           )}
           <Button variant="danger" size="sm" onClick={() => void clear()}>

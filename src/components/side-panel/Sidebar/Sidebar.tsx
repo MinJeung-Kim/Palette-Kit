@@ -3,13 +3,15 @@ import { useId, useState } from 'react';
 import { AiChat } from '@/components/side-panel/AiChat/AiChat';
 import { WorkspaceTree } from '@/components/side-panel/WorkspaceTree/WorkspaceTree';
 import styles from './Sidebar.module.scss';
+import { Icon, type IconName } from '@/components/shared/Icon/Icon';
 
 type SidebarPanel = 'files' | 'ai';
 
-const RAIL_ITEMS: readonly { panel: SidebarPanel; icon: string; label: string; title: string }[] = [
-  { panel: 'files', icon: '🗂', label: 'Files', title: '파일' },
-  { panel: 'ai', icon: '✨', label: 'AI', title: 'AI 채팅' },
-];
+const RAIL_ITEMS: readonly { panel: SidebarPanel; icon: IconName; label: string; title: string }[] =
+  [
+    { panel: 'files', icon: 'folder', label: 'Files', title: '파일' },
+    { panel: 'ai', icon: 'sparkles', label: 'AI', title: 'AI 채팅' },
+  ];
 
 interface SidebarProps {
   /** 사이드바가 펼쳐져 있는지 */
@@ -51,9 +53,7 @@ export function Sidebar({ expanded, onExpandedChange }: SidebarProps) {
               title={open ? `${item.title} 사이드바 접기` : `${item.title} 사이드바 펼치기`}
               onClick={() => select(item.panel)}
             >
-              <span className={styles.railIcon} aria-hidden="true">
-                {item.icon}
-              </span>
+              <Icon name={item.icon} size={20} className={styles.railIcon} />
               {item.label}
             </button>
           );

@@ -7,12 +7,13 @@ import {
   CONSOLE_LEVELS,
   type ConsoleLevel,
   RUN_MESSAGE,
+  RUN_CODE_MAX,
   RUN_TEXT_MAX,
   type RunRequest,
 } from '@/core/runProtocol';
 
 interface ShimConfig {
-  messages: { console: string; error: string; navigate: string; styles: string };
+  messages: { console: string; error: string; navigate: string; styles: string; evaluate: string };
   styleAttribute: string;
   textMax: number;
 }
@@ -43,9 +44,37 @@ function installShim(config: ShimConfig): void {
       original(...args);
     };
   }
+  /** 콘솔 입력을 식으로 먼저 실행해 보는 동안 생기는 문법 오류는 알리지 않는다 (문장으로 다시 실행한다) */
+  let tryingExpression = false;
   addEventListener('error', (event) => {
+    if (tryingExpression && event.error instanceof SyntaxError) return;
     send({ type: config.messages.error, message: String(event.message).slice(0, config.textMax) });
   });
+  /**
+   * 콘솔 입력 실행. eval 없이 인라인 script로 실행한다 (실행용 페이지 CSP는 인라인만 허용한다).
+   * 식이면 결과를 알리고, 식으로 읽히지 않으면 문장으로 실행한다.
+   */
+  const evaluate = (code: string) => {
+    const state: { parsed?: boolean; done?: boolean; value?: unknown } = {};
+    const slot = `__pk_eval_${Date.now()}`;
+    Object.defineProperty(window, slot, { value: state, configurable: true });
+    const run = (source: string) => {
+      const script = document.createElement('script');
+      script.textContent = source;
+      document.documentElement.append(script);
+      script.remove();
+    };
+    tryingExpression = true;
+    run(`window.${slot}.parsed=true;window.${slot}.value=(\n${code}\n);window.${slot}.done=true;`);
+    tryingExpression = false;
+    if (!state.parsed) run(`window.${slot}.parsed=true;\n${code}\n;window.${slot}.done=true;`);
+    if (state.done) {
+      const text =
+        typeof state.value === 'string' ? JSON.stringify(state.value) : format(state.value);
+      send({ type: config.messages.console, level: 'log', text: text.slice(0, config.textMax) });
+    }
+    Reflect.deleteProperty(window, slot);
+  };
   addEventListener('unhandledrejection', (event) => {
     send({ type: config.messages.error, message: format(event.reason).slice(0, config.textMax) });
   });
@@ -67,7 +96,12 @@ function installShim(config: ShimConfig): void {
   addEventListener('message', (event) => {
     const data: unknown = event.data;
     if (event.source !== parent || typeof data !== 'object' || data === null) return;
-    if (!('type' in data) || data.type !== config.messages.styles || !('styles' in data)) return;
+    if (!('type' in data)) return;
+    if (data.type === config.messages.evaluate && 'code' in data && typeof data.code === 'string') {
+      evaluate(data.code);
+      return;
+    }
+    if (data.type !== config.messages.styles || !('styles' in data)) return;
     if (!Array.isArray(data.styles)) return;
     for (const style of data.styles) {
       if (typeof style?.path !== 'string' || typeof style?.css !== 'string') continue;
@@ -85,6 +119,7 @@ const SHIM_CONFIG: ShimConfig = {
     error: RUN_MESSAGE.error,
     navigate: RUN_MESSAGE.navigate,
     styles: RUN_MESSAGE.styles,
+    evaluate: RUN_MESSAGE.evaluate,
   },
   styleAttribute: RUN_STYLE_ATTRIBUTE,
   textMax: RUN_TEXT_MAX,
@@ -121,6 +156,19 @@ function isHello(value: unknown): boolean {
     value !== null &&
     'type' in value &&
     value.type === RUN_MESSAGE.hello
+  );
+}
+
+/** 콘솔 입력 실행 요청. 글자 수 상한을 넘으면 받지 않는다 */
+function isEvaluate(value: unknown): value is { type: string; code: string } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'type' in value &&
+    value.type === RUN_MESSAGE.evaluate &&
+    'code' in value &&
+    typeof value.code === 'string' &&
+    value.code.length <= RUN_CODE_MAX
   );
 }
 
@@ -185,6 +233,9 @@ addEventListener('message', (event) => {
   if (event.source === parent) {
     if (isRunRequest(event.data)) run(event.data);
     else if (isHello(event.data)) toApp({ type: RUN_MESSAGE.ready });
+    else if (isEvaluate(event.data)) {
+      frame?.contentWindow?.postMessage({ type: RUN_MESSAGE.evaluate, code: event.data.code }, '*');
+    }
   } else if (frame !== null && event.source === frame.contentWindow) {
     relay(event.data);
   }

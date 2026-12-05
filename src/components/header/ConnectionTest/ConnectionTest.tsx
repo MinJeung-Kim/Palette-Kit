@@ -4,6 +4,7 @@ import type { ConnectionTestResult } from '@/hooks/useApiKey';
 import { Button } from '@/components/shared/Button/Button';
 import { CONNECTION_MESSAGES } from './connectionMessages';
 import styles from './ConnectionTest.module.scss';
+import { Icon } from '@/components/shared/Icon/Icon';
 
 interface ConnectionTestProps {
   /** 지금 입력한 공급사·모델·키로 연결을 확인한다 */
@@ -33,8 +34,7 @@ export function ConnectionTest({ onTest }: ConnectionTestProps) {
       </Button>
       {message && (
         <p className={message.ok ? styles.ok : styles.fail} role={message.ok ? 'status' : 'alert'}>
-          {message.ok ? '✓ ' : '✕ '}
-          {message.text}
+          <Icon name={message.ok ? 'check' : 'close'} size={14} /> {message.text}
         </p>
       )}
     </div>

@@ -12,7 +12,12 @@ export const RUN_MESSAGE = {
   error: 'pk:error',
   navigate: 'pk:navigate',
   styles: 'pk:styles',
+  /** 앱 → 실행용 → 안쪽 문서: 콘솔 입력줄에 적은 JS를 실행한다 (샌드박스 안에서만) */
+  evaluate: 'pk:eval',
 } as const;
+
+/** 콘솔 입력 한 번의 글자 상한 */
+export const RUN_CODE_MAX = 10_000;
 
 export const CONSOLE_LEVELS = ['log', 'info', 'warn', 'error'] as const;
 export type ConsoleLevel = (typeof CONSOLE_LEVELS)[number];

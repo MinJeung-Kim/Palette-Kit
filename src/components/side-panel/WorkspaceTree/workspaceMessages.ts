@@ -14,7 +14,7 @@ export const WORKSPACE_ERROR_MESSAGES: Record<WorkspaceError, string> = {
 };
 
 export const WORKSPACE_MESSAGES = {
-  empty: '파일이 없습니다. [↺ 처음 상태로]로 되돌릴 수 있습니다.',
+  empty: '파일이 없습니다. [처음 상태로]로 되돌릴 수 있습니다.',
   noMatch: '일치하는 파일이 없습니다.',
   reset: '처음 상태로 되돌렸습니다.',
   zipFailed: 'ZIP을 만들지 못했습니다. 다시 시도해 주세요.',
