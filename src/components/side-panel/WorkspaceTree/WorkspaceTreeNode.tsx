@@ -1,6 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 
-import { childrenOf, findFile, type TreeEntry } from '@/core/workspace';
+import { childrenOf, findFile, isEdited, type TreeEntry } from '@/core/workspace';
 import { fileKindOf } from '@/components/editor/outputFiles';
 import { FileIcon } from '@/components/shared/FileIcon/FileIcon';
 import { TreeFolder } from '@/components/shared/TreeFolder/TreeFolder';
@@ -99,6 +99,15 @@ export function WorkspaceTreeNode({ entry }: { entry: TreeEntry }) {
         >
           {file && <FileIcon kind={fileKindOf(file)} />}
           {entry.name}
+          {file && isEdited(file) && (
+            <>
+              {' '}
+              <span className={styles.editedDot} aria-hidden="true">
+                ●
+              </span>
+              <span className={styles.srOnly}>(고침)</span>
+            </>
+          )}
         </button>
       )}
     </li>

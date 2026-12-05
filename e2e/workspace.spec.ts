@@ -108,13 +108,13 @@ test.describe('작업 공간', () => {
     const editorsEdge = await page
       .getByRole('separator', { name: '편집기 너비 조절' })
       .boundingBox();
-    const topEditorCode = await page.getByLabel('위 편집기 코드').boundingBox();
+    const editors = await page.getByRole('region', { name: '코드 편집기' }).boundingBox();
     const paneSplitter = await page
       .getByRole('separator', { name: '위 편집기 높이 조절' })
       .boundingBox();
 
     const limit = editorsEdge?.x ?? 0;
-    expect((topEditorCode?.x ?? 0) + (topEditorCode?.width ?? 0)).toBeLessThanOrEqual(limit);
+    expect((editors?.x ?? 0) + (editors?.width ?? 0)).toBeLessThanOrEqual(limit);
     expect((paneSplitter?.x ?? 0) + (paneSplitter?.width ?? 0)).toBeLessThanOrEqual(limit);
   });
 

@@ -8,6 +8,19 @@
   }
 }
 
+// 화면에는 숨기고 보조 기술에만 읽히게 한다
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
 // 모바일 우선: 넓은 화면에서만 적용할 스타일
 @mixin wide {
   @media (min-width: $breakpoint-stack) {

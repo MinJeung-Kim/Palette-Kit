@@ -83,11 +83,17 @@
   font-size: 11px;
 }
 
-.readOnly {
+.notice {
   margin-left: auto;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: $owl-tab-active;
+}
+
+.editedDot {
+  color: $owl-accent;
+  font-size: 10px;
+}
+
+.srOnly {
+  @include visually-hidden;
 }
 
 // 이미지 파일은 코드 대신 그림으로 보여 준다

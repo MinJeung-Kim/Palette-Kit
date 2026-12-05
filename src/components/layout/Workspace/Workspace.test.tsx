@@ -9,6 +9,13 @@ function previewAddress() {
   return screen.getByRole('status', { name: '프리뷰 주소' });
 }
 
+/** 편집기 입력란의 지금 내용 */
+function editorCode(pane: '위' | '아래'): string {
+  const input = screen.getByLabelText(`${pane} 편집기 코드`);
+  if (!(input instanceof HTMLTextAreaElement)) throw new Error('편집기 입력란이 아님');
+  return input.value;
+}
+
 describe('Workspace', () => {
   beforeEach(() => {
     useStudioStore.setState(INITIAL_STUDIO_STATE);
@@ -57,7 +64,7 @@ describe('Workspace', () => {
     await userEvent.click(within(tree).getByRole('button', { name: /tailwind\.config\.js/ }));
 
     expect(screen.getByRole('button', { name: 'tailwind.config.js 닫기' })).toBeInTheDocument();
-    expect(screen.getByLabelText('아래 편집기 코드')).toHaveTextContent('export default {');
+    expect(editorCode('아래')).toContain('export default {');
   });
 
   it('파일 트리는 마지막으로 연 파일 하나만 현재 파일로 표시한다', async () => {
@@ -81,14 +88,13 @@ describe('Workspace', () => {
 
   it('아래 편집기에서 스타일 파일을 고르면 위 HTML이 그 파일을 연결한 코드로 바뀐다', async () => {
     render(<Workspace />);
-    const html = () => screen.getByLabelText('위 편집기 코드');
 
-    expect(html()).toHaveTextContent('href="../tokens.css"');
+    expect(editorCode('위')).toContain('href="../tokens.css"');
 
     const styleTabs = screen.getByRole('group', { name: '아래 편집기' });
     await userEvent.click(within(styleTabs).getByRole('button', { name: /^tailwind\.css$/ }));
-    expect(html()).toHaveTextContent('href="../tailwind.css"');
-    expect(html()).toHaveTextContent('bg-brand-surface');
+    expect(editorCode('위')).toContain('href="../tailwind.css"');
+    expect(editorCode('위')).toContain('bg-brand-surface');
   });
 
   it('코드 복사를 누르면 클립보드에 쓰고 결과를 알린다', async () => {
@@ -110,10 +116,53 @@ describe('Workspace', () => {
     await userEvent.type(input, '#2D3A6F{Enter}');
 
     expect(screen.getByRole('list', { name: '현재 팔레트' })).toHaveTextContent('Primary#2D3A6F');
-    expect(screen.getByLabelText('아래 편집기 코드')).toHaveTextContent('--pk-primary: #2D3A6F;');
+    expect(editorCode('아래')).toContain('--pk-primary: #2D3A6F;');
     expect(
       screen.getByRole('region', { name: '프리뷰 화면' }).style.getPropertyValue('--pk-primary'),
     ).toBe('#2D3A6F');
+  });
+
+  it('출력 파일을 고치면 ●가 붙고 팔레트를 바꿔도 유지되며, 원래대로 누르면 다시 팔레트를 따른다', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    render(<Workspace />);
+    const styleTabs = screen.getByRole('group', { name: '아래 편집기' });
+    const tree = screen.getByRole('complementary', { name: '파일' });
+
+    await user.clear(screen.getByLabelText('아래 편집기 코드'));
+    await user.type(screen.getByLabelText('아래 편집기 코드'), '/* 내 토큰 */');
+
+    expect(
+      within(styleTabs).getByRole('button', { name: 'tokens.css (고침)' }),
+    ).toBeInTheDocument();
+    expect(within(tree).getByRole('button', { name: 'tokens.css (고침)' })).toBeInTheDocument();
+
+    const baseColor = screen.getByRole('textbox', { name: '기준색' });
+    await user.clear(baseColor);
+    await user.type(baseColor, '#2D3A6F{Enter}');
+    expect(editorCode('아래')).toBe('/* 내 토큰 */');
+
+    await user.click(screen.getByRole('button', { name: '📋 코드 복사' }));
+    expect(writeText).toHaveBeenCalledWith('/* 내 토큰 */');
+
+    await user.click(screen.getByRole('button', { name: '원래대로' }));
+    expect(editorCode('아래')).toContain('--pk-primary: #2D3A6F;');
+    expect(within(styleTabs).getByRole('button', { name: 'tokens.css' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '원래대로' })).not.toBeInTheDocument();
+  });
+
+  it('새로 만든 파일은 고치면 ●만 붙고 원래대로 버튼은 없다', async () => {
+    const user = userEvent.setup();
+    render(<Workspace />);
+    const tree = screen.getByRole('complementary', { name: '파일' });
+
+    await user.click(within(tree).getByRole('button', { name: '새 파일' }));
+    await user.keyboard('note.md{Enter}');
+    await user.type(screen.getByLabelText('위 편집기 코드'), '# 메모');
+
+    expect(editorCode('위')).toBe('# 메모');
+    expect(within(tree).getByRole('button', { name: 'note.md (고침)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '원래대로' })).not.toBeInTheDocument();
   });
 
   it('분할 바를 키보드로 조절하면 크기를 화면 설정으로 저장한다', async () => {

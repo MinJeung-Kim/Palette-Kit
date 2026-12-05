@@ -32,6 +32,17 @@
   @include tree-file;
 }
 
+// 고친 파일 표시 (편집기 탭과 같은 ●)
+.editedDot {
+  margin-left: auto;
+  color: $owl-accent;
+  font-size: 10px;
+}
+
+.srOnly {
+  @include visually-hidden;
+}
+
 .empty {
   @include tree-group;
 }
