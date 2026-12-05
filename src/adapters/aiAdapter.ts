@@ -69,6 +69,9 @@ export const CONNECTION_TIMEOUT_MS = 15_000;
 /** AI 채팅 한 번의 출력 토큰 한도·시간 제한 시작값 (후보 3개 기준, docs/architecture/api.md) */
 export const CHAT_MAX_OUTPUT_TOKENS = 4_000;
 export const CHAT_TIMEOUT_MS = 60_000;
+/** 프로젝트 생성 요청 시작값 (docs/architecture/api.md "프로젝트 생성 요청·처리") */
+export const GENERATION_MAX_OUTPUT_TOKENS = 16_000;
+export const GENERATION_TIMEOUT_MS = 120_000;
 
 const HTTP_OK_MIN = 200;
 const HTTP_OK_MAX = 299;
