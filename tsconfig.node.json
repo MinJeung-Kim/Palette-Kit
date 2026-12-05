@@ -20,5 +20,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e", ".storybook"]
+  "include": ["vite.config.ts", "playwright.config.ts", "e2e", ".storybook", "src/runner/runnerPage.ts"]
 }

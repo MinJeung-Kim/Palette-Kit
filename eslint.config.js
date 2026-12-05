@@ -10,6 +10,22 @@ const PARENT_IMPORT = {
   message: '상위 폴더를 ../로 가리키지 않고 @/ 별칭을 쓴다 (예: @/core/colorEngine).',
 };
 
+const JSX_INNER_HTML = {
+  selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+  message: 'dangerouslySetInnerHTML은 쓰지 않는다 (Trusted Types·XSS 방어, security.md).',
+};
+
+const INNER_HTML_ASSIGNMENT = {
+  selector: 'AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]',
+  message: 'innerHTML·outerHTML에 문자열을 넣지 않는다 (Trusted Types·XSS 방어, security.md).',
+};
+
+const SRCDOC_ASSIGNMENT = {
+  selector: "AssignmentExpression[left.property.name='srcdoc']",
+  message:
+    '실행 문서는 실행용 페이지(src/runner)만 srcdoc에 넣는다. 앱은 postMessage로만 넘긴다 (security.md "실행형 프리뷰").',
+};
+
 export default defineConfig(
   {
     // docs/prototype은 빌드 없이 여는 시연용 정적 파일이라 앱 린트 대상에서 뺀다.
@@ -35,18 +51,7 @@ export default defineConfig(
       'no-eval': 'error',
       'no-implied-eval': 'error',
       'no-new-func': 'error',
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message: 'dangerouslySetInnerHTML은 쓰지 않는다 (Trusted Types·XSS 방어, security.md).',
-        },
-        {
-          selector: 'AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]',
-          message:
-            'innerHTML·outerHTML에 문자열을 넣지 않는다 (Trusted Types·XSS 방어, security.md).',
-        },
-      ],
+      'no-restricted-syntax': ['error', JSX_INNER_HTML, INNER_HTML_ASSIGNMENT, SRCDOC_ASSIGNMENT],
       // 타입 규칙 (.claude/rules/common.md): any·ts-ignore로 문제를 덮지 않는다
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/ban-ts-comment': 'error',
@@ -76,6 +81,27 @@ export default defineConfig(
           ],
         },
       ],
+    },
+  },
+  {
+    // 실행용 페이지는 opaque origin에서 돌므로 앱 코드를 끌어오지 않는다 (security.md "실행형 프리뷰")
+    files: ['src/runner/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            PARENT_IMPORT,
+            {
+              regex: '^@/(?!core/run(Document|Protocol)$)',
+              message:
+                '실행용 페이지는 자기 완결 모듈(core/runDocument·core/runProtocol)만 import한다.',
+            },
+          ],
+        },
+      ],
+      // 실행 문서를 안쪽 iframe에 넣는 곳이라 srcdoc 대입만 허용한다
+      'no-restricted-syntax': ['error', JSX_INNER_HTML, INNER_HTML_ASSIGNMENT],
     },
   },
 );
