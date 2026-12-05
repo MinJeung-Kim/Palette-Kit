@@ -38,14 +38,14 @@ describe('작업 공간 파일 트리', () => {
     downloads.calls = [];
   });
 
-  it('처음에는 preview 폴더의 카테고리 HTML 4개와 스타일 파일 4개를 보여 준다', async () => {
+  it('처음에는 preview 폴더의 카테고리 HTML 4개·wireframe.css와 스타일 파일 4개를 보여 준다', async () => {
     await setup();
     const preview = within(tree()).getByRole('list', { name: 'preview' });
     expect(
       within(preview)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['dashboard.html', 'landing.html', 'mobile.html', 'poster.html']);
+    ).toEqual(['dashboard.html', 'landing.html', 'mobile.html', 'poster.html', 'wireframe.css']);
     for (const name of ['tokens.css', '_palette.scss', 'tailwind.css', 'tailwind.config.js']) {
       expect(within(tree()).getByRole('button', { name })).toBeInTheDocument();
     }
@@ -129,7 +129,7 @@ describe('작업 공간 파일 트리', () => {
     within(tree()).getByRole('button', { name: 'preview' }).focus();
     await user.keyboard('{Delete}');
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('안의 항목 4개 포함');
+    expect(dialog).toHaveTextContent('안의 항목 5개 포함');
     await user.click(within(dialog).getByRole('button', { name: '취소' }));
     expect(within(tree()).getByRole('button', { name: 'preview' })).toBeInTheDocument();
   });

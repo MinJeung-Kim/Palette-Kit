@@ -27,8 +27,11 @@ function sourceChip() {
   return screen.getByRole('status', { name: '팔레트 출처' });
 }
 
-function previewPrimary() {
-  return screen.getByRole('region', { name: '프리뷰 화면' }).style.getPropertyValue('--pk-primary');
+/** 프리뷰가 실행하는 tokens.css(아래 편집기)의 primary 값 */
+function tokensPrimary() {
+  const input = screen.getByLabelText('아래 편집기 코드');
+  if (!(input instanceof HTMLTextAreaElement)) throw new Error('편집기 입력란이 아님');
+  return /--pk-primary: (#[0-9A-F]{6});/i.exec(input.value)?.[1];
 }
 
 describe('팔레트 공유 링크', () => {
@@ -49,9 +52,9 @@ describe('팔레트 공유 링크', () => {
     expect(sourceChip()).toHaveTextContent('공유받은 팔레트');
     expect(screen.getByRole('button', { name: '색채학으로 돌아가기' })).toBeInTheDocument();
     expect(screen.getByRole('status', { name: '프리뷰 주소' })).toHaveTextContent(
-      'Preview: /poster',
+      '/preview/poster.html',
     );
-    expect(previewPrimary()).toBe('#9C4521');
+    expect(tokensPrimary()).toBe('#9C4521');
     expect(screen.getByText('공유받은 팔레트를 적용했습니다')).toBeInTheDocument();
     expect(window.location.hash).toBe('');
   });
@@ -81,7 +84,7 @@ describe('팔레트 공유 링크', () => {
 
     expect(sourceChip()).toHaveTextContent('색채학 조화');
     expect(screen.getByRole('status', { name: '프리뷰 주소' })).toHaveTextContent(
-      'Preview: /landing',
+      '/preview/landing.html',
     );
     expect(
       screen.getByText('공유 링크 형식이 올바르지 않아 기본 팔레트로 시작합니다'),
@@ -113,10 +116,7 @@ describe('팔레트 공유 링크', () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
     render(<Workspace />);
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: '디자인 카테고리' }),
-      '대시보드',
-    );
+    await user.selectOptions(screen.getByRole('combobox', { name: '디자인 카테고리' }), '대시보드');
 
     await user.click(screen.getByRole('button', { name: /공유 링크 복사/ }));
 
@@ -135,7 +135,7 @@ describe('팔레트 공유 링크', () => {
       'textMuted',
     ]);
     expect(previewStateFromHash(url.hash)?.category).toBe('dashboard');
-    expect(previewStateFromHash(url.hash)?.palette.primary).toBe(previewPrimary());
+    expect(previewStateFromHash(url.hash)?.palette.primary).toBe(tokensPrimary());
     expect(
       await screen.findByText('공유 링크를 복사했습니다. 카테고리와 색 HEX만 담겨 있습니다.'),
     ).toBeInTheDocument();

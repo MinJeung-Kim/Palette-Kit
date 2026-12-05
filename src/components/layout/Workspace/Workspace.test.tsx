@@ -30,8 +30,10 @@ describe('Workspace', () => {
     render(<Workspace />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'PaletteKit' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: '프리뷰 화면' })).toBeInTheDocument();
-    expect(previewAddress()).toHaveTextContent('Preview: /landing');
+    const frame = screen.getByTitle('프리뷰 화면');
+    // 실행 코드가 API 키 저장소·앱 화면에 닿지 못하게 opaque origin 샌드박스로만 연다
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(previewAddress()).toHaveTextContent('/preview/landing.html');
   });
 
   it('카테고리를 바꾸면 프리뷰 주소와 HTML 탭 이름이 바뀌고, 뒤로·앞으로로 오간다', async () => {
@@ -40,21 +42,26 @@ describe('Workspace', () => {
 
     await userEvent.selectOptions(categories, '대시보드');
     await userEvent.selectOptions(categories, '포스터');
-    expect(previewAddress()).toHaveTextContent('Preview: /poster');
+    expect(previewAddress()).toHaveTextContent('/preview/poster.html');
     expect(screen.getAllByText('preview/poster.html').length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole('button', { name: '뒤로' }));
-    expect(previewAddress()).toHaveTextContent('Preview: /dashboard');
+    expect(previewAddress()).toHaveTextContent('/preview/dashboard.html');
     expect(categories).toHaveValue('dashboard');
 
     await userEvent.click(screen.getByRole('button', { name: '앞으로' }));
-    expect(previewAddress()).toHaveTextContent('Preview: /poster');
+    expect(previewAddress()).toHaveTextContent('/preview/poster.html');
   });
 
   it('스타일 탭을 모두 닫으면 안내와 함께 복사 버튼이 비활성화되고, 파일 트리로 다시 연다', async () => {
     render(<Workspace />);
 
-    for (const name of ['tokens.css 닫기', '_palette.scss 닫기', 'tailwind.css 닫기']) {
+    for (const name of [
+      'tokens.css 닫기',
+      'preview/wireframe.css 닫기',
+      '_palette.scss 닫기',
+      'tailwind.css 닫기',
+    ]) {
       await userEvent.click(screen.getByRole('button', { name }));
     }
     expect(screen.getByText(/열린 스타일 파일이 없습니다/)).toBeInTheDocument();
@@ -86,15 +93,13 @@ describe('Workspace', () => {
     expect(current()).toEqual([html]);
   });
 
-  it('아래 편집기에서 스타일 파일을 고르면 위 HTML이 그 파일을 연결한 코드로 바뀐다', async () => {
+  it('아래 편집기에서 다른 스타일 파일을 골라도 위 HTML은 실행되는 CSS를 그대로 연결한다', async () => {
     render(<Workspace />);
-
-    expect(editorCode('위')).toContain('href="../tokens.css"');
-
     const styleTabs = screen.getByRole('group', { name: '아래 편집기' });
     await userEvent.click(within(styleTabs).getByRole('button', { name: /^tailwind\.css$/ }));
-    expect(editorCode('위')).toContain('href="../tailwind.css"');
-    expect(editorCode('위')).toContain('bg-brand-surface');
+
+    expect(editorCode('위')).toContain('href="../tokens.css"');
+    expect(editorCode('위')).toContain('href="wireframe.css"');
   });
 
   it('코드 복사를 누르면 클립보드에 쓰고 결과를 알린다', async () => {
@@ -108,7 +113,7 @@ describe('Workspace', () => {
     expect(await screen.findByText('복사했습니다')).toBeInTheDocument();
   });
 
-  it('기준색을 바꾸면 스와치·코드·프리뷰 변수가 함께 바뀐다', async () => {
+  it('기준색을 바꾸면 스와치와 프리뷰가 실행하는 tokens.css가 함께 바뀐다', async () => {
     render(<Workspace />);
     const input = screen.getByRole('textbox', { name: '기준색' });
 
@@ -117,9 +122,6 @@ describe('Workspace', () => {
 
     expect(screen.getByRole('list', { name: '현재 팔레트' })).toHaveTextContent('Primary#2D3A6F');
     expect(editorCode('아래')).toContain('--pk-primary: #2D3A6F;');
-    expect(
-      screen.getByRole('region', { name: '프리뷰 화면' }).style.getPropertyValue('--pk-primary'),
-    ).toBe('#2D3A6F');
   });
 
   it('출력 파일을 고치면 ●가 붙고 팔레트를 바꿔도 유지되며, 원래대로 누르면 다시 팔레트를 따른다', async () => {

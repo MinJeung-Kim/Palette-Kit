@@ -14,10 +14,23 @@
   }
 }
 
-.foot {
+.notice {
   margin: 0;
   padding: 6px 12px;
-  border-top: 1px solid #e0e0e3;
-  background: #fff;
+  background: #fff4d6;
+  color: #5c3b00;
   font-size: 12px;
+}
+
+.missing {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  gap: 4px;
+  padding: $space;
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
 }

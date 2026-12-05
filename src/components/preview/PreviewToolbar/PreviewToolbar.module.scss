@@ -2,6 +2,7 @@
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
@@ -12,7 +13,7 @@
 
 .url {
   flex: 1;
-  min-width: 0;
+  min-width: 180px;
   overflow: hidden;
   padding: 4px 10px;
   border-radius: 4px;
@@ -22,4 +23,22 @@
   font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  input {
+    accent-color: $color-action;
+  }
+}
+
+.pending {
+  margin-left: 4px;
+  color: #ffcb8b;
+  font-size: 10px;
 }
