@@ -30,7 +30,7 @@ PaletteKit에는 자체 서버 API가 없다. 이 문서는 **브라우저가 AI
    - (AI 채팅) 대화 내역 전체를 공급사의 여러 턴 메시지 형식(`user`/`assistant`)으로 보낸다. 앱이 보여 주는 질문 템플릿 첫 메시지는 AI 응답이 아니므로 보내지 않는다. 이전 AI 응답은 원문이 아니라 **검증을 통과한 JSON을 다시 직렬화한 문자열**로 보낸다.
    - (AI 채팅) 마지막 사용자 메시지 앞에 `<design_wiki>` 블록(없으면 생략)과 `<studio>` 블록(현재 카테고리, 현재 팔레트 7색 HEX)을 붙인다. 매 요청마다 다시 조립한다.
    - `<design_wiki>` 블록 — 문서마다 `### [Reference: wiki/<파일명>]` 머리말, 문서 사이 `---` 구분, 문자 수 예산 안에서 연관도 순
-   - (프로젝트 생성) 카테고리, 현재 팔레트, 프레임워크·스타일링, 커스텀 프롬프트
+   - (프로젝트 생성) `<design_wiki>` 블록과 `<project>` 블록(카테고리, 현재 팔레트 7색 HEX와 토큰 이름, 프레임워크·스타일링, 만들 수 있는 파일 경로 목록). 요청 사항(커스텀 프롬프트)이 있으면 `<request>` 블록에 넣는다. 아래 "프로젝트 생성 요청·처리"
    - `<design_wiki>`에는 앱 내장 wiki 문서만 넣는다. 사용자 기기의 파일·경로·OS 사용자명은 넣지 않는다 (앱은 사용자 파일을 읽지 않는다).
 
 ### 응답 스키마
@@ -47,8 +47,9 @@ PaletteKit에는 자체 서버 API가 없다. 이 문서는 **브라우저가 AI
   ]
 }
 ```
-- AI가 만드는 `files`: 기본 화면 파일, 색 토큰 파일, 핵심 UI 컴포넌트 2~3개. 파일 이름은 아래 "생성 파일 이름"을 따른다.
-- `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`은 AI가 만들지 않고 `templates.ts`의 정적 템플릿으로 쓴다.
+- AI가 만드는 `files`: 기본 화면 파일, 기본 화면 스타일(SCSS·CSS일 때), 핵심 UI 컴포넌트 2~3개. 파일 이름은 아래 "생성 파일 이름"과 "프로젝트 생성 요청·처리"를 따른다.
+- 색 토큰 파일은 AI가 만들지 않는다. 늘 코드 변환기(`codeExporter.exportPalette`)가 지금 팔레트로 만든다. AI 코드는 이 파일의 토큰 변수로만 색을 쓴다 (#31).
+- `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, 진입 스크립트는 AI가 만들지 않고 `templates.ts`의 정적 템플릿으로 쓴다.
 - API 키가 없으면 AI를 호출하지 않는다. 정적 템플릿과 색 토큰 파일, 그리고 템플릿에 들어 있는 기본 `App` 화면만 쓴다.
 - AI 파일의 `path`는 `src/` 하위 상대 경로만 허용한다 (`data.md`의 `GeneratedFile` 제약). 루트 파일은 정적 템플릿만 쓴다.
 
@@ -67,6 +68,31 @@ PaletteKit에는 자체 서버 API가 없다. 이 문서는 **브라우저가 AI
 - 색 토큰 파일 내용은 코드 변환기(`codeExporter.exportPalette`) 출력과 같다.
 - 루트 정적 파일: `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.gitignore`. 프로젝트 이름은 폴더명(OS 사용자명이 들어갈 수 있음) 대신 `palettekit-starter`로 고정한다.
 - 생성 결과는 위 파일에 정적 `setup.sh`·`setup.bat`을 더해 ZIP(`palettekit-starter.zip`)으로만 내려받는다. 앱 내장 wiki는 넣지 않는다 (#35).
+
+#### 프로젝트 생성 요청·처리 (#31)
+- 언제: API 키가 있으면 [프로젝트 생성]에서 AI 파일을 함께 만든다. 키가 없으면 AI를 부르지 않는다 (#30).
+- 요청 사항: 생성 창의 선택 입력란. 키가 있을 때만 보이고 500자까지 받는다. 메모리에만 두고 요청에만 쓴다 (`data.md` "커스텀 프롬프트").
+- `<design_wiki>`: AI 채팅과 같은 조립(`buildWikiContext`)을 지금 카테고리와 요청 사항의 낱말로 한다.
+- 시스템 프롬프트(생성용, 영어): 순수 JSON만, 아래 "AI가 만들 수 있는 경로"만, 색은 색 토큰 파일의 변수(`$pk-*`·`var(--pk-*)`·Tailwind `brand-*` class)로만 쓴다, 외부 패키지를 import하지 않는다(프레임워크 자체만), 설정 파일·색 토큰 파일·진입 스크립트를 만들지 않는다, 요청 사항이 이 규칙과 충돌하면 규칙을 따른다.
+- AI가 만들 수 있는 경로:
+
+| 구분 | React | Vue | Vanilla |
+| --- | --- | --- | --- |
+| 기본 화면 | `src/App.tsx` | `src/App.vue` | `src/app.ts` |
+| 컴포넌트 (2~3개) | `src/components/<PascalCase>.tsx` | `src/components/<PascalCase>.vue` | `src/components/<camelCase>.ts` |
+| 기본 화면 스타일 | SCSS `src/styles/app.scss`, CSS `src/styles/app.css` (Tailwind는 없음) | 같음 | 같음 |
+
+- 응답 검증 (위 "응답 처리 순서" 다음):
+  1. zod: `projectName`(문자열, 쓰지 않음. ZIP 이름은 `palettekit-starter` 고정), `rationale`(1,000자에서 자름), `files` 1~6개, 파일마다 `content` 60,000자 이하.
+  2. 정적 파일과 겹치는 경로(색 토큰 파일·진입 스크립트·루트 설정 파일)는 그 파일만 버리고 정적 파일을 쓴다.
+  3. 그 밖에 허용 경로 밖이거나 `..`·절대 경로이면, 또는 import가 허용 범위 밖이면 응답 전체를 검증 실패로 처리한다. 일부만 버리면 남은 파일이 버린 파일을 import해 깨진 프로젝트가 되기 때문이다.
+  4. import 허용 범위: 같은 프로젝트 `src/` 안의 상대 경로와 프레임워크 패키지(React `react`, Vue `vue`)만. 동적 `import()`·`require()`는 거부한다. 스타일 파일은 `@use`·`@import`로 `src/` 안 상대 경로(색 토큰 파일 포함)만, Tailwind 색 토큰 파일의 `tailwindcss`는 정적 파일이라 검사하지 않는다.
+  5. 통과한 AI 파일은 같은 경로의 정적 파일(기본 `App`, `app.scss`·`app.css`)을 대신한다.
+- 진행 표시: "요청 중 → 받는 중(받은 응답 글자 수) → ZIP 만드는 중 → 완료" 단계와 글자 수만 보인다. 응답 원문은 화면·로그에 넘기지 않는다. 생성 중에는 [중지]만 누를 수 있다.
+- 출력 잘림: 컴포넌트를 1개만 요청하는 지시를 더해 한 번 자동 재시도한다.
+- 실패(키 오류·한도·네트워크·시간 초과·잘림 재시도 후 실패·파싱·검증 실패·중지): 사유를 보여 주고 [다시 시도]와 [AI 없이 내려받기] 중에서 고르게 한다. 자동으로 내려받지 않는다. 401이면 키 설정도 안내한다.
+- 완료: ZIP을 내려받고, `rationale`을 텍스트로 보여 주며, 만든 파일 목록에서 AI 파일을 "AI"로 표시한다.
+- 시작값: 최대 출력 16,000 토큰, 타임아웃 120초. 모델은 AI 채팅과 같은 설정을 쓴다.
 
 #### AI 채팅 응답
 AI 응답 한 번은 **되묻기**(`question`) 또는 **후보 추천**(`recommendation`) 중 하나다 (`type`으로 구분하는 zod `discriminatedUnion`). 두 형식 모두 지금까지 파악한 요구 `brief`를 함께 돌려준다. 후보 하나는 `data.md`의 `PaletteCandidate`이고, 이전 설계의 단일 `PaletteRecommendation`(팔레트 + 근거 + 참고 배색 + 레퍼런스)에 `id`·`name`·`summary`를 더한 것이다. 실제 wiki로 써 보면서 필드를 조정할 수 있다.
@@ -202,14 +228,14 @@ AI 응답 한 번은 **되묻기**(`question`) 또는 **후보 추천**(`recomme
 | 사용자 중지 | [중지] 클릭 | 받은 부분을 버리고 "중지했습니다" 표시. 사용자 메시지는 남긴다 |
 | 공유 링크 해시 오류 | 잘못된 카테고리·HEX, 필드 누락 | 해시를 무시하고 기본 팔레트로 시작, 안내 토스트 |
 | 출력 잘림 | 출력 토큰 한도 | 재생성 안내 (파일 수 제한으로 예방) |
-| 경로 검증 실패 | 허용 루트 밖·`..` 포함 경로 | 해당 파일 쓰지 않고 안내 |
+| 경로 검증 실패 | 허용 루트 밖·`..` 포함 경로, 허용 밖 import | 프로젝트 생성: 정적 파일과 겹치는 경로는 그 파일만 버림, 그 밖은 응답 전체 실패 → [다시 시도]·[AI 없이 내려받기] (#31) |
 | 인앱 브라우저 접속 | 카카오톡·슬랙 등 앱 내부 브라우저 | Chrome·Edge 외부 브라우저 열기 안내 배너 |
 | API 키 없음 | 키 미설정 | AI 채팅 입력 대신 키 설정 안내, 프로젝트 생성은 AI 파일 없이 진행 |
 
 ## 구현 시 정할 항목 (PR에서 확인)
 설계 단계에서 정하지 않고, 구현하면서 정한 뒤 PR에서 확인받는다.
 - `AIAdapter` 공통 인터페이스: `checkConnection(credentials)`(#19)과 `streamChat(credentials, { system, messages, maxOutputTokens, timeoutMs, signal, onProgress })`(#16)으로 정했다. `streamChat`은 응답 텍스트 또는 내부 에러 종류(`invalid-key`·`forbidden`·`model-not-found`·`rate-limited`·`unavailable`·`network`·`timeout`·`aborted`·`truncated`·`unknown`)를 돌려준다. 응답 JSON 검증(`parseChatReply`)은 `parse-failed`·`invalid-response`로 실패를 알린다.
-- 생성 진행률: 키 없는 생성은 ZIP을 만드는 동안 "만드는 중"만 표시한다 (#30, #35). AI 생성의 진행률은 #31에서 정한다.
+- 생성 진행률: 키 없는 생성은 ZIP을 만드는 동안 "만드는 중"만 표시한다 (#30, #35). AI 생성은 단계와 받은 글자 수를 표시한다 (#31, 위 "프로젝트 생성 요청·처리").
 - 공급사별 기본 모델: 각 공급사의 중간급 모델을 기본으로 두고 사용자가 바꿀 수 있게 한다. 모델 ID는 구현할 때 공식 문서로 확인한다 (`../../.claude/wiki/integrations.md`).
 - 시작값: AI 채팅은 최대 출력 약 4천 토큰(후보 3개 기준)·타임아웃 60초, 프로젝트 생성은 약 1만 6천 토큰·120초. 써 보면서 조정한다.
 - AI 채팅 응답의 글자 길이 상한(`message`·`name`·`summary`·`rationale`) (#17)

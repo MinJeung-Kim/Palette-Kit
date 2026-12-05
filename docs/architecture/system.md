@@ -284,17 +284,21 @@ sequenceDiagram
   participant A as AI 어댑터
   participant Z as ZIP 래퍼
   Note over U,M: 키 없이도 연다. 키가 없으면 AI 요청 없이 정적 템플릿·색 토큰만 담는다
-  U->>M: 프레임워크·스타일 선택 후 [ZIP 내려받기]
-  M->>H: ProjectScaffoldSpec
-  H->>T: 정적 템플릿 파일 목록
+  U->>M: 프레임워크·스타일·요청 사항(키가 있을 때, 선택) 후 [생성]
+  M->>H: ProjectScaffoldSpec + 요청 사항
+  H->>T: 정적 템플릿 파일 목록 (색 토큰 파일은 늘 정적)
   opt 키가 있으면 (#31)
-    H->>A: App · 테마 파일 · 컴포넌트 2~3개 생성 요청 (stream)
-    A-->>H: 진행률 / files[] (경로 검증)
+    H->>A: App · 기본 화면 스타일 · 컴포넌트 2~3개 생성 요청 (stream, <design_wiki> 포함)
+    A-->>H: 받은 글자 수 / files[] (경로·import 검증)
+    alt 실패 (키·한도·잘림 재시도 후·검증)
+      H-->>U: 사유 + [다시 시도] · [AI 없이 내려받기]
+    end
   end
-  H->>Z: 템플릿 + AI 파일 + setup 스크립트
+  H->>Z: 템플릿 + AI 파일(같은 경로는 AI가 대신) + setup 스크립트
   Z-->>U: palettekit-starter.zip 내려받기
-  H-->>U: 완료 · rationale 표시
+  H-->>U: 완료 · rationale · AI 파일 표시
 ```
+- 생성 창은 키가 있으면 "AI 요청 사항(선택)" 입력란과 [AI로 생성] 버튼을, 없으면 [ZIP 내려받기]를 보여 준다. 생성 중에는 단계와 받은 글자 수, [중지]만 보인다. 세부 규칙은 `api.md` "프로젝트 생성 요청·처리"다 (#31).
 
 ### 5. 메모리 작업 공간 (#33, #34)
 ```mermaid
