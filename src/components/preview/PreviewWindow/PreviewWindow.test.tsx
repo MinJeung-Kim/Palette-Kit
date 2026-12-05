@@ -1,42 +1,53 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { previewStateToHash } from '@/core/previewState';
-import type { ColorPalette } from '@/types/palettekit';
+import { RUN_MESSAGE, type RunRequest } from '@/core/runProtocol';
+import { PREVIEW_CHANNEL_NAME } from '@/core/runMessages';
 import { PreviewWindow } from './PreviewWindow';
 
-const PALETTE: ColorPalette = {
-  background: '#F5F7FA',
-  surface: '#FAFBFC',
-  primary: '#2D3A6F',
-  secondary: '#4C61B6',
-  accent: '#6F622D',
-  textPrimary: '#0F172A',
-  textMuted: '#5B617B',
+const REQUEST: RunRequest = {
+  type: RUN_MESSAGE.run,
+  runId: 3,
+  entry: 'preview/poster.html',
+  files: [{ path: 'preview/poster.html', kind: 'text', content: '<h1>포스터</h1>' }],
+  force: false,
 };
 
 describe('PreviewWindow', () => {
+  const channels: BroadcastChannel[] = [];
   afterEach(() => {
-    window.location.hash = '';
+    channels.splice(0).forEach((channel) => channel.close());
   });
 
-  it('주소 해시의 카테고리·팔레트로 프리뷰를 그린다', () => {
-    window.location.hash = previewStateToHash({ category: 'poster', palette: PALETTE });
+  /** 작업 공간 탭 흉내: 새 탭이 인사하면 실행 요청을 보낸다 */
+  function workspaceTab(message: unknown) {
+    const channel = new BroadcastChannel(PREVIEW_CHANNEL_NAME);
+    channels.push(channel);
+    channel.addEventListener('message', (event: MessageEvent<unknown>) => {
+      if (typeof event.data === 'object' && event.data !== null && 'type' in event.data) {
+        if (event.data.type === 'hello') channel.postMessage(message);
+      }
+    });
+  }
+
+  it('작업 공간 탭이 보낸 실행 요청을 받아 샌드박스 iframe으로 실행한다', async () => {
+    workspaceTab({ type: 'run', request: REQUEST });
     render(<PreviewWindow />);
 
-    expect(screen.getByRole('status', { name: '프리뷰 주소' })).toHaveTextContent(
-      'Preview: /poster',
+    expect(await screen.findByRole('status', { name: '프리뷰 주소' })).toHaveTextContent(
+      '/preview/poster.html',
     );
-    expect(
-      screen.getByRole('region', { name: '프리뷰 화면' }).style.getPropertyValue('--pk-primary'),
-    ).toBe('#2D3A6F');
+    const frame = screen.getByTitle('프리뷰 화면');
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(frame.getAttribute('src')).toBe('/runner.html');
   });
 
-  it('해시가 없거나 잘못되면 작업 공간에서 열라고 안내한다', () => {
-    window.location.hash = '#c=admin&primary=red';
+  it('형식이 다른 메시지는 무시하고 작업 공간에서 열라고 안내한다', async () => {
+    workspaceTab({ type: 'run', request: { ...REQUEST, entry: 42 } });
     render(<PreviewWindow />);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
     expect(screen.getByRole('heading', { name: 'PaletteKit 프리뷰' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '프리뷰 화면' })).not.toBeInTheDocument();
+    expect(screen.queryByTitle('프리뷰 화면')).not.toBeInTheDocument();
   });
 });

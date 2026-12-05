@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+import { previewPrimary } from './preview.js';
 
 const PALETTE_KEYS = [
   'background',
@@ -9,12 +11,6 @@ const PALETTE_KEYS = [
   'textPrimary',
   'textMuted',
 ];
-
-function previewPrimary(page: Page) {
-  return page
-    .getByRole('region', { name: '프리뷰 화면' })
-    .evaluate((el) => el.style.getPropertyValue('--pk-primary'));
-}
 
 test.describe('팔레트 공유 링크', () => {
   test('복사한 링크를 다른 탭에서 열면 같은 카테고리·팔레트가 적용되고 해시는 지워진다', async ({
@@ -44,7 +40,7 @@ test.describe('팔레트 공유 링크', () => {
       '공유받은 팔레트',
     );
     await expect(receiver.getByRole('status', { name: '프리뷰 주소' })).toHaveText(
-      'Preview: /poster',
+      '/preview/poster.html',
     );
     await expect.poll(() => previewPrimary(receiver)).toBe(senderPrimary);
     await expect.poll(() => new URL(receiver.url()).hash).toBe('');
@@ -60,7 +56,9 @@ test.describe('팔레트 공유 링크', () => {
       page.getByText('공유 링크 형식이 올바르지 않아 기본 팔레트로 시작합니다'),
     ).toBeVisible();
     await expect(page.getByRole('status', { name: '팔레트 출처' })).toHaveText('색채학 조화');
-    await expect(page.getByRole('status', { name: '프리뷰 주소' })).toHaveText('Preview: /landing');
+    await expect(page.getByRole('status', { name: '프리뷰 주소' })).toHaveText(
+      '/preview/landing.html',
+    );
     await expect.poll(() => new URL(page.url()).hash).toBe('');
   });
 });

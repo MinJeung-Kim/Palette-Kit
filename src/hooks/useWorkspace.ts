@@ -19,7 +19,7 @@ import {
 import { downloadBlob } from '@/lib/download';
 import { readFileAsDataUrl, readFileAsText } from '@/lib/fileReader';
 import { createZipBlob } from '@/lib/zip';
-import { type StudioStore, useStudioStore, type WorkspaceChange } from '@/store/useStudioStore';
+import { useStudioStore, type WorkspaceChange } from '@/store/useStudioStore';
 import { usePalette } from './usePalette';
 
 export const WORKSPACE_ZIP_FILE_NAME = 'palettekit-workspace.zip';
@@ -32,21 +32,10 @@ export interface UploadOutcome {
   rejected: { name: string; error: WorkspaceError }[];
 }
 
-/** 아래 편집기에서 연 스타일 파일의 형식. HTML 출력 파일이 이 형식의 스타일을 연결한다 */
-function contentContextOf(
-  state: Pick<StudioStore, 'workspace' | 'bottomPane'>,
-  palette: ContentContext['palette'],
-): ContentContext {
-  const active = state.bottomPane.active;
-  const origin = active === null ? null : (findFile(state.workspace, active)?.origin ?? null);
-  return { palette, styleFormat: origin?.kind === 'style' ? origin.format : null };
-}
-
 export function useWorkspace() {
   const palette = usePalette();
   const workspace = useStudioStore((s) => s.workspace);
-  const bottomPane = useStudioStore((s) => s.bottomPane);
-  const context = contentContextOf({ workspace, bottomPane }, palette);
+  const context: ContentContext = { palette };
 
   const contentOf = (path: string): string => {
     const file = findFile(workspace, path);

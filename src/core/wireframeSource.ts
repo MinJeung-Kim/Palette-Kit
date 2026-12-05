@@ -1,53 +1,28 @@
-// HTML 편집기에 처음 보여 줄 카테고리별 와이어프레임 구조 (고치기 전까지 팔레트·카테고리에서 계산한다).
-// 프리뷰 와이어프레임 컴포넌트(components/preview/PreviewStage/wireframes)와 같은 구조를 요약한 것이다.
-// 아래 편집기에서 고른 스타일 형식에 맞춰 스타일시트 연결 코드와 본문 클래스를 바꾼다.
-import type { DesignCategory, StyleFormat } from '@/types/palettekit';
-import { STYLE_FILE_NAMES } from './categories';
+// 작업 공간의 카테고리 출력 HTML과 레이아웃 스타일 (#39, ADR 0010).
+// 프리뷰는 이 파일을 실행용 샌드박스에서 그대로 실행하므로, 완전한 HTML 문서로 만들고
+// 색은 ../tokens.css의 --pk-* 변수, 레이아웃은 wireframe.css로 칠한다.
+import type { DesignCategory } from '@/types/palettekit';
+import { CATEGORY_LABELS, STYLE_FILE_NAMES } from './categories';
 
 /** 와이어프레임 HTML이 들어 있는 출력 폴더 */
 export const PREVIEW_DIR = 'preview';
 
-/** 아래 편집기에 열린 스타일 파일이 없을 때 기준으로 삼는 형식 */
-const DEFAULT_STYLE_FORMAT: StyleFormat = 'css';
+/** 와이어프레임 레이아웃 스타일 파일 이름 (preview/ 안) */
+export const WIREFRAME_CSS_NAME = 'wireframe.css';
 
-/** semantic: 의미 클래스(.gnb 등)를 스타일시트에서 칠한다. utility: Tailwind 유틸리티 클래스로 칠한다. */
-type MarkupStyle = 'semantic' | 'utility';
-
-const MARKUP_STYLES: Record<StyleFormat, MarkupStyle> = {
-  css: 'semantic',
-  scss: 'semantic',
-  tailwind: 'utility',
-  'tailwind-v3': 'utility',
-};
-
-// 와이어프레임 HTML은 preview/ 안에 있고 스타일 파일은 출력 루트에 있으므로 한 단계 위를 가리킨다.
-// SCSS·Tailwind v3 출력은 브라우저가 바로 읽지 못하므로 빌드 결과 CSS를 연결한다.
-const STYLESHEET_LINKS: Record<StyleFormat, readonly string[]> = {
-  css: [`<link rel="stylesheet" href="../${STYLE_FILE_NAMES.css}" />`],
-  scss: [
-    `<!-- ${STYLE_FILE_NAMES.scss}는 스타일시트에서 @use로 불러오고, Sass로 컴파일한 CSS를 연결합니다 -->`,
-    '<link rel="stylesheet" href="../style.css" />',
-  ],
-  tailwind: [
-    `<!-- Tailwind v4(Vite 플러그인·CLI)가 ${STYLE_FILE_NAMES.tailwind}을 빌드합니다 -->`,
-    `<link rel="stylesheet" href="../${STYLE_FILE_NAMES.tailwind}" />`,
-  ],
-  'tailwind-v3': [
-    `<!-- ${STYLE_FILE_NAMES['tailwind-v3']}(v3)로 빌드한 CSS를 연결합니다 -->`,
-    '<link rel="stylesheet" href="../output.css" />',
-  ],
-};
-
-const SEMANTIC_HTML: Record<DesignCategory, readonly string[]> = {
+const BODY_HTML: Record<DesignCategory, readonly string[]> = {
   landing: [
     '<header class="gnb">',
-    '  <a class="logo" href="/">Brand</a>',
+    '  <a class="logo" href="#top">Brand</a>',
     '  <a class="cta" href="#start">시작하기</a>',
     '</header>',
     '<section class="hero">',
-    '  <h1>팀의 색을 한 번에</h1>',
-    '  <p>60-30-10 배색으로 만든 히어로 섹션 예시</p>',
-    '  <a class="btn" href="#start">무료로 시작</a>',
+    '  <div>',
+    '    <h1>팀의 색을 한 번에</h1>',
+    '    <p>60-30-10 배색으로 만든 히어로 섹션 예시</p>',
+    '    <a class="btn" href="#start">무료로 시작</a>',
+    '  </div>',
+    '  <div class="art" aria-hidden="true"></div>',
     '</section>',
     '<section class="features">',
     '  <article>피처 카드 1</article>',
@@ -56,117 +31,63 @@ const SEMANTIC_HTML: Record<DesignCategory, readonly string[]> = {
     '</section>',
   ],
   dashboard: [
-    '<aside class="sidebar">',
-    '  <a aria-current="page">개요</a>',
-    '  <a>리포트</a>',
-    '</aside>',
-    '<main>',
-    '  <section class="kpis">',
-    '    <div class="kpi">매출 <b>1,240</b></div>',
-    '    <div class="kpi">방문 <b>8,310</b></div>',
-    '    <div class="kpi">전환 <b>3.2%</b></div>',
-    '    <div class="kpi">이탈 <b>41%</b></div>',
-    '  </section>',
-    '  <figure class="chart" aria-label="주간 매출"></figure>',
-    '</main>',
+    '<div class="dashboard">',
+    '  <aside class="side" aria-hidden="true">',
+    '    <i class="active"></i><i></i><i></i><i></i><i></i>',
+    '  </aside>',
+    '  <main>',
+    '    <section class="kpis">',
+    '      <div class="kpi">매출 <b>1,240</b></div>',
+    '      <div class="kpi">방문 <b>8,310</b></div>',
+    '      <div class="kpi">전환 <b>3.2%</b></div>',
+    '      <div class="kpi">이탈 <b>41%</b></div>',
+    '    </section>',
+    '    <figure class="chart" role="img" aria-label="주간 매출 차트 예시">',
+    '      <span class="h40"></span><span class="h65"></span><span class="h50"></span>',
+    '      <span class="h90 hi"></span><span class="h60"></span><span class="h75"></span>',
+    '    </figure>',
+    '  </main>',
+    '</div>',
   ],
   poster: [
-    '<article class="poster">  <!-- aspect-ratio: 1 / 1.414 -->',
-    '  <h1>COLOR<br>WEEK<br>2026</h1>',
+    '<article class="poster">',
+    '  <h1>COLOR<br />WEEK<br />2026</h1>',
     '  <div class="shape" aria-hidden="true"></div>',
-    '  <p class="meta">12.20 SAT · 성수 갤러리</p>',
+    '  <p class="meta">12.20 SAT · 성수 갤러리 · A4 1:1.414</p>',
     '</article>',
-    '',
-    '@media print {',
-    '  .poster { width: 210mm; height: 297mm; }',
-    '}',
   ],
   mobile: [
-    '<div class="device">  <!-- 375 × 812 -->',
-    '  <div class="status-bar"></div>',
+    '<div class="phone">',
+    '  <div class="status-bar" aria-hidden="true"></div>',
     '  <header class="app-bar">홈</header>',
-    '  <ul class="stories">…</ul>',
-    '  <ul class="feed">',
-    '    <li>카드</li><li>카드</li><li>카드</li>',
-    '  </ul>',
-    '  <nav class="tab-bar">홈 · 검색 · 저장 · 내 정보</nav>',
-    '  <button class="fab" aria-label="새 글"></button>',
+    '  <div class="stories" aria-hidden="true"><span></span><span></span><span></span><span></span></div>',
+    '  <div class="item"></div>',
+    '  <div class="item"></div>',
+    '  <div class="item"></div>',
+    '  <nav class="tab-bar" aria-hidden="true"></nav>',
+    '  <span class="fab" aria-hidden="true"></span>',
     '</div>',
   ],
 };
 
-// 색 클래스는 codeExporter의 Tailwind 출력(v4 --color-brand-*, v3 brand.*)이 만드는 이름을 쓴다.
-// 투명도·크기는 v3 기본 스케일에도 있는 값만 써서 두 버전에서 같은 마크업이 동작하게 한다.
-const FEATURE_CARD = 'rounded-lg bg-brand-surface p-3 text-xs text-brand-text-muted';
-const KPI_CARD = 'rounded-lg bg-brand-surface p-2.5 text-xs text-brand-text-muted';
-const KPI_VALUE = 'block text-base text-brand-text';
-const FEED_ITEM = 'h-11 rounded-md bg-brand-surface';
-
-const UTILITY_HTML: Record<DesignCategory, readonly string[]> = {
-  landing: [
-    '<header class="flex items-center justify-between rounded-lg bg-brand-surface px-3 py-2.5">',
-    '  <a class="font-bold text-brand-primary" href="/">Brand</a>',
-    '  <a class="rounded-md bg-brand-accent px-3 py-1 text-xs font-bold text-brand-on-accent" href="#start">시작하기</a>',
-    '</header>',
-    '<section class="py-4">',
-    '  <h1 class="mb-2 text-2xl font-bold text-brand-text">팀의 색을 한 번에</h1>',
-    '  <p class="mb-3 text-sm text-brand-text-muted">60-30-10 배색으로 만든 히어로 섹션 예시</p>',
-    '  <a class="inline-block rounded-md bg-brand-primary px-3.5 py-2 text-sm font-bold text-brand-on-primary" href="#start">무료로 시작</a>',
-    '</section>',
-    '<section class="grid gap-2.5 sm:grid-cols-3">',
-    `  <article class="${FEATURE_CARD}">피처 카드 1</article>`,
-    `  <article class="${FEATURE_CARD}">피처 카드 2</article>`,
-    `  <article class="${FEATURE_CARD}">피처 카드 3</article>`,
-    '</section>',
-  ],
-  dashboard: [
-    '<aside class="rounded-lg bg-brand-surface p-2.5">',
-    '  <a class="block rounded bg-brand-primary px-2 py-1 text-brand-on-primary" aria-current="page">개요</a>',
-    '  <a class="block px-2 py-1 text-brand-text-muted">리포트</a>',
-    '</aside>',
-    '<main>',
-    '  <section class="mb-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">',
-    `    <div class="${KPI_CARD}">매출 <b class="${KPI_VALUE}">1,240</b></div>`,
-    `    <div class="${KPI_CARD}">방문 <b class="${KPI_VALUE}">8,310</b></div>`,
-    `    <div class="${KPI_CARD}">전환 <b class="${KPI_VALUE}">3.2%</b></div>`,
-    `    <div class="${KPI_CARD}">이탈 <b class="${KPI_VALUE}">41%</b></div>`,
-    '  </section>',
-    '  <figure class="h-36 rounded-lg bg-brand-surface" aria-label="주간 매출"></figure>',
-    '</main>',
-  ],
-  poster: [
-    '<article class="flex aspect-[1/1.414] flex-col justify-between bg-brand-primary p-5 text-brand-on-primary print:h-[297mm] print:w-[210mm]">',
-    '  <h1 class="text-4xl font-bold leading-none">COLOR<br>WEEK<br>2026</h1>',
-    '  <div class="h-24 w-24 self-end rounded-full bg-brand-accent" aria-hidden="true"></div>',
-    '  <p class="text-xs opacity-80">12.20 SAT · 성수 갤러리</p>',
-    '</article>',
-  ],
-  mobile: [
-    '<div class="relative flex h-[812px] w-[375px] flex-col gap-2 bg-brand-bg p-2.5">',
-    '  <div class="h-2.5 rounded bg-brand-text-muted/25"></div>',
-    '  <header class="rounded-md bg-brand-surface px-2 py-1 text-xs font-bold text-brand-text">홈</header>',
-    '  <ul class="flex gap-1.5">…</ul>',
-    '  <ul class="space-y-2">',
-    `    <li class="${FEED_ITEM}">카드</li>`,
-    `    <li class="${FEED_ITEM}">카드</li>`,
-    `    <li class="${FEED_ITEM}">카드</li>`,
-    '  </ul>',
-    '  <nav class="mt-auto rounded-lg bg-brand-surface p-2 text-xs text-brand-text-muted">홈 · 검색 · 저장 · 내 정보</nav>',
-    '  <button class="absolute bottom-14 right-4 h-9 w-9 rounded-full bg-brand-accent" aria-label="새 글"></button>',
-    '</div>',
-  ],
-};
-
-const MARKUP: Record<MarkupStyle, Record<DesignCategory, readonly string[]>> = {
-  semantic: SEMANTIC_HTML,
-  utility: UTILITY_HTML,
-};
-
-/** 카테고리 와이어프레임 HTML. 스타일 형식이 없으면(열린 스타일 탭 없음) CSS 기준으로 보여 준다. */
-export function wireframeHtml(category: DesignCategory, format: StyleFormat | null): string {
-  const styleFormat = format ?? DEFAULT_STYLE_FORMAT;
-  const body = MARKUP[MARKUP_STYLES[styleFormat]][category];
-  return [...STYLESHEET_LINKS[styleFormat], '', ...body].join('\n');
+/** 카테고리 와이어프레임 HTML 문서. 스타일은 출력 루트의 tokens.css(색)와 wireframe.css(레이아웃)다 */
+export function wireframeHtml(category: DesignCategory): string {
+  return [
+    '<!doctype html>',
+    '<html lang="ko">',
+    '<head>',
+    '  <meta charset="utf-8" />',
+    '  <meta name="viewport" content="width=device-width, initial-scale=1" />',
+    `  <title>${CATEGORY_LABELS[category]}</title>`,
+    `  <link rel="stylesheet" href="../${STYLE_FILE_NAMES.css}" />`,
+    `  <link rel="stylesheet" href="${WIREFRAME_CSS_NAME}" />`,
+    '</head>',
+    `<body class="pk-${category}">`,
+    ...BODY_HTML[category].map((line) => `  ${line}`),
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
 }
 
 /** 폴더를 뺀 와이어프레임 파일 이름 (파일 트리의 preview 폴더 안에 보인다) */
@@ -178,3 +99,75 @@ export function wireframeBaseName(category: DesignCategory): string {
 export function wireframeFileName(category: DesignCategory): string {
   return `${PREVIEW_DIR}/${wireframeBaseName(category)}`;
 }
+
+/** 출력 루트 기준 레이아웃 스타일 파일 경로 */
+export const WIREFRAME_CSS_PATH = `${PREVIEW_DIR}/${WIREFRAME_CSS_NAME}`;
+
+/** 와이어프레임 레이아웃. 색은 --pk-* 변수로만 칠한다 (팔레트와 무관한 고정 내용) */
+export const WIREFRAME_CSS = `/* 와이어프레임 레이아웃. 색은 ../tokens.css의 --pk-* 변수로 칠합니다. */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 18px;
+  background: var(--pk-bg);
+  color: var(--pk-text);
+  font-family: "Noto Sans KR", system-ui, sans-serif;
+}
+
+a { color: inherit; }
+
+/* 랜딩페이지 */
+.pk-landing { display: grid; gap: 18px; align-content: start; }
+.gnb { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; background: var(--pk-surface); }
+.logo { display: block; width: 64px; height: 14px; border-radius: 3px; background: var(--pk-primary); font-size: 0; }
+.cta { padding: 5px 12px; border-radius: 5px; background: var(--pk-accent); color: var(--pk-on-accent); font-size: 12px; font-weight: 700; text-decoration: none; }
+.hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
+.hero h1 { margin: 0 0 8px; font-size: 24px; }
+.hero p { margin: 0 0 12px; color: var(--pk-text-muted); font-size: 13px; }
+.btn { display: inline-block; padding: 8px 14px; border-radius: 6px; background: var(--pk-primary); color: var(--pk-on-primary); font-size: 13px; font-weight: 700; text-decoration: none; }
+.art { min-height: 120px; border-radius: 8px; background: var(--pk-secondary); opacity: 0.35; }
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.features article { min-height: 70px; padding: 12px; border-radius: 8px; background: var(--pk-surface); color: var(--pk-text-muted); font-size: 12px; }
+
+/* 대시보드 */
+.dashboard { display: grid; grid-template-columns: 90px 1fr; gap: 10px; }
+.side { min-height: 280px; padding: 10px; border-radius: 8px; background: var(--pk-surface); }
+.side i { display: block; height: 9px; margin-bottom: 10px; border-radius: 3px; background: var(--pk-text-muted); opacity: 0.35; }
+.side .active { background: var(--pk-primary); opacity: 1; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.kpi { padding: 10px; border-radius: 8px; background: var(--pk-surface); color: var(--pk-text-muted); font-size: 12px; }
+.kpi b { display: block; color: var(--pk-text); font-size: 16px; }
+.chart { display: flex; align-items: flex-end; gap: 8px; height: 140px; margin: 0; padding: 10px; border-radius: 8px; background: var(--pk-surface); }
+.chart span { flex: 1; border-radius: 3px 3px 0 0; background: var(--pk-primary); opacity: 0.6; }
+.chart .hi { background: var(--pk-accent); opacity: 1; }
+.h40 { height: 40%; } .h50 { height: 50%; } .h60 { height: 60%; }
+.h65 { height: 65%; } .h75 { height: 75%; } .h90 { height: 90%; }
+
+/* 포스터 (A4 비율) */
+.poster { display: flex; flex-direction: column; justify-content: space-between; max-width: 300px; aspect-ratio: 1 / 1.414; margin: 0 auto; padding: 20px; border-radius: 4px; background: var(--pk-primary); color: var(--pk-on-primary); }
+.poster h1 { margin: 0; font-size: 36px; line-height: 1.05; }
+.shape { align-self: flex-end; width: 90px; height: 90px; border-radius: 50%; background: var(--pk-accent); }
+.meta { margin: 0; font-size: 11px; opacity: 0.85; }
+
+@media print {
+  .poster { width: 210mm; max-width: none; height: 297mm; }
+}
+
+/* 모바일 앱 (375×812 프레임 축소판) */
+.phone { position: relative; display: flex; flex-direction: column; gap: 8px; width: 220px; height: 420px; margin: 0 auto; padding: 10px; border: 7px solid #1d1d1f; border-radius: 28px; background: var(--pk-bg); }
+.status-bar { height: 10px; border-radius: 3px; background: var(--pk-text-muted); opacity: 0.25; }
+.app-bar { padding: 4px 8px; border-radius: 6px; background: var(--pk-surface); font-size: 12px; font-weight: 700; }
+.stories { display: flex; gap: 6px; }
+.stories span { width: 40px; height: 40px; border-radius: 50%; background: var(--pk-secondary); opacity: 0.5; }
+.item { height: 44px; border-radius: 6px; background: var(--pk-surface); }
+.tab-bar { height: 34px; margin-top: auto; border-radius: 8px; background: var(--pk-surface); }
+.fab { position: absolute; right: 16px; bottom: 58px; width: 34px; height: 34px; border-radius: 50%; background: var(--pk-accent); }
+
+/* 프리뷰 폭이 좁으면(모바일 폭 등) 칸을 한 줄로 쌓는다 */
+@media (max-width: 520px) {
+  .hero, .features, .dashboard { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .side { min-height: 0; }
+}
+`;

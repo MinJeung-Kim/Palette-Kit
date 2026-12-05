@@ -153,7 +153,7 @@ describe('AI 채팅', () => {
       // AI가 준 흰 글자색은 크림 바탕에서 대비가 모자라 다시 고른다
       expect(screen.getByRole('list', { name: '현재 팔레트' })).toHaveTextContent('#0F172A');
       expect(screen.getByRole('status', { name: '프리뷰 주소' })).toHaveTextContent(
-        'Preview: /poster',
+        '/preview/poster.html',
       );
       expect(within(card).getByRole('button', { name: '적용됨' })).toBeDisabled();
 

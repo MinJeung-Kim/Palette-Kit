@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { currentFileOf, INITIAL_STUDIO_STATE, useStudioStore } from './useStudioStore';
 
 const store = () => useStudioStore.getState();
+const page = (category: string) => `preview/${category}.html`;
 const SCSS_PATH = '_palette.scss';
 const TW_PATH = 'tailwind.css';
 
@@ -12,6 +13,16 @@ describe('useStudioStore', () => {
   });
 
   describe('프리뷰 방문 기록', () => {
+    it('위 편집기에서 HTML을 열면 프리뷰도 그 페이지로 가고, 출력 HTML이면 카테고리를 맞춘다', () => {
+      store().openFile(page('mobile'));
+      expect(store()).toMatchObject({ previewPage: page('mobile'), category: 'mobile' });
+      store().openFile('tokens.css');
+      expect(store().previewPage).toBe(page('mobile'));
+      store().goBack();
+      expect(store()).toMatchObject({ previewPage: page('landing'), category: 'landing' });
+      expect(store().topPane.active).toBe(page('landing'));
+    });
+
     it('랜딩 → 대시보드 → 포스터로 이동한 뒤 뒤로 가면 대시보드다', () => {
       store().navigate('dashboard');
       store().navigate('poster');
@@ -27,14 +38,14 @@ describe('useStudioStore', () => {
       store().goBack();
       store().navigate('mobile');
 
-      expect(store().history).toEqual(['landing', 'dashboard', 'mobile']);
+      expect(store().history).toEqual([page('landing'), page('dashboard'), page('mobile')]);
       store().goForward();
       expect(store().category).toBe('mobile');
     });
 
     it('같은 카테고리로 이동하면 기록을 쌓지 않는다', () => {
       store().navigate('landing');
-      expect(store().history).toEqual(['landing']);
+      expect(store().history).toEqual([page('landing')]);
     });
 
     it('기록의 처음·끝에서는 뒤로·앞으로 가도 바뀌지 않는다', () => {
@@ -49,16 +60,17 @@ describe('useStudioStore', () => {
     const CSS = 'tokens.css';
     const SCSS = '_palette.scss';
     const TW = 'tailwind.css';
+    const LAYOUT = 'preview/wireframe.css';
     const LANDING = 'preview/landing.html';
 
-    it('처음에는 위에 지금 카테고리 HTML, 아래에 스타일 파일 3개가 열려 있다', () => {
+    it('처음에는 위에 지금 카테고리 HTML, 아래에 tokens.css·wireframe.css와 스타일 파일 2개가 열려 있다', () => {
       expect(store().topPane).toEqual({ tabs: [LANDING], active: LANDING });
-      expect(store().bottomPane).toEqual({ tabs: [CSS, SCSS, TW], active: CSS });
+      expect(store().bottomPane).toEqual({ tabs: [CSS, LAYOUT, SCSS, TW], active: CSS });
     });
 
     it('활성 탭을 닫으면 오른쪽 탭이 활성화된다', () => {
       store().closeFile(CSS);
-      expect(store().bottomPane).toEqual({ tabs: [SCSS, TW], active: SCSS });
+      expect(store().bottomPane).toEqual({ tabs: [LAYOUT, SCSS, TW], active: LAYOUT });
     });
 
     it('마지막 탭이 활성인데 닫으면 왼쪽 탭이 활성화된다', () => {
@@ -68,14 +80,14 @@ describe('useStudioStore', () => {
     });
 
     it('탭을 모두 닫으면 활성 탭이 없다', () => {
-      for (const path of [CSS, SCSS, TW]) store().closeFile(path);
+      for (const path of [CSS, LAYOUT, SCSS, TW]) store().closeFile(path);
       expect(store().bottomPane).toEqual({ tabs: [], active: null });
     });
 
     it('닫은 탭을 다시 열면 끝에 추가되고 활성화된다', () => {
       store().closeFile(CSS);
       store().openFile(CSS);
-      expect(store().bottomPane).toEqual({ tabs: [SCSS, TW, CSS], active: CSS });
+      expect(store().bottomPane).toEqual({ tabs: [LAYOUT, SCSS, TW, CSS], active: CSS });
     });
 
     it('스타일 파일은 아래, HTML은 위 편집기에서 열린다', () => {
@@ -132,7 +144,11 @@ describe('useStudioStore', () => {
       const removed = deleteEntry(store().workspace, 'tokens.css');
       if (!removed.ok) throw new Error('delete failed');
       store().updateWorkspace(removed.workspace, { removed: 'tokens.css' });
-      expect(store().bottomPane).toEqual({ tabs: [SCSS_PATH, TW_PATH], active: SCSS_PATH });
+      expect(store().bottomPane).toEqual({
+        tabs: ['pages/wireframe.css', SCSS_PATH, TW_PATH],
+        active: 'pages/wireframe.css',
+      });
+      expect(store().previewPage).toBe('pages/landing.html');
     });
 
     it('처음 상태로 되돌리면 작업 공간과 탭이 처음과 같다', () => {
@@ -163,7 +179,7 @@ describe('useStudioStore', () => {
     it('후보를 적용하면 그 카테고리로 이동하고, 카테고리가 없으면 현재 카테고리를 유지한다', () => {
       store().applyPalette(APPLIED, 'poster');
       expect(store()).toMatchObject({ appliedPalette: APPLIED, category: 'poster' });
-      expect(store().history).toEqual(['landing', 'poster']);
+      expect(store().history).toEqual([page('landing'), page('poster')]);
 
       store().applyPalette({ ...APPLIED, candidateKey: '3:b' }, null);
       expect(store()).toMatchObject({
@@ -176,7 +192,7 @@ describe('useStudioStore', () => {
       store().applyPalette(APPLIED, 'landing');
 
       expect(store().appliedPalette).toEqual(APPLIED);
-      expect(store().history).toEqual(['landing']);
+      expect(store().history).toEqual([page('landing')]);
     });
 
     it('기준색이나 조화 규칙을 바꾸면 색채학 팔레트로 돌아간다', () => {

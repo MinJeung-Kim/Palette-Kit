@@ -40,6 +40,7 @@ export function fileKindOf(file: WorkspaceFile): FileKind {
   if (file.kind === 'image') return 'image';
   if (file.origin?.kind === 'style') return STYLE_FILE_KINDS[file.origin.format];
   if (file.origin?.kind === 'html') return 'html';
+  if (file.origin?.kind === 'layout') return 'css';
   const name = baseName(file.path);
   const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
   return EXTENSION_KINDS[ext] ?? 'text';

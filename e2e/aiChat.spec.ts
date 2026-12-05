@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 
+import { previewPrimary } from './preview.js';
+
 // 실제 공급사는 호출하지 않는다. 브라우저 요청을 가로채 SSE 응답을 흉내 낸다.
 // 테스트 전용 가짜 키·가짜 응답이다 (.claude/rules/privacy.md).
 const FAKE_KEY = 'sk-test-0000';
@@ -8,7 +10,13 @@ const CORS_HEADERS = {
   'access-control-allow-headers': '*',
 };
 
-const BRIEF = { category: 'poster', subject: '성수동 베이커리', moods: ['따뜻한'], mustUse: [], avoid: [] };
+const BRIEF = {
+  category: 'poster',
+  subject: '성수동 베이커리',
+  moods: ['따뜻한'],
+  mustUse: [],
+  avoid: [],
+};
 
 function candidate(id: string, name: string, primary: string) {
   return {
@@ -36,7 +44,10 @@ const REPLIES = [
     type: 'recommendation',
     message: '후보 2개입니다.',
     brief: BRIEF,
-    candidates: [candidate('a', '모카 베이커리', '#8B6B5A'), candidate('b', '러스트 레트로', '#9C4521')],
+    candidates: [
+      candidate('a', '모카 베이커리', '#8B6B5A'),
+      candidate('b', '러스트 레트로', '#9C4521'),
+    ],
   },
 ];
 
@@ -107,14 +118,10 @@ test.describe('AI 채팅 추천', () => {
     await expect(page.getByRole('status', { name: '팔레트 출처' })).toHaveText(
       'AI 추천 · 러스트 레트로',
     );
-    await expect(page.getByRole('status', { name: '프리뷰 주소' })).toHaveText('Preview: /poster');
-    await expect
-      .poll(() =>
-        page
-          .getByRole('region', { name: '프리뷰 화면' })
-          .evaluate((el) => el.style.getPropertyValue('--pk-primary')),
-      )
-      .toBe('#9C4521');
+    await expect(page.getByRole('status', { name: '프리뷰 주소' })).toHaveText(
+      '/preview/poster.html',
+    );
+    await expect.poll(() => previewPrimary(page)).toBe('#9C4521');
 
     expect(requests).toHaveLength(2);
     for (const request of requests) {
@@ -149,7 +156,9 @@ test.describe('AI 채팅 추천', () => {
 
     await expect(panel.getByText(/무엇을 만들고 싶으세요/)).toBeVisible();
     await expect(panel.getByText('성수동 빵집 포스터')).toHaveCount(0);
-    const stored = await page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }));
+    const stored = await page.evaluate(() =>
+      JSON.stringify({ ...sessionStorage, ...localStorage }),
+    );
     expect(stored).not.toContain('성수동 빵집 포스터');
   });
 });

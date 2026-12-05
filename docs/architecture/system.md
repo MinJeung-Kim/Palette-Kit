@@ -11,7 +11,8 @@ flowchart TB
   end
 
   subgraph Browser["사용자 브라우저 (React + TypeScript)"]
-    UI[UI 컴포넌트<br/>AppHeader · PaletteBar · Sidebar · CodeEditors · PreviewCanvas · ScaffoldModal]
+    UI[UI 컴포넌트<br/>AppHeader · PaletteBar · Sidebar · CodeEditors · PreviewPanel · ScaffoldModal]
+    Run[실행용 페이지<br/>sandbox iframe · opaque origin]
     Store[Zustand 스토어]
     Color[colorEngine<br/>조화 규칙 · WCAG 보정]
     Exporter[codeExporter<br/>CSS · SCSS · Tailwind]
@@ -37,6 +38,8 @@ flowchart TB
   LLM -- "4. JSON 팔레트 · 코드 (SSE)" --> AI
   Zip -- "5. ZIP 내려받기" --> Download
   Vault --> AI
+  UI -- "postMessage: 실행 문서" --> Run
+  Run -- "console · 오류 · 링크" --> UI
 ```
 
 ## 구성 요소
@@ -49,6 +52,8 @@ flowchart TB
 | colorEngine | HSL 조화 규칙으로 팔레트 산출(`generateMathPalette`), 상대 휘도 계산, 텍스트 색 WCAG 보정(`enforceContrast`: 흰색·`#0F172A` 중 큰 쪽 → 미달이면 `#000000`, `textMuted`는 명도 조정. `data.md`) | TypeScript (순수 함수) |
 | codeExporter | 팔레트를 CSS Variables / SCSS Tokens / Tailwind config 문자열로 변환 | TypeScript (순수 함수) |
 | workspace | 작업 공간 파일 모델: 출력 파일 만들기(팔레트·카테고리), 고친 내용 덮어 보기, 경로·이름 검증, 추가·업로드·이름 변경·삭제, 이름 검색, 작업 공간 ZIP 목록 (#33) | TypeScript (순수 함수, `core/workspace.ts`) |
+| runDocument | 작업 공간 파일로 실행 문서를 만든다: 경로 풀기, CSS 인라인, 스크립트 인라인, ES 모듈 상대 import·이미지를 `data:` URL로, 빌드 필요·누락 파일 목록. 실행용 페이지 안에서만 부른다 (#39) | TypeScript (자기 완결 순수 모듈, `core/runDocument.ts`) |
+| 실행용 페이지 | 앱이 넘긴 작업 공간 파일로 실행 문서를 만들어 안쪽 iframe `srcdoc`에 그리고(스타일만 바뀌면 스타일만 교체), `console`·오류·링크 이동을 앱에 알린다. opaque origin이라 앱 저장소·DOM에 접근하지 못한다 (#39, ADR 0010) | `runner.html` + classic 스크립트(`src/runner/`, Vite 플러그인이 따로 묶음), 자체 CSP |
 | wikiRagEngine | 앱 내장 wiki 문서 8종(`wikiSeeds.ts`)을 카테고리·키워드 연관도로 정렬하고 문자 수 예산 내 `<design_wiki>` 조립(`buildWikiContext`), 컨텍스트에 들어간 파일명·레퍼런스 호스트 목록 반환. 사용자 파일은 읽거나 쓰지 않는다 | TypeScript (순수 함수) |
 | 추천 검증 | AI 후보마다 `sources`·`references`를 이번 컨텍스트의 파일명·호스트 목록과 대조해 걸러냄 | TypeScript (순수 함수, `core/`) |
 | templates | `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html` 정적 보일러플레이트, ZIP용 `setup.sh`/`setup.bat`. 프로젝트는 ZIP으로만 내려받는다 (#30) | TypeScript, JSZip |
@@ -66,29 +71,37 @@ CodePen 편집기형 작업 공간이다. 제어 항목은 좁은 세로 패널 
 │ 팔레트 바: [출처 표시] · 기준색 · 조화 규칙 · 스와치 7색 · [🔗 공유 링크 복사]               │
 ├────┬──────────────┬─────────────────────────────┬─────────────────────────────┤
 │레일│ 사이드바     │ HTML 편집기                 │ 프리뷰 (브라우저형)         │
-│Files│ 파일 트리    │ preview/<카테고리>.html     │ Preview: /<카테고리>        │
+│Files│ 파일 트리    │ preview/<카테고리>.html     │ /preview/<카테고리>.html    │
 │ AI │ [⬆][+📄][+📁]│                             │ --pk-* 변수로 실시간 반영   │
-│    │ [이름 검색]  ├─────────────────────────────┤ [카테고리 ▾] [화면 폭 ▾]    │
+│    │ [이름 검색]  ├─────────────────────────────┤ [카테고리▾][폭▾][자동 갱신] │
 │    │ 작업 공간    │ 스타일 편집기 (편집 가능)   │                             │
 │    │ ── 또는 ──   │ [tokens.css|_palette.scss|  │                             │
 │    │ AI 채팅      │  tailwind.config.js] · 복사 │ 본문 대비 n:1 · WCAG        │
 │    │  대화·후보   │                             │                             │
-│    │  [입력란]    │                             │                             │
+│    │  [입력란]    │                             │ ▸ 콘솔 (경고·오류 수)       │
 └────┴──────────────┴─────────────────────────────┴─────────────────────────────┘
 ```
 
 - 팔레트 바: 생성 모드 전환은 없다. 맨 앞의 출처 표시는 지금 팔레트가 어디서 왔는지 보여 준다: "색채학 조화" / "AI 추천 · <후보 이름>" / "공유받은 팔레트". AI 추천·공유 팔레트일 때는 [색채학으로 돌아가기]가 함께 보이고, 기준색·조화 규칙을 바꿔도 색채학 팔레트로 돌아간다. [🔗 공유 링크 복사]는 늘 보이며 키 없이 동작한다.
 
 - 기준색 선택: 팔레트 바의 기준색 입력란이나 옆 색 칩을 누르면(키보드는 Alt+↓) 색상 팝업이 열린다. 팝업에는 현재 색 미리보기·HEX, 시스템 색 선택기, 컬러 키트 기본 색 42개 그리드가 있고, 고르면 바로 팔레트·프리뷰·코드에 반영된다. 바깥 클릭·Esc로 닫힌다 (브라우저 `popover`). 기본 색 42개는 앱에 내장하므로 키 없이(P0) 쓸 수 있다.
-- 프리뷰는 브라우저처럼 동작한다 (앱이 그리는 와이어프레임만 보여 준다. AI 생성 코드는 실행하지 않는다).
-  - 주소 표시줄(`Preview: /<카테고리>`), 뒤로·앞으로(카테고리 이동 기록), 새로고침(프리뷰만 다시 그림)
-  - 카테고리 선택: 주소 표시줄 오른쪽 선택 상자(랜딩페이지·대시보드·포스터·모바일 앱). 새 탭 프리뷰는 작업 공간의 카테고리를 따라가므로 이 선택 상자가 없다
-  - 화면 폭 전환: 카테고리 옆 선택 상자로 모바일 375px / 태블릿 768px / 데스크톱 전체 폭. 폭이 좁으면 와이어프레임 칸을 한 줄로 쌓는다 (container query)
-  - 새 탭으로 열기: 같은 앱을 `?view=preview` 주소로 열어 프리뷰 전용 화면만 그리고, 같은 출처의 `BroadcastChannel`로 팔레트·카테고리 변경을 실시간 반영한다. 처음 상태는 주소 해시(카테고리·색 HEX만)로 넘기며, 해시와 메시지는 zod로 검증한 값만 쓴다
-  - 전체 화면 (Fullscreen API)
-  - CodePen처럼 AI가 만든 프로젝트 코드를 실행하는 프리뷰(별도 출처 샌드박스, 브라우저 빌드)는 이번 범위가 아니다. 필요해지면 보안 규칙 변경을 포함해 별도 이슈·ADR로 설계한다.
+- 프리뷰는 작업 공간 파일을 실행한 결과를 브라우저처럼 보여 준다 (#39, ADR 0010). CodePen처럼 작업 공간 파일이 곧 실행 대상이다.
+  - 실행 대상 페이지: 위 편집기의 활성 HTML 파일. 다른 파일(문서·이미지)을 열면 마지막 HTML을 계속 보여 준다. 처음에는 `preview/<카테고리>.html`이다
+  - 실행 방식: 앱 번들의 실행용 페이지(`runner.html`)를 `sandbox="allow-scripts"` iframe으로 연다 (`allow-same-origin` 없음 → opaque origin). 앱은 작업 공간 파일과 실행할 HTML 경로를 `postMessage`로 넘기고, 실행용 페이지가 `core/runDocument`로 실행 문서를 만들어 안쪽 iframe에 그린다. 앱은 사용자 HTML을 파싱하지 않는다 (`DOMParser`는 Trusted Types 대상이고 앱 CSP는 정책을 허용하지 않는다). 실행 코드는 API 키 저장소·앱 화면에 닿지 못하고 외부 요청을 보낼 수 없다
+  - 실행 대상 파일: HTML, CSS(`<link>`·`@import`·`url()`), JS(classic `<script>`, ES 모듈과 작업 공간 안 상대 경로 import), 이미지·SVG. 경로는 작업 공간 기준으로 풀고(`/`로 시작하면 작업 공간 루트), 찾을 수 없는 파일·외부 주소는 콘솔에 경고한다
+  - 빌드가 필요한 파일(`.scss`, `.ts`, Tailwind 소스 `@import "tailwindcss"`·`@theme`)을 연결하면 프리뷰 위에 "빌드가 필요한 파일이라 적용되지 않습니다: <경로>"를 보여 준다. 빌드(CodePen Blocks)는 별도 이슈다
+  - 자동 갱신: 편집하면 0.5초 뒤 다시 실행한다. CSS만 바뀌었으면 문서를 다시 실행하지 않고 스타일만 바꾼다. 팔레트를 바꾸면 고치지 않은 출력 파일(`tokens.css`)이 바뀌므로 같은 방식으로 스타일만 바뀐다. 도구 막대의 [자동 갱신]을 끄면 바뀐 내용이 있을 때 [▶ 실행]에 점을 표시하고 누를 때만 실행한다 (Ctrl+Enter). 켜기·끄기는 화면 설정으로 `localStorage`에 저장한다
+  - 주소 표시줄(`/preview/landing.html`), 뒤로·앞으로(실행한 페이지 기록), 새로고침(지금 페이지를 처음부터 다시 실행)
+  - 링크: 실행 화면에서 작업 공간 HTML로 가는 링크를 누르면 그 파일을 위 편집기에 열고 프리뷰도 이동한다. 같은 문서 안 `#` 링크는 그대로 동작한다. 외부 링크는 열지 않고 콘솔에 안내한다. 폼 제출·팝업·상위 창 이동은 막는다
+  - 카테고리 선택: 주소 표시줄 오른쪽 선택 상자(랜딩페이지·대시보드·포스터·모바일 앱)는 `preview/<카테고리>.html`을 위 편집기에 연다. 파일이 지워졌으면 프리뷰에 "preview/<카테고리>.html이 없습니다. 파일 트리에서 만들거나 [↺ 처음 상태로]로 되돌리세요"를 보여 준다
+  - 화면 폭 전환: 모바일 375px / 태블릿 768px / 데스크톱 전체 폭. iframe 폭을 바꾸므로 실행 코드의 미디어 쿼리가 그대로 동작한다
+  - 콘솔 패널: 프리뷰 아래에 접히는 패널. 실행 코드의 `console.log·info·warn·error`와 처리되지 않은 오류·Promise 거부를 시간순 텍스트로 보여 준다(React 텍스트 노드). 패널 머리에 경고·오류 수를 표시하고 [지우기]가 있다. 다시 실행하면 비운다. 최근 200줄, 줄당 2,000자까지 둔다
+  - 프리뷰 아래 줄: 본문 대비(지금 팔레트 기준)와 콘솔 열기 버튼
+  - 새 탭으로 열기·전체 화면: 새 탭은 `?view=preview` 주소로 열고, 작업 공간 탭의 실행 요청을 `BroadcastChannel`로 받아 같은 방식으로 실행한다 (아래 "결정 메모")
+  - 실행 코드의 `alert`·`confirm`·`prompt`는 막고 콘솔에 안내한다 (`allow-modals` 미사용)
+  - 한계: 실행 코드는 앱과 같은 프로세스에서 돌 수 있어 무한 루프가 앱 탭을 멈출 수 있다. 콘솔 패널 도움말에 [자동 갱신]을 끄고 고치라고 안내한다
 - 레일: 사이드바를 "파일"과 "AI 채팅"으로 전환한다. 펼쳐진 사이드바의 버튼을 한 번 더 누르면 사이드바를 접어 레일만 남기고(사이드바 분할 바도 숨김), 다시 누르면 편다. 접힘 상태는 저장하지 않는다.
-- 파일 트리 (#33): 메모리 작업 공간의 파일을 보여 준다. 처음 파일은 앱이 만드는 출력 파일(`preview/` 카테고리 HTML 4개, 스타일 4종)이다. 폴더가 먼저, 그다음 파일이 이름순으로 온다. VS Code 탐색기처럼 폴더는 펼침 화살표·폴더 아이콘 노드이고 하위 항목은 들여 쓰고 안내선을 긋는다. 앱 내장 wiki는 트리에 보이지 않는다 (#35).
+- 파일 트리 (#33): 메모리 작업 공간의 파일을 보여 준다. 처음 파일은 앱이 만드는 출력 파일(`preview/` 카테고리 HTML 4개와 `wireframe.css`, 스타일 4종)이다. 폴더가 먼저, 그다음 파일이 이름순으로 온다. VS Code 탐색기처럼 폴더는 펼침 화살표·폴더 아이콘 노드이고 하위 항목은 들여 쓰고 안내선을 긋는다. 앱 내장 wiki는 트리에 보이지 않는다 (#35).
   - 도구 막대: [업로드]·[새 파일]·[새 폴더]·[처음 상태로]·[작업 공간 ZIP] 아이콘 버튼과 이름 검색란. 새 항목은 고른 폴더(파일을 골랐으면 그 파일의 폴더, 고른 것이 없으면 최상위)에 이름 입력란으로 만든다. Enter 만들기, Esc·포커스 이탈 취소.
   - 이름 검색: 입력하는 즉시 이름에 그 글자가 들어간 파일만 남기고(대소문자 무시) 상위 폴더를 펼친다. 결과가 없으면 "일치하는 파일이 없습니다".
   - 우클릭 메뉴(`role="menu"`): [이름 변경 (F2)]·[삭제 (Delete)]. Shift+F10·메뉴 키로도 연다. ↑/↓ 이동, Enter 실행, Esc·바깥 클릭으로 닫고 원래 항목으로 포커스를 돌린다.
@@ -96,7 +109,7 @@ CodePen 편집기형 작업 공간이다. 제어 항목은 좁은 세로 패널 
   - 업로드: 텍스트(html·css·scss·js·ts·json·md·svg·txt)와 이미지(png·jpg·webp·gif), 파일당 5MB. 이미지는 data URL로 메모리에 둔다 (CSP `img-src data:` 안에서 표시). 같은 이름이 있으면 바꿀지 확인한다.
   - [처음 상태로]: 확인 후 작업 공간을 처음 출력 파일로 되돌린다. [작업 공간 ZIP]: 지금 트리의 파일을 그대로 `palettekit-workspace.zip`으로 내려받는다.
   - 작업 결과·실패 사유(이름 중복, 잘못된 이름, 형식·크기 초과, 개수·용량 상한)는 도구 막대 아래 한 줄 안내로 알린다.
-- 편집기 (#34): 작업 공간의 텍스트 파일을 편집한다. 라이브러리 없이 textarea 위에 Shiki 구문 강조 토큰을 겹쳐 그린다(줄 번호 포함). Tab은 공백 2칸 들여쓰기, Esc 다음 Tab은 포커스를 다음 요소로 옮긴다. 고친 파일은 탭·트리에 ●를 붙이고, 고친 출력 파일에는 [원래대로]를 보여 준다. 이미지 파일은 그림으로 보여 준다. 편집 내용은 메모리에만 있고 프리뷰 실행은 실행형 프리뷰(별도 이슈)에서 한다.
+- 편집기 (#34): 작업 공간의 텍스트 파일을 편집한다. 라이브러리 없이 textarea 위에 Shiki 구문 강조 토큰을 겹쳐 그린다(줄 번호 포함). Tab은 공백 2칸 들여쓰기, Esc 다음 Tab은 포커스를 다음 요소로 옮긴다. 고친 파일은 탭·트리에 ●를 붙이고, 고친 출력 파일에는 [원래대로]를 보여 준다. 이미지 파일은 그림으로 보여 준다. 편집 내용은 메모리에만 있고, 고치면 프리뷰가 다시 실행된다 (#39).
 - 편집기 탭: 파일을 열면 탭이 생기고, 탭 이름 오른쪽 X(또는 가운데 버튼 클릭)로 닫는다. 위 편집기는 HTML·문서, 아래 편집기는 스타일 파일을 연다 (그 밖의 파일은 위 편집기). 활성 탭을 닫으면 오른쪽(없으면 왼쪽) 탭이 활성화되고, 모두 닫으면 "열린 파일이 없습니다" 안내를 보여 준다. 아래 편집기가 비면 복사 버튼을 비활성화한다.
 - AI 채팅 패널: 위에서부터 패널 머리(공급사·모델, [새 대화]), 상태 안내(키 없음), 대화 목록, 입력란.
   - 대화 목록은 `role="log"`로 새 메시지를 보조 기술에 알린다. 첫 메시지는 앱의 질문 템플릿이고 [템플릿 넣기] 버튼이 붙는다.
@@ -137,6 +150,9 @@ palettekit/
     │   ├── wikiSeeds.ts           # 앱 내장 wiki 문서 8종 (화면에 보이지 않음)
     │   ├── codeExporter.ts        # CSS / SCSS / Tailwind 변환
     │   ├── workspace.ts           # 메모리 작업 공간 파일 모델 (#33)
+    │   ├── runDocument.ts         # 작업 공간 파일 → 실행 문서(인라인 CSS·스크립트, data: 모듈). 실행용 페이지에서 부른다 (#39)
+    │   ├── runProtocol.ts         # 앱 ↔ 실행용 페이지 메시지 이름·형식 (자기 완결, #39)
+    │   ├── runMessages.ts         # 실행용 페이지·새 탭에서 받는 메시지 zod 스키마 (#39)
     │   ├── templates.ts           # 정적 보일러플레이트
     │   ├── apiKeyVault.ts         # 키 저장소
     │   ├── chatPrompt.ts          # AI 채팅 메시지 목록 조립
@@ -158,8 +174,10 @@ palettekit/
     │   ├── side-panel/            # 아이콘 레일·사이드바, 파일 트리(출력 파일),
     │   │                          #   AiChat(대화 목록·입력란), CandidateCard(후보 카드)
     │   ├── editor/                # CodeEditors(위·아래 편집기), EditorPane(탭), CodeEditor(textarea 편집 + 구문 강조), 파일 정보
-    │   └── preview/               # 브라우저형 프리뷰: 패널·도구 막대, PreviewStage(4종 와이어프레임,
-    │                              #   CSS 변수 주입), 새 탭 프리뷰 화면
+    │   └── preview/               # 브라우저형 프리뷰: 패널·도구 막대, RunFrame(실행용 iframe),
+    │                              #   ConsolePanel(콘솔), 새 탭 프리뷰 화면
+    ├── runner/                    # 실행용 페이지: runner.ts(classic 스크립트로 따로 빌드), runnerPage.ts(HTML·CSP).
+    │                              #   core/runDocument·core/runProtocol만 import한다 (#39)
     └── styles/
         ├── _variables.scss        # Studio UI 디자인 토큰
         ├── _mixins.scss
@@ -297,6 +315,34 @@ sequenceDiagram
   end
 ```
 
+### 6. 실행형 프리뷰 (#39)
+```mermaid
+sequenceDiagram
+  actor U as 사용자
+  participant E as 편집기·팔레트 바
+  participant H as 실행 훅
+  participant R as 실행용 페이지 (sandbox, opaque origin)
+  participant D as runDocument (core, 실행용 페이지 안)
+  participant I as 안쪽 iframe (srcdoc)
+  Note over R,I: allow-same-origin 없음 → 앱 저장소·DOM 접근 불가, connect-src 'none'
+  U->>E: HTML·CSS·JS 편집 / 팔레트 변경
+  E->>H: 작업 공간 변경
+  H->>H: 0.5초 대기 (자동 갱신 끔 → [▶ 실행]까지 대기)
+  H->>R: pk:run (실행할 HTML 경로 + 작업 공간 파일)
+  R->>D: 실행 문서 만들기
+  D-->>R: 실행 문서 · 골격 · 스타일 · 빌드 필요·누락 파일
+  alt 골격이 이전과 같음 (CSS만 바뀜)
+    R->>I: pk:styles (스타일만 교체)
+  else 그 밖
+    R->>I: srcdoc 교체 (다시 실행)
+  end
+  R-->>H: pk:report (render·styles, 빌드 필요, 문제)
+  I-->>R: console · 오류 · 링크 이동
+  R-->>H: pk:console · pk:error · pk:navigate
+  H->>H: event.source 확인 + zod 검증
+  H-->>U: 콘솔 패널 · 위 편집기에 링크 대상 열기
+```
+
 ## 결정 메모
 - 작업 공간은 메모리 안의 일회용이다. 출력 파일은 고치기 전까지 팔레트·카테고리에서 계산하고 저장하지 않는다. 고친 내용·새 파일·업로드만 스토어에 둔다. 새로고침·[처음 상태로]로 처음 상태가 된다 (#33, #34, ADR 0009).
 - 로컬 폴더 연결을 없앴다. 앱은 사용자 기기의 파일·폴더를 읽거나 쓰지 않는다 (File System Access API 미사용). AI 근거는 앱에 들어 있는 wiki 문서 8종뿐이고 화면에는 보여 주지 않는다 (#35, ADR 0005).
@@ -304,7 +350,11 @@ sequenceDiagram
 - 생성 모드(색채학 / AI + Wiki) 전환을 없앴다. 색채학 조화가 늘 기본이고, AI 후보나 공유 링크를 적용하면 그 팔레트가 우선한다. 기준색·조화 규칙을 바꾸면 색채학 팔레트로 돌아간다. 적용한 팔레트는 기준색에서 계산할 수 없으므로 스토어에 저장한다.
 - 팀 공유는 서버 없이 주소 해시 링크로만 한다 (ADR 0001 유지). 로그인·팀 라이브러리·실시간 공동 편집이 필요해지면 ADR 0001을 다시 검토한다.
 - 공유 링크는 작업 공간 주소(`/#...`)에 프리뷰 새 탭과 같은 해시 형식을 쓴다. 페이지를 처음 열 때만 읽고 `hashchange`는 듣지 않는다. 새 탭으로 열리므로 받는 쪽에 덮어쓸 작업이 없다.
+- 프리뷰는 작업 공간 파일을 opaque origin 샌드박스에서 실행한다. 앱은 사용자 HTML을 파싱·렌더링하지 않고 작업 공간 파일을 `postMessage`로만 넘긴다. 실행 문서는 실행용 페이지가 만든다 (앱 CSP의 Trusted Types 때문에 앱 출처에서는 `DOMParser`를 쓸 수 없다). 서버·별도 도메인 없이 실행 코드와 API 키를 떼어 놓는다 (#39, ADR 0010). CodePen 벤치마킹과 적용 범위는 `../references/codepen-feature-analysis.md`.
+- 출력 HTML은 완전한 문서이고 `../tokens.css`와 `wireframe.css`를 연결한다. 처음 실행 화면이 기존 와이어프레임과 같게 만든다. 아래 편집기의 스타일 탭에 따라 HTML 연결 코드를 바꾸지 않는다. SCSS·Tailwind용 마크업은 [프로젝트 생성] ZIP에서만 만든다 (#39).
+- 새 탭 프리뷰도 실행 결과를 보여 준다. 작업 공간 탭의 실행 요청(작업 공간 파일)을 같은 출처 `BroadcastChannel`로 넘기고(메모리만, 주소·저장소에 넣지 않음), 새 탭은 받은 요청을 zod로 검증해 자기 실행용 iframe에만 넘긴다. 앱이 그리던 React 와이어프레임(`PreviewStage`)은 지운다 (#39).
+- 실행 코드의 `alert`·`confirm`·`prompt`는 허용하지 않는다(`allow-modals` 미사용). 부르면 콘솔에 안내한다 (#39).
 - `AIAdapter` 함수 형태 등 구현 세부는 `api.md`의 "구현 시 정할 항목"에서 정한다.
 
 ## 미정·확인 필요
-- 없음 (배포·인프라 관련 미정은 `infrastructure.md`, 생성 파일 이름은 `api.md`)
+- 배포·인프라 관련 미정은 `infrastructure.md`, 생성 파일 이름은 `api.md`

@@ -1,0 +1,71 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.console {
+  border-top: 1px solid #e0e0e3;
+  background: #fff;
+  color: #1d1d1f;
+  font-size: 12px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  @include focus-ring;
+}
+
+.counts {
+  color: #555b66;
+  font-weight: 400;
+}
+
+.aside {
+  margin-left: auto;
+  color: #444a55;
+}
+
+.log {
+  max-height: 160px;
+  margin: 0;
+  padding: 0 12px;
+  overflow: auto;
+  font-family: $font-mono;
+  list-style: none;
+}
+
+.entry {
+  padding: 2px 0;
+  border-bottom: 1px solid #eeeef1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+// 흰 배경에서 4.5:1 이상인 색
+.warn {
+  color: #8a5300;
+}
+
+.error {
+  color: #b3261e;
+}
+
+.help {
+  margin: 0;
+  padding: 4px 12px 6px;
+  color: #555b66;
+}

@@ -1,12 +1,11 @@
-// 프리뷰 새 탭과 주고받는 상태 형식 (.claude/rules/security.md "프리뷰 새 탭").
-// 넘기는 값은 카테고리와 색 HEX뿐이고, 받은 값은 신뢰하지 않는 입력으로 검증한다.
+// 팔레트 공유 링크 해시 형식과 프리뷰 새 탭 주소 (.claude/rules/security.md).
+// 해시에는 카테고리와 색 HEX만 넣고, 받은 값은 신뢰하지 않는 입력으로 검증한다.
 import { z } from 'zod';
 
 import { isHexColor } from '@/lib/hex';
 import type { ColorPalette, DesignCategory, HexColor } from '@/types/palettekit';
 import { DESIGN_CATEGORIES } from './categories';
 
-export const PREVIEW_CHANNEL_NAME = 'palettekit-preview';
 /** 같은 앱을 프리뷰 전용 화면으로 여는 주소 쿼리 (`?view=preview`) */
 export const PREVIEW_VIEW_PARAM = 'view';
 export const PREVIEW_VIEW_VALUE = 'preview';
@@ -32,13 +31,6 @@ const previewStateSchema = z.object({
   category: z.enum(DESIGN_CATEGORIES),
   palette: paletteSchema,
 });
-
-export const previewMessageSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('hello') }),
-  z.object({ type: z.literal('state'), state: previewStateSchema }),
-]);
-
-export type PreviewMessage = z.infer<typeof previewMessageSchema>;
 
 const PALETTE_KEYS = [
   'background',
@@ -69,8 +61,9 @@ export function isPreviewView(search: string): boolean {
   return new URLSearchParams(search).get(PREVIEW_VIEW_PARAM) === PREVIEW_VIEW_VALUE;
 }
 
-export function previewWindowUrl(state: PreviewState): string {
-  return `?${PREVIEW_VIEW_PARAM}=${PREVIEW_VIEW_VALUE}${previewStateToHash(state)}`;
+/** 프리뷰 새 탭 주소. 실행 문서는 BroadcastChannel로만 넘기고 주소에는 아무것도 넣지 않는다 */
+export function previewWindowUrl(): string {
+  return `?${PREVIEW_VIEW_PARAM}=${PREVIEW_VIEW_VALUE}`;
 }
 
 /** 작업 공간 주소에 공유 해시를 붙인 링크. 쿼리(`?view=preview` 등)는 넣지 않는다. */
@@ -79,9 +72,7 @@ export function shareLinkUrl(origin: string, pathname: string, state: PreviewSta
 }
 
 export type SharedHashResult =
-  | { kind: 'none' }
-  | { kind: 'invalid' }
-  | { kind: 'valid'; state: PreviewState };
+  { kind: 'none' } | { kind: 'invalid' } | { kind: 'valid'; state: PreviewState };
 
 /** 페이지를 열 때의 주소 해시를 공유 링크로 읽는다. 해시가 없으면 none, 형식이 맞지 않으면 invalid */
 export function readSharedHash(hash: string): SharedHashResult {

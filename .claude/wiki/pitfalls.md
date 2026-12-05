@@ -84,3 +84,15 @@
 - 원인: `playwright.config.ts`는 4173 포트를 고정하고, 로컬에서는 `reuseExistingServer`로 이미 떠 있는 서버를 재사용한다. 다른 worktree의 E2E가 같은 포트에 서버를 띄웠다 내리면 그 서버를 쓰다 끊긴다.
 - 올바른 방법: 다른 worktree에서 E2E가 돌고 있으면 끝난 뒤 실행하거나, 포트와 `reuseExistingServer: false`만 바꾼 임시 설정(`-c`)으로 격리해 실행한다. 임시 설정 파일은 커밋하지 않는다.
 - 관련 위치: `playwright.config.ts`
+
+## opaque origin 실행용 iframe에서 `blob:` 하위 리소스와 module 스크립트가 막힌다
+- 증상: `sandbox="allow-scripts"`(`allow-same-origin` 없음) iframe 안에서 만든 `blob:null/...` URL을 `<script src>`·`<link href>`로 쓰면 "Not allowed to load local resource"로 실패한다. 실행용 페이지 스크립트를 `<script type="module">`로 불러오면 "from origin 'null' has been blocked by CORS policy"로 실패한다.
+- 원인: opaque origin 문서는 출처가 `null`이라 자기 `blob:` URL을 하위 리소스로 쓸 수 없고, module 스크립트는 CORS 요청이라 `Access-Control-Allow-Origin`이 없으면 막힌다.
+- 올바른 방법: 실행 문서는 안쪽 iframe `srcdoc`에 넣고, CSS는 `<style>`, 스크립트는 인라인, ES 모듈 사이 import·이미지는 `data:` URL로 바꾼다. 실행용 페이지 스크립트는 classic(IIFE) 형식으로 빌드한다. `srcdoc`·`data:` 문서는 실행용 페이지의 CSP를 물려받는다 (#39 기술 검증, Chromium).
+- 관련 위치: `docs/architecture/infrastructure.md` "실행용 페이지 CSP", ADR 0010
+
+## 앱 출처에서 `DOMParser`로 사용자 HTML을 파싱하면 운영에서만 막힌다
+- 증상: 개발 서버·단위 테스트에서는 되는데 운영(CSP `require-trusted-types-for 'script'`, `trusted-types 'none'`)에서는 `DOMParser.parseFromString`이 TypeError로 실패한다.
+- 원인: `DOMParser.parseFromString`은 Trusted Types 대상(sink)이다. 앱 CSP는 정책을 만들 수 없게 해 두었다. 개발 서버에는 CSP가 없어 드러나지 않는다.
+- 올바른 방법: 사용자 HTML 파싱은 실행용 페이지(opaque origin, 자체 CSP) 안에서만 한다 (`core/runDocument`를 `src/runner/`에서 부름). 미리 보기 서버는 운영 CSP를 붙이므로 E2E로 확인한다 (`vite.config.ts`).
+- 관련 위치: `src/runner/runner.ts`, `vite.config.ts`, ADR 0010

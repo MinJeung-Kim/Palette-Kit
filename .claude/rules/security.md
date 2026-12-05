@@ -21,7 +21,7 @@ PaletteKit은 서버가 없으므로 모든 방어는 브라우저 코드와 배
 - 암호화 키는 추출 불가(`extractable: false`)로 만들고 `CryptoKey` 객체를 IndexedDB에만 둔다. 암호화 키를 내보내거나(`exportKey`) `localStorage`·코드·로그에 두지 않는다. 평문 API 키를 `localStorage`, IndexedDB, 쿠키에 저장하지 않는다.
 - 위 키 저장 방식은 API 키에만 적용하는 예외다 (`wiki/decisions/0002-api-key-browser-storage.md`). 다른 값에 넓히지 않는다. 그 밖의 브라우저 저장 예외(화면 설정)는 `privacy.md`를 따른다.
 - [키 즉시 삭제]는 키가 저장돼 있는 동안 상단 바에 늘 보인다. 누르면 모든 저장 위치(`sessionStorage`, `localStorage` 암호문, IndexedDB 암호화 키, 메모리)를 함께 지운다.
-- 암호화는 디스크·백업에 평문 키가 남는 것을 막을 뿐, 같은 출처 스크립트(XSS)의 복호화 요청은 막지 못한다. 그래서 아래 CSP·`innerHTML` 금지·AI 코드 미실행 규칙이 함께 필요하다.
+- 암호화는 디스크·백업에 평문 키가 남는 것을 막을 뿐, 같은 출처 스크립트(XSS)의 복호화 요청은 막지 못한다. 그래서 아래 CSP·`innerHTML` 금지·실행형 프리뷰 격리 규칙이 함께 필요하다.
 - 키를 `console`, 에러 메시지, 토스트, URL, Zustand 스토어, Storybook·테스트 픽스처에 넣지 않는다. 화면에는 마스킹해 표시한다 (예: `sk-...abcd`). 저장 후 키 입력란은 비운다.
 - 키 설정 화면에서 "이 앱 전용 키를 만들고 공급사 콘솔에서 사용 한도를 걸어 두라"고 안내한다. 유출 시 피해를 줄이기 위해서다.
 - 키는 사용자가 선택한 공급사의 공식 엔드포인트로만 전송한다. 다른 도메인으로 보내는 코드를 만들지 않는다.
@@ -30,14 +30,22 @@ PaletteKit은 서버가 없으므로 모든 방어는 브라우저 코드와 배
 ## AI 응답 처리
 - AI 응답은 신뢰하지 않는 입력으로 다룬다. 안전 JSON 추출 → zod 검증을 통과한 값만 사용한다.
 - AI가 준 색상 값은 HEX 형식(예: `^#[0-9a-fA-F]{6}$`)으로 검증한 뒤에만 CSS 변수에 주입한다 (CSS 주입 방지).
-- AI가 생성한 코드는 Studio 안에서 실행·렌더링하지 않는다 (`iframe srcdoc`, `eval`, 동적 `import` 금지). 파일로 쓰거나 코드 뷰어에 텍스트로만 표시한다.
+- AI가 생성한 코드와 작업 공간 코드는 앱 출처에서 실행·렌더링하지 않는다 (앱 DOM 주입, `eval`, 동적 `import` 금지). 실행은 아래 "실행형 프리뷰"의 샌드박스에서만 한다.
 - `rationale` 등 AI 텍스트는 React 텍스트 노드로만 렌더링한다.
 - AI가 준 레퍼런스 링크(`references[].url`)는 `https`이고 호스트가 이번 요청의 `<design_wiki>`에 등장한 URL의 호스트일 때만 표시한다. 링크는 `target="_blank" rel="noopener noreferrer"`로만 연다.
 - AI가 준 참고 배색(`sources[].file`)은 이번 요청의 `<design_wiki>`에 들어간 파일명일 때만 표시한다.
 
+## 실행형 프리뷰 (ADR 0010)
+- 실행용 페이지(`runner.html`)는 `sandbox="allow-scripts"` iframe으로만 연다. `allow-same-origin`·`allow-top-navigation*`·`allow-popups*`·`allow-modals`·`allow-forms`를 주지 않는다. opaque origin이어야 실행 코드가 API 키 저장소·앱 DOM에 닿지 못한다.
+- 앱은 사용자 HTML을 파싱하거나 자기 DOM에 넣지 않는다. 작업 공간 파일을 `postMessage`로 실행용 페이지에만 넘기고, 실행용 페이지가 `core/runDocument`로 문서를 만들어 안쪽 iframe `srcdoc`에 넣는다. `srcdoc` 대입은 `src/runner/`에서만 한다 (ESLint로 강제).
+- 실행용 페이지에서 오는 메시지는 신뢰하지 않는 입력이다. `event.source`가 그 iframe의 `contentWindow`인지 확인하고, zod로 검증한 뒤 텍스트로만 표시한다. 출처(`"null"`)로 판단하지 않는다.
+- 실행용 페이지 코드(`src/runner/`)는 자기 완결 모듈인 `core/runDocument`·`core/runProtocol`만 import하고(ESLint로 강제), 키·대화·프롬프트를 받지 않는다.
+- 실행용 경로에는 앱과 다른 CSP를 건다 (`docs/architecture/infrastructure.md`): `connect-src 'none'`, 외부 이미지·폰트 금지, 인라인·`data:`는 이 경로에서만 허용한다. 앱 CSP에는 `'unsafe-inline'`·`'unsafe-eval'`을 더하지 않는다.
+
 ## 프리뷰 새 탭
-- 프리뷰 새 탭의 주소 해시와 `BroadcastChannel` 메시지는 신뢰하지 않는 입력이다. 카테고리 열거값과 HEX 형식을 검증한 값만 쓰고, 그 밖의 필드는 무시한다.
-- 새 탭으로 넘기는 값은 카테고리와 색 HEX뿐이다. 키·키워드·프롬프트·대화를 넘기지 않는다.
+- 프리뷰 새 탭의 `BroadcastChannel` 메시지는 신뢰하지 않는 입력이다. 스키마로 검증한 값만 쓰고, 그 밖의 필드는 무시한다.
+- 새 탭으로 넘기는 값은 실행 요청(실행할 HTML 경로와 작업 공간 파일)뿐이다. 주소·브라우저 저장소에는 넣지 않는다. 키·키워드·프롬프트·대화를 넘기지 않는다.
+- 새 탭은 받은 실행 요청을 자기 실행용 iframe에만 넘긴다 (위 "실행형 프리뷰").
 
 ## 생성 파일 (ZIP)
 - 앱은 사용자 기기의 파일·폴더를 읽거나 쓰지 않는다. 생성 결과는 ZIP으로 내려받게만 한다 (#35).
