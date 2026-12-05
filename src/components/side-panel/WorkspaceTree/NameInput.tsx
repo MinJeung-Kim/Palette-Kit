@@ -11,9 +11,9 @@ interface NameInputProps {
 }
 
 /**
- * 트리 안의 이름 입력란. VS Code 탐색기처럼 입력하는 즉시 이름을 검증해 입력란 아래에 알리고,
- * 문제가 있으면 Enter로 확정하지 않는다. 빈 이름으로 Enter, Esc, 포커스 이탈은 취소한다.
- * 이름 변경이면 확장자 앞까지 골라 둔다.
+ * 트리 안의 이름 입력란. 입력하는 즉시 이름을 검증해 문제가 있으면 입력란을 빨갛게 표시하고
+ * Enter로 확정하지 않는다. 화면에 오류 문구는 띄우지 않고, 사유는 보조 기술에만 설명으로 알린다.
+ * 빈 이름으로 Enter, Esc, 포커스 이탈은 취소한다. 이름 변경이면 확장자 앞까지 골라 둔다.
  */
 export function NameInput({ initialValue, validate, onCommit, onCancel }: NameInputProps) {
   const ref = useRef<HTMLInputElement>(null);
@@ -69,7 +69,7 @@ export function NameInput({ initialValue, validate, onCommit, onCancel }: NameIn
         onBlur={() => finish(false)}
       />
       {error && (
-        <span id={errorId} className={styles.nameError} role="alert">
+        <span id={errorId} className={styles.nameError}>
           {error}
         </span>
       )}

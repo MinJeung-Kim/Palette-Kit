@@ -67,21 +67,25 @@ describe('작업 공간 파일 트리', () => {
     expect(screen.getByRole('button', { name: 'preview/notes.md 닫기' })).toBeInTheDocument();
   });
 
-  it('같은 이름이나 쓸 수 없는 이름은 입력하는 즉시 입력란 아래에 알리고 Enter로 만들지 않는다', async () => {
+  it('같은 이름이나 쓸 수 없는 이름은 입력하는 즉시 오류로 표시하고 Enter로 만들지 않으며, 문구는 띄우지 않는다', async () => {
     const user = await setup();
     await user.click(within(filesPanel()).getByRole('button', { name: '새 폴더' }));
     await user.keyboard('preview');
     const input = within(tree()).getByRole('textbox', { name: '이름' });
-    expect(input).toHaveAccessibleDescription('같은 이름이 이미 있습니다.');
     expect(input).toHaveAttribute('aria-invalid', 'true');
+    // 사유는 보조 기술용 설명으로만 있고 경고(alert)로 띄우지 않는다
+    expect(input).toHaveAccessibleDescription('같은 이름이 이미 있습니다.');
+    expect(within(tree()).queryByRole('alert')).not.toBeInTheDocument();
 
     await user.keyboard('{Enter}');
     expect(input).toBeInTheDocument();
+    expect(input).toHaveFocus();
 
     await user.keyboard('2');
-    expect(within(tree()).queryByRole('alert')).not.toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-invalid', 'false');
     await user.keyboard('?');
-    expect(within(tree()).getByRole('alert')).toHaveTextContent('쓸 수 없습니다');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription(/쓸 수 없습니다/);
 
     await user.keyboard('{Escape}');
     expect(within(tree()).queryByRole('textbox', { name: '이름' })).not.toBeInTheDocument();
@@ -98,7 +102,7 @@ describe('작업 공간 파일 트리', () => {
     const user = await setup();
     within(tree()).getByRole('button', { name: 'tokens.css' }).focus();
     await user.keyboard('{F2}{Enter}');
-    expect(within(tree()).queryByRole('alert')).not.toBeInTheDocument();
+    expect(within(tree()).queryByRole('textbox', { name: '이름' })).not.toBeInTheDocument();
     expect(within(tree()).getByRole('button', { name: 'tokens.css' })).toBeInTheDocument();
   });
 
