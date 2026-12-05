@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { previewPrimary } from './preview.js';
+
 const KAKAOTALK_USER_AGENT =
   'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36 KAKAOTALK 10.8.1';
 const MOBILE_FRAME_WIDTH = 375;
@@ -8,12 +10,8 @@ function previewAddress(page: Page) {
   return page.getByRole('status', { name: '프리뷰 주소' });
 }
 
-function previewCanvas(page: Page) {
-  return page.getByRole('region', { name: '프리뷰 화면' });
-}
-
-async function primaryVariable(page: Page) {
-  return previewCanvas(page).evaluate((el) => el.style.getPropertyValue('--pk-primary'));
+function previewFrame(page: Page) {
+  return page.getByTitle('프리뷰 화면');
 }
 
 test.describe('작업 공간', () => {
@@ -26,12 +24,12 @@ test.describe('작업 공간', () => {
 
     await categories.selectOption({ label: '대시보드' });
     await categories.selectOption({ label: '포스터' });
-    await expect(previewAddress(page)).toHaveText('Preview: /poster');
+    await expect(previewAddress(page)).toHaveText('/preview/poster.html');
 
     await page.getByRole('button', { name: '뒤로' }).click();
-    await expect(previewAddress(page)).toHaveText('Preview: /dashboard');
+    await expect(previewAddress(page)).toHaveText('/preview/dashboard.html');
     await page.getByRole('button', { name: '앞으로' }).click();
-    await expect(previewAddress(page)).toHaveText('Preview: /poster');
+    await expect(previewAddress(page)).toHaveText('/preview/poster.html');
   });
 
   test('기준색 팝업에서 컬러 키트 색을 고르면 프리뷰 색이 바뀌고, Esc로 닫힌다', async ({
@@ -42,21 +40,22 @@ test.describe('작업 공간', () => {
     await expect(popover).toBeVisible();
 
     await popover.getByRole('button', { name: 'Indigo #2D3A6F' }).click();
-    await expect.poll(() => primaryVariable(page)).toBe('#2D3A6F');
+    await expect.poll(() => previewPrimary(page)).toBe('#2D3A6F');
 
     await page.keyboard.press('Escape');
     await expect(popover).toBeHidden();
   });
 
   test('형식이 틀린 HEX를 입력하면 오류를 보이고 프리뷰는 그대로 둔다', async ({ page }) => {
-    const before = await primaryVariable(page);
+    await expect.poll(() => previewPrimary(page)).not.toBe('');
+    const before = await previewPrimary(page);
     const input = page.getByRole('textbox', { name: '기준색' });
 
     await input.fill('blue');
     await input.press('Enter');
 
     await expect(page.getByRole('alert')).toHaveText(/#RRGGBB 형식으로 입력하세요/);
-    expect(await primaryVariable(page)).toBe(before);
+    expect(await previewPrimary(page)).toBe(before);
   });
 
   test('탭을 닫고 파일 트리에서 다시 연다', async ({ page }) => {
@@ -122,7 +121,7 @@ test.describe('작업 공간', () => {
     await page.getByRole('combobox', { name: '화면 폭' }).selectOption({ label: '모바일' });
 
     await expect
-      .poll(async () => (await previewCanvas(page).boundingBox())?.width)
+      .poll(async () => (await previewFrame(page).boundingBox())?.width)
       .toBeLessThanOrEqual(MOBILE_FRAME_WIDTH);
   });
 
@@ -131,19 +130,20 @@ test.describe('작업 공간', () => {
       context.waitForEvent('page'),
       page.getByRole('button', { name: '새 탭으로 열기' }).click(),
     ]);
-    await expect(previewAddress(popup)).toHaveText('Preview: /landing');
-    // 새 탭 주소에는 카테고리와 색 HEX만 들어간다
-    expect(new URL(popup.url()).searchParams.get('view')).toBe('preview');
+    await expect(previewAddress(popup)).toHaveText('/preview/landing.html');
+    // 새 탭 주소에는 코드·색을 넣지 않는다 (실행 문서는 BroadcastChannel로만 넘긴다)
+    expect(new URL(popup.url()).search).toBe('?view=preview');
+    expect(new URL(popup.url()).hash).toBe('');
 
     const input = page.getByRole('textbox', { name: '기준색' });
     await input.fill('#E77B2F');
     await input.press('Enter');
 
-    await expect.poll(() => primaryVariable(popup)).toBe(await primaryVariable(page));
+    await expect.poll(() => previewPrimary(popup)).toBe('#E77B2F');
     await page
       .getByRole('combobox', { name: '디자인 카테고리' })
       .selectOption({ label: '모바일 앱' });
-    await expect(previewAddress(popup)).toHaveText('Preview: /mobile');
+    await expect(previewAddress(popup)).toHaveText('/preview/mobile.html');
   });
 });
 

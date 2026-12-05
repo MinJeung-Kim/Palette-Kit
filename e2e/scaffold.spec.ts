@@ -3,14 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 import { readZipBlob } from '../src/lib/zip.js';
+import { previewPrimary } from './preview.js';
 
 // 앱은 사용자 기기에 파일을 쓰지 않으므로 프로젝트는 ZIP으로만 내려받는다 (ADR 0008).
-
-async function previewPrimary(page: Page): Promise<string> {
-  return page
-    .getByRole('region', { name: '프리뷰 화면' })
-    .evaluate((el) => el.style.getPropertyValue('--pk-primary'));
-}
 
 async function openScaffold(page: Page) {
   await page.getByRole('button', { name: /프로젝트 생성/ }).click();
@@ -22,6 +17,7 @@ test.describe('프로젝트 생성', () => {
     page,
   }, testInfo) => {
     await page.goto('/');
+    await expect.poll(() => previewPrimary(page)).not.toBe('');
     const primary = await previewPrimary(page);
     const dialog = await openScaffold(page);
     await dialog.getByRole('combobox', { name: '프레임워크' }).selectOption('vue');
