@@ -7,11 +7,13 @@
 
 1. @rules/common.md — 공통 작업 원칙, 소통, 금지사항 (항상)
 2. @rules/git.md — 브랜치, 커밋, PR (항상)
-3. @rules/security.md — 보안, BYOK API 키 취급, AI 응답·파일 쓰기 방어 (항상)
-4. @rules/privacy.md — 개인정보·사용자 로컬 데이터 보호 (항상)
+3. @rules/security.md — 보안, 인증·AI 키 서버 보관·SSRF, AI 응답·ZIP 방어 (항상)
+4. @rules/privacy.md — 개인정보(회원 데이터)·사용자 입력 데이터 보호 (항상)
 5. @rules/testing.md — 테스트·검증 (항상)
 6. @rules/workflow.md — 작업 절차: 의도 파악 → 이슈 → 설계·프로토타입 점검 → 구현 (항상)
-7. @rules/frontend.md — 스택·디렉토리·코드 규칙 (항상. 이 프로젝트는 프론트엔드만 있다)
+7. @rules/frontend.md — 웹 스택·디렉토리·코드 규칙 (`apps/web` 작업 시)
+8. @rules/backend.md — API 서버 규칙 (`apps/api` 작업 시)
+9. @rules/ai-server.md — AI 서버 규칙 (`apps/ai` 작업 시)
 
 ## 설계 문서 (docs)
 
@@ -30,25 +32,25 @@
 
 ## Project Overview
 
-- PaletteKit: UI/UX 디자이너·프론트엔드 개발자용 사내·팀 웹 도구(수십 명). 컬러 팔레트를 조합하면 4종 카테고리(`landing`·`dashboard`·`poster`·`mobile`) 와이어프레임 프리뷰와 CSS·SCSS·Tailwind 코드를 즉시 보여주고, 앱 내장 wiki(디자인 규칙·컬러 키트·레퍼런스 사이트)와 AI를 결합해 근거·레퍼런스가 붙은 팔레트 추천과 프로토타입 스타터 킷(ZIP) 생성을 한다. 사용자 기기의 파일은 읽거나 쓰지 않는다.
-- 백엔드 서버·DB가 없는 Zero-Backend 구조다. 브라우저가 연산, ZIP 내려받기, AI 호출(BYOK: 사용자 키로 Claude·OpenAI·Gemini 직접 호출)을 모두 담당하고, AWS는 정적 번들 배포만 한다.
+- PaletteKit: UI/UX 디자이너·프론트엔드 개발자용 공개 웹 서비스. 컬러 팔레트를 조합하면 4종 카테고리(`landing`·`dashboard`·`poster`·`mobile`) 와이어프레임 프리뷰와 CSS·SCSS·Tailwind 코드를 즉시 보여 주고(로그인 없이), 회원은 자기 AI 키·공급사·모델을 서버에 등록해 디자인팀 에이전트(아트 디렉터·컬러 디자이너·UI 디자이너/프론트 개발자·접근성 검수)로 근거·레퍼런스가 붙은 팔레트 추천과 프로토타입 스타터 킷(ZIP)을 받는다. 사용자 기기의 파일은 읽거나 쓰지 않는다.
+- 구조(#50, ADR 0011): 웹(React SPA) + NestJS API 서버(회원·세션·AI 연결·감사 로그, PostgreSQL) + Python AI 서버(FastAPI·LangGraph, 상태 없음). 브라우저는 AI 공급사를 직접 부르지 않는다. 배포 방식은 기능 구현 후 정한다.
 
 ## Tech Stack
 
-- 프론트엔드: React 19, TypeScript, Vite, SCSS(CSS Module), Zustand, zod, JSZip — 상세는 `rules/frontend.md`
-- 브라우저 API: Web Crypto API (AES-GCM)
-- AI: Anthropic Claude, OpenAI, Google Gemini (BYOK, 브라우저 직접 호출) — `wiki/integrations.md`
-- 배포: AWS S3(Private, OAC) + CloudFront(HTTPS, ACM, CSP) + Route 53, GitHub Actions(AWS OIDC)
-- 백엔드: 없음 — `wiki/decisions/0001-zero-backend-byok.md`
+- 웹: React 19, TypeScript, Vite, SCSS(CSS Module), Zustand, zod, JSZip — 상세는 `rules/frontend.md`
+- API 서버: NestJS 12, Prisma, PostgreSQL, AuthBase 인증 코어(bcrypt·JWT + 교체형 리프레시 쿠키·전송 암호화) — `rules/backend.md`
+- AI 서버: Python, uv, FastAPI, LangGraph, LangChain 공급사 통합(Claude·OpenAI·Gemini·OpenAI 호환) — `rules/ai-server.md`, `wiki/integrations.md`
+- 배포: 미정 (기능 구현 후). 이전 정적 배포 설계는 `wiki/decisions/0004-github-oidc-deploy.md`
 
 ## Common Commands
 
-- `rules/frontend.md`의 Commands 참조
+- 웹: `rules/frontend.md`의 Commands, API 서버: `rules/backend.md`, AI 서버: `rules/ai-server.md`
+- 로컬 DB: `docker compose up -d`
 
 ## Directory Guide
 
-- 저장소 루트가 곧 프론트엔드 앱이다 (`index.html`, `package.json`, `vite.config.ts`, `src/`).
-- `src/types/` 도메인 타입 · `src/store/` Zustand · `src/core/` 엔진 · `src/adapters/` AI 어댑터 · `src/components/` UI(`shared/` 공용 + 화면 영역별 묶음) · `src/lib/` 라이브러리 래퍼 · `src/styles/` 전역 스타일
+- 지금은 저장소 루트가 웹 앱이다 (`index.html`, `package.json`, `vite.config.ts`, `src/`). 서버 전환(S1)에서 모노레포로 옮긴다: `apps/web`(지금 앱), `apps/api`(NestJS), `apps/ai`(FastAPI), `packages/contracts`(zod 계약), `packages/wiki`(앱 내장 wiki) — `docs/architecture/system.md` "코드 구조"
+- 웹 `src/`: `types/` 도메인 타입 · `store/` Zustand · `core/` 엔진 · `components/` UI(`shared/` 공용 + 화면 영역별 묶음) · `lib/` 라이브러리 래퍼 · `styles/` 전역 스타일. `adapters/`(브라우저 AI 어댑터)는 서버 전환 때 지운다
 - 폴더 밖 import는 `@/` 별칭(`src/`)을 쓴다.
 - 세부 구조와 의존 방향은 `rules/frontend.md`의 "디렉토리"를 따른다.
 
@@ -62,10 +64,10 @@
 - 이슈 없이 작업을 시작하지 않는다.
 - 설계 대상 작업(`workflow.md`)은 사용자 승인 전에 구현하지 않는다.
 - `main` 브랜치에 직접 커밋하지 않는다.
-- `.env*`, 시크릿, 토큰, AI API 키를 읽거나 커밋하지 않는다.
+- `.env*`, 시크릿, 토큰, AI API 키, 개인키(`*.pem`)를 읽거나 커밋하지 않는다.
 - 실제 개인정보·실제 API 키를 로그·테스트 데이터·커밋에 남기지 않는다.
 - 새 외부 라이브러리를 추가하기 전에 반드시 확인을 요청한다.
-- 백엔드 서버·API 프록시·DB·분석 도구를 추가하지 않는다. 필요해 보이면 이유를 들어 먼저 제안한다.
+- 설계(`docs/`)에 없는 서버·DB·외부 전송 대상·분석 도구를 추가하지 않는다. 필요해 보이면 이유를 들어 먼저 제안한다.
 - 요청 범위 밖의 파일을 리팩터링하지 않는다.
 
 ## Communication

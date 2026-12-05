@@ -35,7 +35,7 @@
 - `architecture.html`은 다이어그램 렌더링을 위해 템플릿에 고정된 Mermaid CDN(버전·SRI 고정)만 쓴다. 다른 외부 리소스는 추가하지 않는다.
 - 다이어그램은 Mermaid 코드 블록으로 작성한다. 이미지 파일을 쓰지 않는다.
 - 정해지지 않은 항목은 추측으로 채우지 않는다. `미정`으로 표시하고 사용자에게 확인할 질문을 함께 적는다.
-- 기술 스택은 `rules/frontend.md`를 기준으로 하고, 다르게 써야 하면 이유를 적는다. 백엔드가 없으므로 `api.md`는 AI 공급사 호출 계약(요청 프롬프트·응답 JSON 스키마)을, `data.md`는 도메인 타입과 브라우저·로컬 파일 저장 위치를 다룬다.
+- 기술 스택은 `rules/frontend.md`·`backend.md`·`ai-server.md`를 기준으로 하고, 다르게 써야 하면 이유를 적는다. `api.md`는 웹 ↔ API·API ↔ AI 서버 계약과 AI 응답 스키마를, `data.md`는 DB 스키마·브라우저 도메인 모델·저장 위치를 다룬다.
 
 ### 프로토타입
 - `docs/prototype/`에 `.html`로 만든다. 템플릿은 `.claude/templates/docs/prototype/index.html`을 사용한다.

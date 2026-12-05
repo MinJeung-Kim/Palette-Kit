@@ -52,15 +52,15 @@
 ## 커밋 금지 대상
 
 ### 시크릿·인증 정보
-- 환경 변수 파일: `.env`, `.env.*` (`.env.example`만 예외, 키 이름만 적는다)
-- API 키(AI 공급사 키 포함), 토큰, 비밀번호. 코드, 설정 파일, 주석, 테스트 코드, Storybook 스토리 어디에도 넣지 않는다.
+- 환경 변수 파일: `.env`, `.env.*` (앱마다 있는 `.env.example`만 예외, 키 이름만 적는다)
+- API 키(AI 공급사 키 포함), 토큰, 비밀번호, JWT 서명 비밀, AI 키 마스터 키, 내부 토큰. 코드, 설정 파일, 주석, 테스트 코드, Storybook 스토리, 시드 데이터 어디에도 넣지 않는다. 테스트용 키는 테스트 안에서 만든다.
 - 장기 AWS 액세스 키는 만들지 않는다 (GitHub OIDC). 배포 역할 ARN·S3 버킷명·CloudFront 배포 ID는 GitHub Actions Variables/Secrets에만 두고 저장소 파일에 쓰지 않는다.
-- 인증서·개인 키: `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `id_rsa*`, `id_ed25519*`
+- 인증서·개인 키: `*.pem`(전송 암호화 RSA 개인키 포함), `*.key`, `*.p12`, `*.pfx`, `*.jks`, `id_rsa*`, `id_ed25519*`
 - 클라우드 자격 증명: `credentials.json`, 서비스 계정 키 JSON, `.aws/`, `kubeconfig`
 - 인증 토큰이 들어간 `.npmrc`, `.pypirc`
 
 ### 개인정보·운영 데이터 (`privacy.md` 참고)
-- 실제 사용자 데이터가 담긴 `*.csv`, `*.xlsx`, 로그(`*.log`)
+- 실제 사용자 데이터가 담긴 `*.csv`, `*.xlsx`, 로그(`*.log`), DB 덤프(`*.sql`, `*.dump`)
 - 실제 개인정보·API 키·사용자 폴더 경로가 보이는 스크린샷·화면 녹화
 
 ### 개발 중 생성물
@@ -73,8 +73,9 @@
 
 ### 빌드 산출물·캐시
 - `node_modules/`, `dist/`, `build/`, `storybook-static/`, `coverage/`, `playwright-report/`, `test-results/`
+- Python: `.venv/`, `__pycache__/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`
 - 동영상·압축 파일 같은 대용량 바이너리는 커밋 전에 확인을 요청한다.
-- lock 파일(`pnpm-lock.yaml`)은 금지 대상이 아니며 반드시 커밋한다.
+- lock 파일(`pnpm-lock.yaml`, `apps/ai/uv.lock`)과 Prisma 마이그레이션(`apps/api/prisma/migrations/`)은 금지 대상이 아니며 반드시 커밋한다.
 
 ## 커밋 전 확인
 - `git add .`, `git add -A` 대신 파일을 지정해 스테이징한다.

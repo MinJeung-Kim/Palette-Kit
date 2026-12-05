@@ -9,7 +9,20 @@
       "Bash(pnpm storybook:*)",
       "Bash(git status)",
       "Bash(git diff:*)",
-      "Bash(git log:*)"
+      "Bash(git log:*)",
+      "Bash(pnpm --filter:*)",
+      "Bash(pnpm -r:*)",
+      "Bash(pnpm install)",
+      "Bash(pnpm exec prisma generate)",
+      "Bash(pnpm exec prisma migrate dev:*)",
+      "Bash(pnpm --filter api exec prisma generate)",
+      "Bash(pnpm --filter api exec prisma migrate dev:*)",
+      "Bash(uv sync)",
+      "Bash(uv run pytest:*)",
+      "Bash(uv run ruff:*)",
+      "Bash(uv run mypy:*)",
+      "Bash(docker compose up -d)",
+      "Bash(docker compose ps)"
     ],
     "deny": [
       "Read(./.env)",
@@ -20,7 +33,14 @@
       "Bash(aws s3 rm:*)",
       "Bash(aws s3 rb:*)",
       "Bash(aws s3 sync:*)",
-      "Bash(aws cloudfront delete-distribution:*)"
+      "Bash(aws cloudfront delete-distribution:*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Read(./**/*.pem)",
+      "Bash(*prisma migrate reset:*)",
+      "Bash(*prisma db push --force-reset:*)",
+      "Bash(docker compose down -v:*)",
+      "Bash(docker volume rm:*)"
     ]
   }
 }
