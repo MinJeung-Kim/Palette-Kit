@@ -1,13 +1,16 @@
 // 브라우저 fetch 래퍼. 외부 요청은 이 모듈로만 보낸다 (.claude/rules/frontend.md).
-// 요청·응답 본문과 헤더(API 키)를 로그에 남기지 않는다. 쿠키·Referer는 보내지 않는다.
+// 요청·응답 본문과 헤더(API 키·토큰)를 로그에 남기지 않는다. Referer는 보내지 않는다.
+// 쿠키는 기본으로 보내지 않고, 같은 출처 API(리프레시 쿠키)만 `withCookies`로 보낸다.
 import { createSseParser, type SseEvent } from './sse';
 
 export interface HttpRequest {
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'DELETE';
   url: string;
   headers: Record<string, string>;
   body?: string;
   timeoutMs: number;
+  /** 같은 출처 API 요청이면 true (httpOnly 리프레시 쿠키를 보내고 받는다) */
+  withCookies?: boolean;
 }
 
 /** 응답을 받았으면 상태 코드와 JSON 본문(JSON이 아니면 null), 받지 못했으면 사유를 돌려준다 */
@@ -44,6 +47,7 @@ export async function requestJson(request: HttpRequest): Promise<HttpResult> {
       body: request.body,
       signal: controller.signal,
       ...SAFE_FETCH_OPTIONS,
+      credentials: request.withCookies ? 'same-origin' : 'omit',
     });
     return { ok: true, status: response.status, body: await readJsonBody(response) };
   } catch {

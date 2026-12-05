@@ -1,0 +1,11 @@
+@use '@/styles/variables' as *;
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.label {
+  color: $color-muted;
+  font-size: 12px;
+}

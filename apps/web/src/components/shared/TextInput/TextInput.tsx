@@ -22,8 +22,8 @@ interface TextInputProps extends NativeInputProps {
   value: string;
   /** 입력한 문자열을 그대로 넘긴다. 형식 검사는 호출하는 쪽에서 한다 */
   onChange: (value: string) => void;
-  /** password는 입력값을 가린다 (API 키 등) */
-  type?: 'text' | 'password';
+  /** password는 입력값을 가린다 (API 키 등). email은 모바일 자판·자동 완성을 맞춘다 */
+  type?: 'text' | 'password' | 'email';
   size?: 'sm' | 'md';
   /** HEX·키처럼 글자 하나하나가 중요한 값은 고정폭 글꼴로 보여 준다 */
   mono?: boolean;

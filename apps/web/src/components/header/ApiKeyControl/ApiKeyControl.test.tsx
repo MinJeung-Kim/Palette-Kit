@@ -6,6 +6,13 @@ import { apiKeyVault } from '@/core/apiKeyVault';
 import { INITIAL_STUDIO_STATE, useStudioStore } from '@/store/useStudioStore';
 import { Workspace } from '@/components/layout/Workspace/Workspace';
 
+// 이 파일은 공급사 호출만 세므로, 앱을 열 때 하는 세션 복원(/api/auth/refresh)은 로그인 안 함으로 대신한다
+vi.mock('@/lib/accountApi', () => ({
+  accountApi: {
+    restore: () => Promise.resolve({ ok: false, failure: { kind: 'network' } }),
+  },
+}));
+
 // 테스트 전용 가짜 키 (.claude/rules/privacy.md)
 const FAKE_KEY = 'sk-test-0000';
 
