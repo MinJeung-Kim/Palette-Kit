@@ -1,0 +1,61 @@
+// PostgreSQL 스키마 (docs/architecture/data.md "DB 스키마").
+// 바꾸면 마이그레이션을 만들고 data.md의 ERD를 함께 고친다 (rules/backend.md).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                String         @id @default(uuid()) @db.Uuid
+  /// 앞뒤 공백 제거·소문자 정규화
+  email             String         @unique @db.VarChar(254)
+  /// bcrypt 해시 (솔트 포함)
+  passwordHash      String         @map("password_hash")
+  passwordChangedAt DateTime?      @map("password_changed_at")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  refreshTokens     RefreshToken[]
+  auditLogs         AuditLog[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  /// 쿠키 토큰 원문의 SHA-256 (원문은 저장하지 않는다)
+  tokenHash String    @id @map("token_hash") @db.VarChar(64)
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  /// 탈퇴하면 null로 바꾸고 기록은 남긴다
+  userId    String?  @map("user_id") @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  event     String   @db.VarChar(64)
+  /// 연결 id 등 (없으면 null)
+  targetId  String?  @map("target_id") @db.Uuid
+  /// 로그인 실패 때 입력한 이메일의 SHA-256 (원문 없음)
+  emailHash String?  @map("email_hash") @db.VarChar(64)
+  /// IP 앞부분만 (IPv4 /24, IPv6 /48)
+  ipPrefix  String?  @map("ip_prefix") @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

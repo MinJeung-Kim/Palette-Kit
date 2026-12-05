@@ -1,10 +1,15 @@
 import { Controller, Get } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
-/** 상태 확인. 웹 개발 서버의 /api 프록시와 운영 헬스 체크가 쓴다 */
-@Controller('health')
+export const HEALTH_PATH = '/api/health';
+
+/** Liveness probe for load balancers; exempt from the HTTPS requirement. */
+@ApiTags('health')
+@Controller()
 export class HealthController {
-  @Get()
-  check(): { status: 'ok' } {
+  @Get(HEALTH_PATH)
+  @ApiOperation({ summary: 'Liveness probe' })
+  getHealth(): { status: string } {
     return { status: 'ok' };
   }
 }

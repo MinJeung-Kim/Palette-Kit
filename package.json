@@ -18,12 +18,5 @@
   },
   "devDependencies": {
     "prettier": "^3.10.1"
-  },
-  "pnpm": {
-    "ignoredBuiltDependencies": [
-      "@parcel/watcher",
-      "esbuild",
-      "@swc/core"
-    ]
   }
 }

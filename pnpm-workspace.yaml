@@ -2,3 +2,15 @@ packages:
   - 'apps/web'
   - 'apps/api'
   - 'packages/*'
+
+# 설치 스크립트는 허용한 패키지만 실행한다 (공급망 관리, .claude/rules/security.md).
+# @scarf/scarf는 설치 통계 전송 스크립트(swagger-ui 의존성)라 막는다.
+onlyBuiltDependencies:
+  - bcrypt
+  - prisma
+  - '@prisma/engines'
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
+  - '@scarf/scarf'
+  - '@swc/core'
+  - esbuild
