@@ -7,5 +7,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // DB가 필요한 테스트는 `pnpm test:db`로 따로 돌린다
+    exclude: ['tests/**/*.db.test.ts', 'node_modules/**'],
   },
 });

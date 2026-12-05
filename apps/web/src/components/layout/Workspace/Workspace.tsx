@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 
+import { useRestoreSession } from '@/hooks/useAccount';
 import { useLoadSavedApiKey } from '@/hooks/useApiKey';
 import { useSharedPaletteOnLoad } from '@/hooks/useShareLink';
 import { useToast } from '@/hooks/useToast';
@@ -28,6 +29,7 @@ export function Workspace() {
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const { workspaceRef, editorsRef, sidebar, editors } = useWorkspaceLayout(sidebarExpanded);
   useLoadSavedApiKey();
+  useRestoreSession();
   const toast = useToast();
   useSharedPaletteOnLoad((outcome) => toast.show(SHARED_LINK_MESSAGES[outcome]));
 

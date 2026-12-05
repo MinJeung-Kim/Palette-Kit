@@ -10,7 +10,7 @@
 | 언어 | TypeScript strict, ESM(`"type": "module"`, `module: nodenext`) |
 | 패키지 매니저 | pnpm (workspace, `--filter api`) |
 | 웹 프레임워크 | NestJS 12 (`@nestjs/common`·`core`·`platform-express`, Express 5 어댑터) |
-| DB | PostgreSQL + Prisma (`prisma`·`@prisma/client`) |
+| DB | PostgreSQL + Prisma 7 (`prisma`·`@prisma/client`, 드라이버 어댑터 `@prisma/adapter-pg`·`pg`) |
 | 요청 검증 | zod (`packages/contracts`와 공유) + `core/`의 zod 파이프 |
 | 비밀번호 해시 | bcrypt (`bcrypt`, 해시마다 고유 솔트) |
 | 전송 구간 암호화 | Node 내장 `crypto` (RSA-OAEP SHA-256 + AES-256-GCM) |
@@ -19,7 +19,7 @@
 | AI 키 암호화 | Node `crypto` AES-256-GCM (`core/key-cipher.ts`) |
 | 나가는 요청 | Node `fetch` + SSRF 방어 래퍼 (`core/outbound.ts`, IP 대역 판별 `ipaddr.js`) |
 | 보안 헤더·요청 제한 | `helmet`, `express-rate-limit` |
-| 설정 | `dotenv` + `src/core/config.ts` |
+| 설정 | Node `--env-file-if-exists=.env` + `src/core/config.ts` |
 | API 문서 | `@nestjs/swagger` (개발 환경만) |
 | 테스트 | Vitest + `unplugin-swc`(데코레이터 메타데이터), supertest, 테스트용 PostgreSQL |
 
@@ -32,6 +32,7 @@
 | 개발 서버 | `pnpm --filter api dev` |
 | 빌드 | `pnpm --filter api build` |
 | 테스트 | `pnpm --filter api test` |
+| DB 테스트 (저장소 계약, 테스트용 PostgreSQL) | `pnpm --filter api test:db` (`TEST_DATABASE_URL`, 기본 로컬 `palettekit_test`) |
 | 특정 테스트 | `pnpm --filter api test -- tests/features/auth/auth.api.test.ts -t "<테스트 이름>"` |
 | 린트 | `pnpm --filter api lint` |
 | 타입 검사 | `pnpm --filter api typecheck` (테스트는 트랜스파일만 하므로 따로 실행) |

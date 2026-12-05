@@ -25,7 +25,7 @@
 | POST | `/api/auth/refresh` | 리프레시 쿠키 | 액세스 토큰 재발급 + 리프레시 교체 | `200 { accessToken, tokenType, expiresIn, user }` + 새 쿠키 / `401 INVALID_REFRESH_TOKEN` |
 | POST | `/api/auth/logout` | 리프레시 쿠키 | 그 리프레시 토큰 폐기 | `204` + 쿠키 만료 |
 | GET | `/api/auth/me` | 액세스 | 내 정보 | `200 { user }` |
-| POST | `/api/account/password` | 액세스 | 봉투(`account.password`: `{ currentPassword, newPassword }`). 모든 리프레시 토큰을 폐기하고 지금 기기에 새로 발급 | `200 { accessToken, ... }` + 새 쿠키 / `401 INVALID_CREDENTIALS` |
+| POST | `/api/account/password` | 액세스 | 봉투(`account.password`: `{ currentPassword, newPassword }`). 모든 리프레시 토큰을 지우고 지금 기기에 새로 발급 | `200 { accessToken, ... }` + 새 쿠키 / `401 INVALID_CREDENTIALS` |
 | DELETE | `/api/account` | 액세스 | 봉투(`account.delete`: `{ password }`) 확인 후 회원·리프레시 토큰·연결 삭제 | `204` + 쿠키 만료 |
 | GET | `/api/connections` | 액세스 | 내 연결 목록 | `200 { connections: ConnectionSummary[] }` |
 | POST | `/api/connections` | 액세스 | `{ kind, name, apiKey, baseUrl? }`. SSRF 검사 → 모델 목록 조회(키 확인 겸) → 암호화 저장 | `201 ConnectionSummary` / `400 INVALID_BASE_URL` / `422 PROVIDER_REJECTED_KEY` |

@@ -96,3 +96,21 @@
 - 원인: `DOMParser.parseFromString`은 Trusted Types 대상(sink)이다. 앱 CSP는 정책을 만들 수 없게 해 두었다. 개발 서버에는 CSP가 없어 드러나지 않는다.
 - 올바른 방법: 사용자 HTML 파싱은 실행용 페이지(opaque origin, 자체 CSP) 안에서만 한다 (`core/runDocument`를 `src/runner/`에서 부름). 미리 보기 서버는 운영 CSP를 붙이므로 E2E로 확인한다 (`vite.config.ts`).
 - 관련 위치: `src/runner/runner.ts`, `vite.config.ts`, ADR 0010
+
+## 교체형 리프레시 토큰을 동시에 두 번 쓰면 세션이 모두 끊긴다
+- 증상: 새로고침 직후나 여러 요청이 동시에 401을 받은 뒤 로그인이 풀린다. 감사 로그에 `token.reuse`가 남는다.
+- 원인: 리프레시 토큰은 쓸 때마다 교체된다. 같은 쿠키로 `/api/auth/refresh`를 두 번 보내면 두 번째가 "이미 교체된 토큰 재사용"으로 잡혀 그 회원의 모든 토큰이 폐기된다. React StrictMode의 effect 두 번 실행도 같은 문제를 낸다.
+- 올바른 방법: 웹은 진행 중인 리프레시 약속(promise)을 하나만 두고 함께 기다린다 (`lib/apiClient.ts`의 `refresh`). 서버는 비밀번호 변경·탈퇴 때 토큰을 폐기하지 않고 지운다(`deleteAllForUser`). 폐기로 남기면 다른 기기의 리프레시가 재사용 탐지로 잡혀 방금 발급한 새 토큰까지 폐기된다.
+- 관련 위치: `apps/web/src/lib/apiClient.ts`, `apps/api/src/features/auth/auth.service.ts`
+
+## 비밀번호가 틀린 401에 리프레시 후 재시도하면 400이 된다
+- 증상: 비밀번호 변경·탈퇴에서 지금 비밀번호를 틀리면 "비밀번호가 맞지 않습니다" 대신 `TRANSPORT_CHALLENGE_INVALID`(400)가 온다.
+- 원인: 전송 암호화 봉투의 challenge는 서버가 복호화하며 한 번 쓰면 끝난다. 비밀번호 확인 실패(`INVALID_CREDENTIALS`)는 복호화 뒤에 나므로 같은 봉투를 다시 보내면 challenge가 이미 없다.
+- 올바른 방법: 401이라도 에러 코드가 `UNAUTHORIZED`(액세스 토큰 없음·만료, 인증 가드가 복호화보다 먼저 거부)일 때만 리프레시 후 재시도한다.
+- 관련 위치: `apps/web/src/lib/apiClient.ts`
+
+## supertest 쿠키 저장소는 다른 경로로 설정된 쿠키를 보내지 않는다
+- 증상: `/api/account/password` 응답이 준 새 리프레시 쿠키로 `/api/auth/refresh`를 부르면 401이다.
+- 원인: 리프레시 쿠키는 `Path=/api/auth`다. supertest(superagent) 에이전트는 응답 경로와 다른 Path의 쿠키를 저장소에 넣지 않는다. 브라우저는 정상 동작한다.
+- 올바른 방법: 테스트에서 `set-cookie` 값을 꺼내 `Cookie` 헤더로 직접 보낸다.
+- 관련 위치: `apps/api/tests/features/account/account.api.test.ts`

@@ -23,6 +23,7 @@
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/noto-sans-kr": "^5.3.1",
+    "@palettekit/contracts": "workspace:*",
     "clsx": "^2.1.1",
     "jszip": "^3.10.2",
     "react": "^19.3.1",

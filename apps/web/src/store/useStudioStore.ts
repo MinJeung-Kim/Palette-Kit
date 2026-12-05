@@ -107,6 +107,13 @@ export interface ConnectionCheck {
   status: ConnectionStatus;
 }
 
+/**
+ * 로그인 상태. 이메일만 두고 액세스 토큰은 API 클라이언트 메모리에만 있다 (.claude/rules/frontend.md).
+ * checking: 처음 열 때 리프레시 쿠키로 세션을 되살리는 중
+ */
+export type AccountState =
+  { status: 'checking' } | { status: 'signed-out' } | { status: 'signed-in'; email: string };
+
 interface StudioState {
   baseColor: HexColor;
   harmonyRule: HarmonyRule;
@@ -123,6 +130,7 @@ interface StudioState {
   apiKey: ApiKeyStatus | null;
   keyDialogOpen: boolean;
   connectionCheck: ConnectionCheck | null;
+  account: AccountState;
   /** AI 후보·공유 링크·컬러 패드로 적용한 팔레트. null이면 기준색·조화 규칙으로 계산한 팔레트를 쓴다. */
   appliedPalette: AppliedPalette | null;
   /** 컬러 패드로 직접 고른 역할. 이 역할의 색은 자동 보정하지 않는다 (#42) */
@@ -167,6 +175,7 @@ interface StudioActions {
   setApiKeyStatus: (status: ApiKeyStatus | null) => void;
   setKeyDialogOpen: (open: boolean) => void;
   setConnectionCheck: (check: ConnectionCheck | null) => void;
+  setAccount: (account: AccountState) => void;
 }
 
 export type StudioStore = StudioState & StudioActions;
@@ -190,6 +199,7 @@ export const INITIAL_STUDIO_STATE: StudioState = {
   apiKey: null,
   keyDialogOpen: false,
   connectionCheck: null,
+  account: { status: 'checking' },
   appliedPalette: null,
   manualRoles: [],
   chat: INITIAL_CHAT,
@@ -364,4 +374,5 @@ export const useStudioStore = create<StudioStore>()((set) => ({
   setApiKeyStatus: (apiKey) => set({ apiKey }),
   setKeyDialogOpen: (keyDialogOpen) => set({ keyDialogOpen }),
   setConnectionCheck: (connectionCheck) => set({ connectionCheck }),
+  setAccount: (account) => set({ account }),
 }));

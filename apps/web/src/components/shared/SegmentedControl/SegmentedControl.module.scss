@@ -20,7 +20,8 @@
   cursor: pointer;
   @include focus-ring;
 
-  &:hover:not(:disabled) {
+  // 고른 항목은 위에 마우스가 있어도 선택 색(흰 바탕·검은 글자)을 유지한다
+  &:hover:not(:disabled, [aria-pressed='true']) {
     color: $color-text;
   }
 
