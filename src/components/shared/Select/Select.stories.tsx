@@ -12,7 +12,7 @@ const SAMPLE_OPTIONS = [
 
 type SampleValue = (typeof SAMPLE_OPTIONS)[number]['value'];
 
-function SampleSelect({ size }: { size: 'sm' | 'md' }) {
+function SampleSelect({ size, disabled = false }: { size: 'sm' | 'md'; disabled?: boolean }) {
   const [value, setValue] = useState<SampleValue>('landing');
   return (
     <Select
@@ -21,6 +21,7 @@ function SampleSelect({ size }: { size: 'sm' | 'md' }) {
       value={value}
       onChange={setValue}
       size={size}
+      disabled={disabled}
     />
   );
 }
@@ -33,3 +34,5 @@ const meta = preview.meta({
 export const Default = meta.story({ render: () => <SampleSelect size="md" /> });
 
 export const Small = meta.story({ render: () => <SampleSelect size="sm" /> });
+
+export const Disabled = meta.story({ render: () => <SampleSelect size="md" disabled /> });

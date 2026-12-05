@@ -1103,21 +1103,43 @@ function initResizers() {
 function initScaffold() {
   const start = document.getElementById('scaffold-start');
   if (!start) return;
-  start.addEventListener('click', () => {
-    const steps = ['정적 템플릿 쓰는 중', 'AI 파일 생성 중 (스트리밍)', '경로 검증 후 쓰는 중', '완료'];
-    const bar = document.getElementById('scaffold-bar');
-    const stepEl = document.getElementById('scaffold-step');
+  const $ = (id) => document.getElementById(id);
+  const timers = [];
+  const clear = () => timers.splice(0).forEach((t) => window.clearTimeout(t));
+  const show = (id, visible) => { $(id).hidden = !visible; };
+  const setStep = (label, pct) => {
+    $('scaffold-step').textContent = label;
+    $('scaffold-bar').setAttribute('aria-valuenow', String(pct));
+    $('scaffold-bar').firstElementChild.style.width = pct + '%';
+  };
+  const run = () => {
+    clear();
     start.disabled = true;
-    document.getElementById('scaffold-progress').hidden = false;
-    steps.forEach((label, i) => {
-      window.setTimeout(() => {
-        const pct = Math.round(((i + 1) / steps.length) * 100);
-        stepEl.textContent = label;
-        bar.setAttribute('aria-valuenow', String(pct));
-        bar.firstElementChild.style.width = pct + '%';
-        if (i === steps.length - 1) document.getElementById('scaffold-done').hidden = false;
-      }, (i + 1) * SCAFFOLD_STEP_MS);
-    });
+    ['scaffold-failed', 'scaffold-done'].forEach((id) => show(id, false));
+    show('scaffold-progress', true);
+    const fail = $('scaffold-fail').checked;
+    const steps = fail
+      ? [['요청 중', 10], ['받는 중 · 응답 2,140자', 35]]
+      : [['요청 중', 10], ['받는 중 · 응답 3,480자', 40], ['받는 중 · 응답 9,920자', 70], ['ZIP 만드는 중', 90]];
+    steps.forEach(([label, pct], i) => timers.push(window.setTimeout(() => setStep(label, pct), i * SCAFFOLD_STEP_MS)));
+    timers.push(window.setTimeout(() => {
+      show('scaffold-progress', false);
+      start.disabled = false;
+      show(fail ? 'scaffold-failed' : 'scaffold-done', true);
+    }, steps.length * SCAFFOLD_STEP_MS));
+  };
+  start.addEventListener('click', run);
+  $('scaffold-retry').addEventListener('click', run);
+  $('scaffold-static').addEventListener('click', () => {
+    show('scaffold-failed', false);
+    show('scaffold-done', true);
+    toast('AI 없이 palettekit-starter.zip을 내려받았습니다 (가짜)');
+  });
+  $('scaffold-stop').addEventListener('click', () => {
+    clear();
+    show('scaffold-progress', false);
+    start.disabled = false;
+    show('scaffold-failed', true);
   });
 }
 

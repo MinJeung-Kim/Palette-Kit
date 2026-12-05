@@ -5,8 +5,13 @@
   @include form-field;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     border-color: $color-muted;
+  }
+
+  &:disabled {
+    color: $color-muted;
+    cursor: not-allowed;
   }
 }
 

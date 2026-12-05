@@ -222,8 +222,9 @@ button, .button {
 }
 button.secondary, .button.secondary { background: var(--color-bg); color: var(--color-text); border: 1px solid var(--color-border); }
 button:disabled { background: #c7c7cc; color: #fff; cursor: not-allowed; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-input[type="text"], input[type="password"], select {
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+input[type="text"], input[type="password"], select, textarea {
+  box-sizing: border-box;
   width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--color-border);
@@ -233,7 +234,7 @@ input[type="text"], input[type="password"], select {
   background: var(--color-surface);
 }
 label.field { display: block; margin-bottom: 10px; font-size: 13px; color: var(--color-muted); }
-label.field > input, label.field > select { margin-top: 4px; color: var(--color-text); }
+label.field > input, label.field > select, label.field > textarea { display: block; margin-top: 4px; color: var(--color-text); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .notice { margin: 0; padding: 10px 12px; border-radius: var(--radius); font-size: 13px; }
 .notice.error { background: var(--color-danger-bg); color: var(--color-danger); }

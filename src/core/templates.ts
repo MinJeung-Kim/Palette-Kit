@@ -76,7 +76,7 @@ export function appFilePath(framework: TargetFramework): string {
 }
 
 /** 기본 화면 스타일 경로. Tailwind는 테마 파일 하나로 끝난다. */
-function appStylePath(styling: TargetStyling): string {
+export function appStylePath(styling: TargetStyling): string {
   switch (styling) {
     case 'scss':
       return 'src/styles/app.scss';
