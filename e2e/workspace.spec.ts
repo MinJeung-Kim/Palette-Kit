@@ -1,10 +1,39 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { chooseHarmony, openFromTree, previewSecondary, TRIADIC_LABEL } from './preview.js';
 
 const KAKAOTALK_USER_AGENT =
   'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36 KAKAOTALK 10.8.1';
 const MOBILE_FRAME_WIDTH = 375;
+const LAYOUT_STORAGE_KEY = 'palettekit-layout';
+const PREVIEW_MIN_WIDTH = 360;
+/** 클릭 뒤 폭을 잴 프레임 수 */
+const SAMPLE_FRAMES = 40;
+
+interface WidthSample {
+  editors: number;
+  preview: number;
+}
+
+/** 버튼을 누른 직후부터 SAMPLE_FRAMES 프레임 동안 편집기·프리뷰 폭을 매 프레임 잰다 */
+function clickAndSampleWidths(button: Locator): Promise<WidthSample[]> {
+  return button.evaluate((element, frames) => {
+    const width = (name: string) =>
+      Math.round(
+        document.querySelector(`section[aria-label="${name}"]`)?.getBoundingClientRect().width ?? 0,
+      );
+    return new Promise<WidthSample[]>((resolve) => {
+      const samples: WidthSample[] = [];
+      const tick = () => {
+        samples.push({ editors: width('코드 편집기'), preview: width('프리뷰') });
+        if (samples.length < frames) requestAnimationFrame(tick);
+        else resolve(samples);
+      };
+      if (element instanceof HTMLElement) element.click();
+      requestAnimationFrame(tick);
+    });
+  }, SAMPLE_FRAMES);
+}
 
 function previewAddress(page: Page) {
   return page.getByRole('status', { name: '프리뷰 주소' });
@@ -62,6 +91,28 @@ test.describe('작업 공간', () => {
 
     await page.reload();
     await expect.poll(async () => (await sidebar.boundingBox())?.width).toBe(resized?.width);
+  });
+
+  test('넓게 저장한 분할 크기로 사이드바를 접고 펼쳐도 폭이 떨리지 않는다', async ({ page }) => {
+    // 사이드바·편집기 최대값을 합치면 화면을 넘는 저장값 (두 제한이 서로를 줄이며 왕복하던 조건)
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(
+      ([key, value]) => localStorage.setItem(key, value),
+      [LAYOUT_STORAGE_KEY, JSON.stringify({ sidebar: 420, editors: 900 })],
+    );
+    await page.reload();
+    await page.getByRole('region', { name: '프리뷰' }).waitFor();
+
+    const filesRail = page.getByRole('button', { name: /^Files/ });
+    for (const toggle of ['접기', '펼치기']) {
+      const samples = await clickAndSampleWidths(filesRail);
+
+      // 첫 프레임부터 한 크기로 정해지고, 프리뷰는 최소 폭 아래로 줄지 않는다
+      expect(new Set(samples.map((s) => `${s.editors}/${s.preview}`)).size, toggle).toBe(1);
+      for (const sample of samples) {
+        expect(sample.preview, toggle).toBeGreaterThanOrEqual(PREVIEW_MIN_WIDTH);
+      }
+    }
   });
 
   test('긴 줄이 있는 HTML을 열어도 편집기가 자기 칸을 넘어 프리뷰를 가리지 않는다', async ({

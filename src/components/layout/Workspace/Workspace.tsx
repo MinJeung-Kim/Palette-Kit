@@ -25,11 +25,11 @@ import styles from './Workspace.module.scss';
  * 공유 링크로 열렸으면 처음에 그 팔레트를 적용하고 토스트로 알린다.
  */
 export function Workspace() {
-  const { workspaceRef, sidebarRef, editorsRef, sidebar, editors } = useWorkspaceLayout();
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const { workspaceRef, editorsRef, sidebar, editors } = useWorkspaceLayout(sidebarExpanded);
   useLoadSavedApiKey();
   const toast = useToast();
   useSharedPaletteOnLoad((outcome) => toast.show(SHARED_LINK_MESSAGES[outcome]));
-  const [sidebarExpanded, setSidebarExpanded] = useState(true);
 
   const gridStyle: CssVariableStyle = {};
   if (sidebar.size !== null) gridStyle['--sidebar-width'] = `${sidebar.size}px`;
@@ -45,7 +45,7 @@ export function Workspace() {
         className={clsx(styles.workspace, !sidebarExpanded && styles.sidebarCollapsed)}
         style={gridStyle}
       >
-        <div ref={sidebarRef} className={styles.sidebarCell}>
+        <div className={styles.sidebarCell}>
           <Sidebar expanded={sidebarExpanded} onExpandedChange={setSidebarExpanded} />
         </div>
         {sidebarExpanded && (
