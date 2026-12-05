@@ -60,21 +60,9 @@
   outline-color: $color-danger;
 }
 
+// 오류 사유는 화면에 띄우지 않고 입력란의 설명(aria-describedby)으로만 읽힌다
 .nameError {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  z-index: 5;
-  padding: 4px 6px;
-  border: 1px solid $color-danger;
-  border-top: 0;
-  border-radius: 0 0 4px 4px;
-  background: $owl-tab-active;
-  color: $owl-text-strong;
-  font-size: 12px;
-  line-height: 1.4;
-  white-space: normal;
+  @include visually-hidden;
 }
 
 // 메뉴 위치는 실행 중에 정해지므로 CSS 변수로 받는다
@@ -107,8 +95,10 @@
   cursor: pointer;
   @include focus-ring;
 
+  // 메뉴를 열면 키보드 조작을 위해 첫 항목에 포커스를 주므로, 마우스로 열었을 때는
+  // 그 포커스를 강조하지 않고 키보드 포커스(:focus-visible)일 때만 강조한다
   &:hover,
-  &:focus {
+  &:focus-visible {
     background: $owl-list-active;
   }
 
