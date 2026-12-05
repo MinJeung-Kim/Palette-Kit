@@ -1,0 +1,22 @@
+# 로컬 개발용 PostgreSQL (docs/architecture/infrastructure.md "로컬 구성").
+# 이 기기(127.0.0.1)에서만 열고, 저장소에 비밀번호를 두지 않으려고 로컬 접속은 trust 인증을 쓴다.
+# 운영·공유 환경에서는 이 설정을 쓰지 않는다.
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: palettekit
+      POSTGRES_DB: palettekit
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - '127.0.0.1:${PG_PORT:-5432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U palettekit -d palettekit']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

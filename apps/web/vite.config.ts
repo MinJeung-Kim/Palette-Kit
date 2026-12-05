@@ -104,10 +104,16 @@ function runnerPage(): Plugin {
   };
 }
 
+// 개발 서버는 /api를 API 서버로 넘긴다. 브라우저는 같은 출처만 보므로 CORS를 열지 않고
+// 리프레시 쿠키(SameSite=Strict)가 운영과 같게 동작한다 (docs/architecture/infrastructure.md).
+const DEFAULT_API_TARGET = 'http://localhost:3000';
+const API_TARGET = process.env['API_TARGET'] ?? DEFAULT_API_TARGET;
+
 // React Compiler는 plugin-react 6부터 내장 Babel 옵션이 없어 @rolldown/plugin-babel의 프리셋으로 켠다.
 // (https://react.dev/learn/react-compiler/installation#vite)
 export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] }), runnerPage()],
+  server: { proxy: { '/api': { target: API_TARGET, changeOrigin: false } } },
   // @/ → src/. tsconfig.app.json의 paths와 맞춘다. Vitest·Storybook도 이 설정을 함께 쓴다.
   resolve: { alias: { '@': SRC_DIR } },
   test: {
