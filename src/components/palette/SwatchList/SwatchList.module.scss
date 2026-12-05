@@ -1,4 +1,5 @@
 @use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
 
 .list {
   display: flex;
@@ -57,4 +58,37 @@
     height: 14px;
     border-radius: 3px;
   }
+}
+
+// 눌러서 컬러 패드를 여는 스와치. 패드는 이 항목 기준으로 아래에 뜬다
+.editable {
+  position: relative;
+  padding: 0;
+
+  &:hover {
+    border-color: $color-muted;
+  }
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 3px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  @include focus-ring;
+}
+
+.warning {
+  display: inline-flex;
+  color: $color-danger;
+}
+
+.srOnly {
+  @include visually-hidden;
 }

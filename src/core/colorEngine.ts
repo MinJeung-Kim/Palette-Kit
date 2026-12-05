@@ -168,6 +168,27 @@ export function hslToHex({ h, s, l }: Hsl): HexColor {
   });
 }
 
+/** 컬러 패드용 HSV. h: 0~360, s·v: 0~1 */
+export interface Hsv {
+  h: number;
+  s: number;
+  v: number;
+}
+
+export function hexToHsv(hex: HexColor): Hsv {
+  const { h, s, l } = hexToHsl(hex);
+  const v = l + s * Math.min(l, 1 - l);
+  return { h, s: v === 0 ? 0 : 2 * (1 - l / v), v };
+}
+
+export function hsvToHex({ h, s, v }: Hsv): HexColor {
+  const sat = clampUnit(s);
+  const value = clampUnit(v);
+  const l = value * (1 - sat / 2);
+  const sl = l === 0 || l === 1 ? 0 : (value - l) / Math.min(l, 1 - l);
+  return hslToHex({ h, s: sl, l });
+}
+
 /**
  * 같은 색상(H)·채도에서 명도(L)만 바꿔 배경 대비 4.5:1을 맞춘다 (보조 텍스트용).
  * 검정 쪽 대비가 큰 배경이면 어둡게, 아니면 밝게 조정한다. 끝까지 미달이면 pickTextColor로 대신한다.
