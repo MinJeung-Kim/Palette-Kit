@@ -45,13 +45,14 @@ function unwrap(result: ReturnType<typeof addFile>): Workspace {
 }
 
 describe('처음 작업 공간', () => {
-  it('카테고리 HTML 4개와 스타일 파일 4개가 출력 파일로 들어 있다', () => {
+  it('카테고리 HTML 4개, 레이아웃 스타일, 스타일 파일 4개가 출력 파일로 들어 있다', () => {
     const ws = initialWorkspace();
     expect(ws.files.map((f) => f.path)).toEqual([
       'preview/landing.html',
       'preview/dashboard.html',
       'preview/poster.html',
       'preview/mobile.html',
+      'preview/wireframe.css',
       'tokens.css',
       '_palette.scss',
       'tailwind.css',
@@ -186,7 +187,7 @@ describe('추가·이름 변경·삭제', () => {
 
   it('폴더를 지우면 안의 항목도 함께 지운다', () => {
     const ws = unwrap(addFolder(initialWorkspace(), 'preview', 'assets'));
-    expect(countInside(ws, 'preview')).toBe(5);
+    expect(countInside(ws, 'preview')).toBe(6);
     const result = deleteEntry(ws, 'preview');
     if (!result.ok) throw new Error('delete failed');
     expect(result.workspace.folders).toEqual([]);

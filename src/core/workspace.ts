@@ -4,7 +4,13 @@
 import type { ColorPalette, DesignCategory, StyleFormat } from '@/types/palettekit';
 import { DESIGN_CATEGORIES, STYLE_FILE_NAMES, STYLE_FORMATS } from './categories';
 import { exportPalette } from './codeExporter';
-import { PREVIEW_DIR, wireframeFileName, wireframeHtml } from './wireframeSource';
+import {
+  PREVIEW_DIR,
+  WIREFRAME_CSS,
+  WIREFRAME_CSS_PATH,
+  wireframeFileName,
+  wireframeHtml,
+} from './wireframeSource';
 
 /** 작업 공간 상한 시작값 (docs/requirements.md 결정 기록) */
 export const WORKSPACE_LIMITS = {
@@ -35,9 +41,11 @@ export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'] as const;
 
 export type WorkspaceFileKind = 'text' | 'image';
 
-/** 출력 파일이 무엇에서 계산되는지 */
+/** 출력 파일이 무엇에서 계산되는지. layout은 팔레트와 무관한 와이어프레임 레이아웃(wireframe.css)이다 */
 export type GeneratedOrigin =
-  { kind: 'html'; category: DesignCategory } | { kind: 'style'; format: StyleFormat };
+  | { kind: 'html'; category: DesignCategory }
+  | { kind: 'style'; format: StyleFormat }
+  | { kind: 'layout' };
 
 export interface WorkspaceFile {
   /** `/` 구분 상대 경로 */
@@ -74,8 +82,6 @@ export type WorkspaceResult =
 /** 내용 계산에 필요한 값 */
 export interface ContentContext {
   palette: ColorPalette;
-  /** HTML이 연결할 스타일 형식 (아래 편집기의 활성 스타일 파일). null이면 CSS */
-  styleFormat: StyleFormat | null;
 }
 
 export interface TreeEntry {
@@ -105,14 +111,27 @@ export function initialWorkspace(): Workspace {
     content: null,
     edited: false,
   }));
-  return { files: [...html, ...style], folders: [PREVIEW_DIR] };
+  const layout: WorkspaceFile = {
+    path: WIREFRAME_CSS_PATH,
+    kind: 'text',
+    origin: { kind: 'layout' },
+    content: null,
+    edited: false,
+  };
+  return { files: [...html, layout, ...style], folders: [PREVIEW_DIR] };
 }
 
 /** 처음 열어 둘 편집기 탭 */
 export function initialTabs(category: DesignCategory): { top: string[]; bottom: string[] } {
   return {
     top: [wireframeFileName(category)],
-    bottom: DEFAULT_OPEN_STYLE_FORMATS.map((format) => STYLE_FILE_NAMES[format]),
+    bottom: [
+      STYLE_FILE_NAMES.css,
+      WIREFRAME_CSS_PATH,
+      ...DEFAULT_OPEN_STYLE_FORMATS.filter((format) => format !== 'css').map(
+        (format) => STYLE_FILE_NAMES[format],
+      ),
+    ],
   };
 }
 
@@ -133,7 +152,7 @@ function isInside(path: string, dir: string): boolean {
   return path.startsWith(`${dir}${PATH_SEPARATOR}`);
 }
 
-function extensionOf(name: string): string {
+export function extensionOf(name: string): string {
   const dot = name.lastIndexOf('.');
   return dot < 0 ? '' : name.slice(dot + 1).toLowerCase();
 }
@@ -164,21 +183,25 @@ export function isRevertible(file: WorkspaceFile): boolean {
 export function fileContent(file: WorkspaceFile, context: ContentContext): string {
   if (file.content !== null) return file.content;
   if (file.origin === null) return '';
-  return file.origin.kind === 'html'
-    ? wireframeHtml(file.origin.category, context.styleFormat)
-    : exportPalette(context.palette, file.origin.format);
+  switch (file.origin.kind) {
+    case 'html':
+      return wireframeHtml(file.origin.category);
+    case 'layout':
+      return WIREFRAME_CSS;
+    case 'style':
+      return exportPalette(context.palette, file.origin.format);
+  }
+}
+
+function sameOrigin(a: GeneratedOrigin, b: GeneratedOrigin): boolean {
+  if (a.kind === 'html') return b.kind === 'html' && a.category === b.category;
+  if (a.kind === 'style') return b.kind === 'style' && a.format === b.format;
+  return b.kind === 'layout';
 }
 
 /** 출처가 같은 출력 파일의 지금 경로 (이름이 바뀌었을 수 있다) */
 export function generatedPath(workspace: Workspace, origin: GeneratedOrigin): string | null {
-  const file = workspace.files.find(
-    (f) =>
-      f.origin !== null &&
-      f.origin.kind === origin.kind &&
-      (f.origin.kind === 'html'
-        ? origin.kind === 'html' && f.origin.category === origin.category
-        : origin.kind === 'style' && f.origin.format === origin.format),
-  );
+  const file = workspace.files.find((f) => f.origin !== null && sameOrigin(f.origin, origin));
   return file?.path ?? null;
 }
 
@@ -404,6 +427,6 @@ const BOTTOM_PANE_EXTENSIONS = ['css', 'scss'];
 
 /** 파일을 열 편집기 칸: 스타일 파일(출력 스타일·css·scss)은 아래, 나머지는 위 */
 export function editorPaneOf(file: WorkspaceFile): EditorPaneId {
-  if (file.origin?.kind === 'style') return 'bottom';
+  if (file.origin?.kind === 'style' || file.origin?.kind === 'layout') return 'bottom';
   return BOTTOM_PANE_EXTENSIONS.includes(extensionOf(file.path)) ? 'bottom' : 'top';
 }

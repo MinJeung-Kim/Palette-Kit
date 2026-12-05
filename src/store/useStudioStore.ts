@@ -5,9 +5,11 @@ import { create } from 'zustand';
 
 import type { AIErrorKind, ConnectionStatus } from '@/adapters/aiAdapter';
 import type { ChatReply } from '@/adapters/chatReply';
+import { wireframeFileName } from '@/core/wireframeSource';
 import {
   type EditorPaneId,
   editorPaneOf,
+  extensionOf,
   findFile,
   generatedPath,
   initialTabs,
@@ -103,8 +105,10 @@ interface StudioState {
   baseColor: HexColor;
   harmonyRule: HarmonyRule;
   category: DesignCategory;
-  /** 프리뷰 안의 카테고리 이동 기록 (뒤로·앞으로) */
-  history: DesignCategory[];
+  /** 프리뷰가 실행하는 작업 공간 HTML 경로. 지워졌으면 프리뷰가 안내를 보여 준다 */
+  previewPage: string;
+  /** 프리뷰에서 실행한 페이지 기록 (뒤로·앞으로) */
+  history: string[];
   historyIndex: number;
   device: PreviewDevice;
   /** 편집기 탭은 작업 공간 파일 경로다 */
@@ -135,12 +139,12 @@ interface StudioActions {
   /** 응답 대기 시작·진행(받은 글자 수)·끝(null) */
   setChatProgress: (receivedChars: number | null) => void;
   resetChat: () => void;
-  /** 카테고리 이동: 앞으로 기록을 버리고 새 기록을 쌓는다 */
+  /** 카테고리 이동: 그 카테고리 HTML을 위 편집기와 프리뷰에 연다 */
   navigate: (category: DesignCategory) => void;
   goBack: () => void;
   goForward: () => void;
   setDevice: (device: PreviewDevice) => void;
-  /** 작업 공간 파일을 알맞은 편집기 칸에서 연다 */
+  /** 작업 공간 파일을 알맞은 편집기 칸에서 연다. 위 편집기의 HTML이면 프리뷰도 그 페이지로 간다 */
   openFile: (path: string) => void;
   /** 어느 칸에 있든 그 파일 탭을 닫는다 */
   closeFile: (path: string) => void;
@@ -167,7 +171,8 @@ export const INITIAL_STUDIO_STATE: StudioState = {
   baseColor: DEFAULT_BASE_COLOR,
   harmonyRule: 'complementary',
   category: 'landing',
-  history: ['landing'],
+  previewPage: wireframeFileName('landing'),
+  history: [wireframeFileName('landing')],
   historyIndex: 0,
   device: 'desktop',
   topPane: paneOf(initialTabs('landing').top),
@@ -206,39 +211,67 @@ function mapPane(
   return { tabs, active: active !== null && tabs.includes(active) ? active : (tabs[0] ?? null) };
 }
 
-/** 카테고리를 바꾸면 위 편집기에 열린 이전 카테고리 HTML 탭을 새 카테고리 HTML로 바꾼다 */
-function followCategory(
-  state: Pick<StudioState, 'category' | 'workspace' | 'topPane'>,
-  next: DesignCategory,
-): Pick<StudioState, 'topPane'> {
-  const from = generatedPath(state.workspace, { kind: 'html', category: state.category });
-  const to = generatedPath(state.workspace, { kind: 'html', category: next });
-  if (from === null || to === null || from === to || !state.topPane.tabs.includes(from)) {
-    return { topPane: state.topPane };
-  }
-  return { topPane: mapPane(state.topPane, (tab) => (tab === from ? to : tab)) };
+type PageState = Pick<
+  StudioState,
+  'category' | 'workspace' | 'topPane' | 'focusedPane' | 'previewPage' | 'history' | 'historyIndex'
+>;
+
+const HTML_EXTENSIONS = ['html', 'htm'];
+
+export function isHtmlPath(path: string): boolean {
+  return HTML_EXTENSIONS.includes(extensionOf(path));
 }
 
-/** 카테고리 이동 기록: 앞으로 기록을 버리고 새 기록을 쌓는다. 같은 카테고리면 바꾸지 않는다. */
-function navigateTo(
-  state: Pick<StudioState, 'category' | 'history' | 'historyIndex' | 'workspace' | 'topPane'>,
-  category: DesignCategory,
-): Pick<StudioState, 'category' | 'history' | 'historyIndex' | 'topPane'> {
-  if (category === state.category) {
-    return {
-      category,
-      history: state.history,
-      historyIndex: state.historyIndex,
-      topPane: state.topPane,
-    };
-  }
-  const history = [...state.history.slice(0, state.historyIndex + 1), category];
+/** 출력 HTML이면 그 카테고리 */
+function categoryOfPage(workspace: Workspace, path: string): DesignCategory | null {
+  const origin = findFile(workspace, path)?.origin;
+  return origin?.kind === 'html' ? origin.category : null;
+}
+
+/** 프리뷰 페이지를 바꾼다. 파일이 있으면 위 편집기에 열고, 출력 HTML이면 카테고리도 맞춘다 */
+function showPage(
+  state: PageState,
+  path: string,
+  history: Pick<StudioState, 'history' | 'historyIndex'>,
+  topPane: EditorPane<string> = state.topPane,
+): Partial<StudioState> {
+  const exists = findFile(state.workspace, path) !== undefined;
   return {
-    category,
-    history,
-    historyIndex: history.length - 1,
-    ...followCategory(state, category),
+    ...history,
+    previewPage: path,
+    category: categoryOfPage(state.workspace, path) ?? state.category,
+    topPane: exists ? openTab(topPane, path) : topPane,
+    focusedPane: exists ? 'top' : state.focusedPane,
   };
+}
+
+/** 새 페이지로 이동: 앞으로 기록을 버리고 새 기록을 쌓는다. 같은 페이지면 기록을 쌓지 않는다 */
+function pushPage(state: PageState, path: string, topPane?: EditorPane<string>) {
+  if (path === state.previewPage) {
+    const { history, historyIndex } = state;
+    return showPage(state, path, { history, historyIndex }, topPane);
+  }
+  const history = [...state.history.slice(0, state.historyIndex + 1), path];
+  return showPage(state, path, { history, historyIndex: history.length - 1 }, topPane);
+}
+
+/** 카테고리 이동: 위 편집기에 열린 지금 카테고리 HTML 탭을 새 카테고리 HTML 탭으로 바꿔 연다 */
+function navigateTo(state: PageState, category: DesignCategory): Partial<StudioState> {
+  const from = generatedPath(state.workspace, { kind: 'html', category: state.category });
+  const to =
+    generatedPath(state.workspace, { kind: 'html', category }) ?? wireframeFileName(category);
+  const topPane =
+    from !== null && from !== to && state.topPane.tabs.includes(from)
+      ? mapPane(state.topPane, (tab) => (tab === from ? to : tab))
+      : state.topPane;
+  return { ...pushPage(state, to, topPane), category };
+}
+
+/** 기록의 다른 칸으로 이동 (뒤로·앞으로) */
+function moveInHistory(state: PageState, step: number): Partial<StudioState> {
+  const historyIndex = state.historyIndex + step;
+  const path = state.history[historyIndex];
+  return path === undefined ? {} : showPage(state, path, { history: state.history, historyIndex });
 }
 
 /** 파일 트리에서 현재 파일로 표시할 탭: 마지막으로 사용한 편집기 칸의 활성 탭 */
@@ -271,26 +304,19 @@ export const useStudioStore = create<StudioStore>()((set) => ({
   setChatProgress: (receivedChars) => set(({ chat }) => ({ chat: { ...chat, receivedChars } })),
   resetChat: () => set({ chat: INITIAL_CHAT }),
   navigate: (category) => set((state) => navigateTo(state, category)),
-  goBack: () =>
-    set((state) => {
-      const historyIndex = state.historyIndex - 1;
-      const category = state.history[historyIndex];
-      return category ? { historyIndex, category, ...followCategory(state, category) } : state;
-    }),
-  goForward: () =>
-    set((state) => {
-      const historyIndex = state.historyIndex + 1;
-      const category = state.history[historyIndex];
-      return category ? { historyIndex, category, ...followCategory(state, category) } : state;
-    }),
+  goBack: () => set((state) => moveInHistory(state, -1)),
+  goForward: () => set((state) => moveInHistory(state, 1)),
   setDevice: (device) => set({ device }),
   openFile: (path) =>
     set((state) => {
       const file = findFile(state.workspace, path);
       if (!file) return state;
-      return editorPaneOf(file) === 'top'
-        ? { topPane: openTab(state.topPane, path), focusedPane: 'top' }
-        : { bottomPane: openTab(state.bottomPane, path), focusedPane: 'bottom' };
+      if (editorPaneOf(file) === 'bottom') {
+        return { bottomPane: openTab(state.bottomPane, path), focusedPane: 'bottom' };
+      }
+      return isHtmlPath(path)
+        ? pushPage(state, path)
+        : { topPane: openTab(state.topPane, path), focusedPane: 'top' };
     }),
   closeFile: (path) =>
     set((state) => ({
@@ -304,19 +330,27 @@ export const useStudioStore = create<StudioStore>()((set) => ({
         'renamed' in change
           ? (path: string) => movedPath(path, change.renamed.from, change.renamed.to)
           : (path: string) => (isRemovedBy(path, change.removed) ? null : path);
+      // 지운 페이지는 기록에 남겨 프리뷰가 "파일이 없습니다"를 보여 준다
+      const movePage = 'renamed' in change ? map : (path: string) => path;
       return {
         workspace,
         topPane: mapPane(state.topPane, map),
         bottomPane: mapPane(state.bottomPane, map),
+        previewPage: movePage(state.previewPage) ?? state.previewPage,
+        history: state.history.map((path) => movePage(path) ?? path),
       };
     }),
   resetWorkspace: () =>
     set((state) => {
       const tabs = initialTabs(state.category);
+      const page = wireframeFileName(state.category);
       return {
         workspace: initialWorkspace(),
         topPane: paneOf(tabs.top),
         bottomPane: paneOf(tabs.bottom),
+        previewPage: page,
+        history: [page],
+        historyIndex: 0,
       };
     }),
   focusPane: (focusedPane) => set({ focusedPane }),
